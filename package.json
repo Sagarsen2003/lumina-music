@@ -1,0 +1,37 @@
+{
+  "name": "liquid-glass-music",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tanstack/react-virtual": "^3.14.28",
+    "framer-motion": "^14.14.0",
+    "googleapis": "^190.0.0",
+    "idb": "^8.0.4",
+    "lucide-react": "^1.84.0",
+    "next": "16.4.6",
+    "next-auth": "^4.24.15",
+    "node-vibrant": "^4.0.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "youtubei.js": "^18.3.0",
+    "yt-dlp-exec": "^1.0.2",
+    "ytmusic-api": "^6.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5"
+  }
+}

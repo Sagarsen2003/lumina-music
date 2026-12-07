@@ -1,0 +1,63 @@
+import type { Metadata } from "next";
+import { LegalPageShell, type LegalSection } from "@/components/LegalPageShell";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy — Lumina Music",
+  description:
+    "How Lumina Music handles Google OAuth authentication, YouTube readonly library sync, and browser-local storage.",
+};
+
+const PRIVACY_SECTIONS: LegalSection[] = [
+  {
+    heading: "1. Overview",
+    paragraphs: [
+      "Lumina Music is a web music player application available at https://lumina-music-seven.vercel.app. You can browse featured sections, explore charts, search, and listen without signing in, or optionally connect a Google Account to sync your personal YouTube Music library.",
+    ],
+  },
+  {
+    heading: "2. Google Account Data We Access",
+    paragraphs: [
+      "When you choose Sign in with Google, Lumina Music uses Google OAuth 2.0 to request the openid, email, profile, and https://www.googleapis.com/auth/youtube.readonly scopes.",
+      "This read-only access is used strictly at your request to display your name and profile avatar inside the app and to read your YouTube playlists, liked music tracks, and artist subscriptions.",
+    ],
+  },
+  {
+    heading: "3. How Data Is Stored",
+    paragraphs: [
+      "Authentication tokens are stored inside an encrypted HttpOnly session cookie managed by NextAuth so your browser stays signed in across requests. Lumina Music does not store your Google OAuth library data in an external database or sell user data to third parties.",
+      "Personal listening state—such as Recently Played tracks, Speed Dial items, custom playlists created in the app, visual settings, and optional offline downloads—is stored locally in your own browser via localStorage and IndexedDB, isolated by your signed-in account email.",
+    ],
+  },
+  {
+    heading: "4. Google API Services User Data Policy",
+    paragraphs: [
+      "Lumina Music's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements.",
+      "We do not share, transfer, or sell Google user data to advertising networks, data brokers, or unrelated third parties.",
+    ],
+  },
+  {
+    heading: "5. Revoking Access & Data Deletion",
+    paragraphs: [
+      "You can sign out inside the Lumina Music account menu at any time, which clears your active session cookie.",
+      "You may also revoke Lumina Music's access permanently at any time from your Google Account Security permissions page at https://myaccount.google.com/permissions, and clear localStorage/IndexedDB in your browser settings to erase locally cached playback history.",
+    ],
+  },
+  {
+    heading: "6. Contact",
+    paragraphs: [
+      "If you have questions or privacy requests regarding Lumina Music, contact the developer at sajalkumarsengupta86@gmail.com.",
+    ],
+  },
+];
+
+export default function PrivacyPolicyPage() {
+  return (
+    <LegalPageShell
+      activePage="privacy"
+      title="Privacy Policy"
+      subtitle="Clear summary of how Lumina Music handles optional Google Sign-In, YouTube read-only sync, and browser-local storage."
+      lastUpdated="December 7, 2026"
+      sections={PRIVACY_SECTIONS}
+    />
+  );
+}

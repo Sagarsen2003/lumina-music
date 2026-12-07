@@ -1,0 +1,452 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --glass-alpha: 1;
+  --mesh-primary: #ff2d55;
+  --mesh-secondary: #5e5ce6;
+  --mesh-accent: #00d2ff;
+  --mesh-deep: #090a12;
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --glass-highlight: rgba(255, 255, 255, 0.36);
+  --glass-bottom-edge: rgba(255, 255, 255, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #030712;
+  color: #f9fafb;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* =========================================================
+   Apple "Liquid Glass 27" Material System
+   ========================================================= */
+
+@layer components {
+  .liquid-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(26, 42, 78, calc(0.68 * var(--glass-alpha, 1))) 0%,
+      rgba(13, 24, 48, calc(0.58 * var(--glass-alpha, 1))) 48%,
+      rgba(22, 36, 68, calc(0.7 * var(--glass-alpha, 1))) 100%
+    );
+    contain: layout style paint;
+    transform: translateZ(0);
+    border: 1px solid rgba(255, 255, 255, calc(0.24 * max(0.35, var(--glass-alpha, 1))));
+    box-shadow:
+      inset 0 1px 1px 0 rgba(255, 255, 255, calc(0.44 * max(0.35, var(--glass-alpha, 1)))),
+      inset 0 -1px 1px 0 rgba(255, 255, 255, calc(0.1 * max(0.35, var(--glass-alpha, 1)))),
+      inset 1px 0 0 0 rgba(56, 189, 248, 0.26),
+      inset -1px 0 0 0 rgba(192, 132, 252, 0.22),
+      0 18px 42px -14px rgba(0, 0, 0, calc(0.52 * var(--glass-alpha, 1)));
+  }
+
+  .liquid-glass-elevated {
+    background: linear-gradient(
+      155deg,
+      rgba(16, 27, 52, calc(0.9 * var(--glass-alpha, 1))) 0%,
+      rgba(8, 14, 29, calc(0.92 * var(--glass-alpha, 1))) 55%,
+      rgba(13, 23, 45, calc(0.9 * var(--glass-alpha, 1))) 100%
+    );
+    backdrop-filter: blur(20px) saturate(175%);
+    -webkit-backdrop-filter: blur(20px) saturate(175%);
+    contain: layout style;
+    border: 1px solid rgba(255, 255, 255, calc(0.28 * max(0.35, var(--glass-alpha, 1))));
+    box-shadow:
+      inset 0 1px 1px 0 rgba(255, 255, 255, calc(0.46 * max(0.35, var(--glass-alpha, 1)))),
+      inset 0 -1px 1px 0 rgba(255, 255, 255, 0.12),
+      inset 1px 0 0 0 rgba(56, 189, 248, 0.3),
+      inset -1px 0 0 0 rgba(236, 72, 153, 0.22),
+      0 24px 56px -12px rgba(0, 0, 0, calc(0.6 * var(--glass-alpha, 1)));
+  }
+
+  .liquid-glass-menu {
+    background: linear-gradient(
+      155deg,
+      rgba(15, 25, 48, 0.96) 0%,
+      rgba(8, 14, 30, 0.97) 58%,
+      rgba(13, 22, 44, 0.96) 100%
+    );
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow:
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 -1px 1px 0 rgba(255, 255, 255, 0.08),
+      0 24px 56px -10px rgba(0, 0, 0, 0.78);
+  }
+
+  .liquid-glass-subtle {
+    background: linear-gradient(
+      145deg,
+      rgba(18, 32, 62, calc(0.56 * var(--glass-alpha, 1))) 0%,
+      rgba(10, 19, 38, calc(0.46 * var(--glass-alpha, 1))) 100%
+    );
+    contain: layout style paint;
+    transform: translateZ(0);
+    border: 1px solid rgba(255, 255, 255, calc(0.18 * max(0.35, var(--glass-alpha, 1))));
+    box-shadow:
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -1px 1px 0 rgba(255, 255, 255, 0.08),
+      0 10px 26px -10px rgba(0, 0, 0, calc(0.38 * var(--glass-alpha, 1)));
+  }
+
+  /* Scroll-safe glass card surface: skips per-card backdrop-filter GPU readbacks
+     across 100+ scrolling cards while keeping frosted translucent opacity & cyan/violet rims */
+  .liquid-glass-card {
+    background: linear-gradient(
+      145deg,
+      rgba(28, 46, 86, calc(0.6 * var(--glass-alpha, 1))) 0%,
+      rgba(15, 26, 54, calc(0.5 * var(--glass-alpha, 1))) 52%,
+      rgba(24, 40, 76, calc(0.62 * var(--glass-alpha, 1))) 100%
+    );
+    contain: layout style paint;
+    transform: translateZ(0);
+    border: 1px solid rgba(255, 255, 255, calc(0.22 * max(0.35, var(--glass-alpha, 1))));
+    box-shadow:
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.34),
+      inset 0 -1px 1px 0 rgba(255, 255, 255, 0.08),
+      inset 1px 0 0 0 rgba(56, 189, 248, 0.22),
+      inset -1px 0 0 0 rgba(192, 132, 252, 0.18),
+      0 12px 28px -10px rgba(0, 0, 0, calc(0.48 * var(--glass-alpha, 1)));
+    transition:
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.22s ease,
+      border-color 0.22s ease,
+      box-shadow 0.24s ease;
+  }
+
+  .liquid-glass-card:hover {
+    transform: translate3d(0, -2px, 0) scale(1.018);
+    border-color: rgba(255, 255, 255, 0.38);
+    background: linear-gradient(
+      145deg,
+      rgba(28, 46, 86, calc(0.68 * var(--glass-alpha, 1))) 0%,
+      rgba(16, 28, 56, calc(0.58 * var(--glass-alpha, 1))) 52%,
+      rgba(26, 42, 78, calc(0.7 * var(--glass-alpha, 1))) 100%
+    );
+    box-shadow:
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.44),
+      inset 0 -1px 1px 0 rgba(56, 189, 248, 0.24),
+      inset 1px 0 0 0 rgba(56, 189, 248, 0.35),
+      inset -1px 0 0 0 rgba(192, 132, 252, 0.3),
+      0 16px 36px -10px rgba(56, 189, 248, 0.22);
+  }
+
+  .liquid-glass-card:active {
+    transform: translate3d(0, 0, 0) scale(0.976);
+  }
+
+  .carousel-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 290px;
+  }
+
+  .liquid-glass-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, calc(0.16 * var(--glass-alpha, 1))) 0%,
+      rgba(14, 26, 54, calc(0.66 * var(--glass-alpha, 1))) 55%,
+      rgba(18, 32, 64, calc(0.74 * var(--glass-alpha, 1))) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, calc(0.26 * max(0.35, var(--glass-alpha, 1))));
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.42),
+      inset 0 -1px 0 0 rgba(255, 255, 255, 0.12),
+      0 8px 20px -8px rgba(0, 0, 0, calc(0.45 * var(--glass-alpha, 1)));
+  }
+
+  .liquid-glass-search {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, calc(0.14 * var(--glass-alpha, 1))) 0%,
+      rgba(12, 22, 46, calc(0.72 * var(--glass-alpha, 1))) 100%
+    );
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, calc(0.26 * max(0.35, var(--glass-alpha, 1))));
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.4),
+      0 10px 24px -8px rgba(0, 0, 0, calc(0.45 * var(--glass-alpha, 1)));
+  }
+
+  @keyframes tab-fade-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .tab-fade-in {
+    animation: tab-fade-in 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes ytm-shimmer-sweep {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  .ytm-shimmer {
+    background: linear-gradient(
+      110deg,
+      rgba(255, 255, 255, 0.05) 8%,
+      rgba(255, 255, 255, 0.13) 18%,
+      rgba(255, 255, 255, 0.05) 33%
+    );
+    background-size: 200% 100%;
+    animation: ytm-shimmer-sweep 1.5s linear infinite;
+  }
+
+  .liquid-glass-interactive {
+    transition:
+      background 0.25s ease,
+      border-color 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .liquid-glass-interactive:hover {
+    border-color: rgba(255, 255, 255, 0.34);
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.1) 50%,
+      rgba(255, 255, 255, 0.07) 100%
+    );
+  }
+
+  .specular-shine {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .specular-shine::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      110% 70% at 15% 0%,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.05) 38%,
+      transparent 65%
+    );
+    border-radius: inherit;
+  }
+}
+
+/* =========================================================
+   Pure GPU-Composited Moving Aurora Curtains (0% JS/CPU load)
+   ========================================================= */
+
+@keyframes aurora-curtain-drift-1 {
+  0%,
+  100% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(12%, 4%, 0) scale(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes aurora-curtain-drift-2 {
+  0%,
+  100% {
+    transform: translate3d(4%, 3%, 0) scale(1.04);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(-10%, -5%, 0) scale(0.96);
+    opacity: 1;
+  }
+}
+
+@keyframes aurora-curtain-drift-3 {
+  0%,
+  100% {
+    transform: translate3d(0%, 2%, 0) scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(-11%, -4%, 0) scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes aurora-curtain-drift-4 {
+  0%,
+  100% {
+    transform: translate3d(-5%, 0%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(8%, -4%, 0) scale(1.08);
+  }
+}
+
+.aurora-curtain-1 {
+  will-change: transform, opacity;
+  animation: aurora-curtain-drift-1 20s ease-in-out infinite;
+}
+
+.aurora-curtain-2 {
+  will-change: transform, opacity;
+  animation: aurora-curtain-drift-2 25s ease-in-out infinite;
+}
+
+.aurora-curtain-3 {
+  will-change: transform, opacity;
+  animation: aurora-curtain-drift-3 22s ease-in-out infinite;
+}
+
+.aurora-curtain-4 {
+  will-change: transform;
+  animation: aurora-curtain-drift-4 28s ease-in-out infinite;
+}
+
+/* =========================================================
+   Marquee & Scrollbars
+   ========================================================= */
+
+@keyframes marquee-scroll {
+  0%,
+  18% {
+    transform: translateX(0%);
+  }
+  82%,
+  100% {
+    transform: translateX(var(--marquee-offset, -45%));
+  }
+}
+
+.animate-marquee {
+  display: inline-block;
+  white-space: nowrap;
+  animation: marquee-scroll 11s ease-in-out infinite alternate;
+}
+
+/* Minimal translucent scrollbar & contained smooth scrolling */
+.glass-scroll {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.glass-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.glass-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.glass-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+.glass-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Hide scrollbars for horizontal carousels while preserving touch/wheel scroll */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* =========================================================
+   Glowing Apple-style Progress / Volume Range Inputs
+   ========================================================= */
+
+.glass-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.glass-range::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.glass-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: #ffffff;
+  margin-top: -4px;
+  box-shadow:
+    0 0 12px rgba(255, 255, 255, 0.8),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.glass-range:hover::-webkit-slider-thumb {
+  transform: scale(1.22);
+}
+
+/* Reveal row/card controls smoothly on fine-pointer hover while keeping them visible on touch devices */
+@layer utilities {
+  .hover-reveal {
+    opacity: 0.78;
+    transition: opacity 0.15s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hover-reveal {
+      opacity: 0;
+    }
+
+    .group:hover .hover-reveal,
+    .group:focus-within .hover-reveal,
+    .hover-reveal:focus-visible {
+      opacity: 1;
+    }
+  }
+}
