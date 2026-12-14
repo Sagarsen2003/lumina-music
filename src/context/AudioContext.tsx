@@ -190,6 +190,7 @@ interface AudioContextValue {
   setCrossfadeSeconds: (seconds: number) => void;
   playTrack: (track: Track, newQueue?: Track[], startIndex?: number) => void;
   playQueue: (tracks: Track[], startIndex?: number) => void;
+  playRadio: (seed: Track, remaining?: Track[]) => void;
   togglePlayPause: () => void;
   nextTrack: () => void;
   previousTrack: () => void;
@@ -267,8 +268,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const blobUrlRef = useRef<[string | null, string | null]>([null, null]);
   const activeDeckRef = useRef<0 | 1>(0);
   const preloadedVideoIdRef = useRef<string | null>(null);
-  const prefetchedMetaIdsRef = useRef<Set<string>>(new Set());
-  const autoplaySeededRef = useRef<Set<string>>(new Set());
+  const seededQueueRef = useRef<Track[] | null>(null);
+  const pendingRadio = useRef<{ list: Track[]; result: Promise<Track[] | undefined> } | null>(null);
   const qualifiedPlayRef = useRef<{
     sessionId: number;
     remainingMs: number;
@@ -685,40 +686,53 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  // Infinite Smart Radio Autoplay seeding when approaching end of queue
-  const seedAutoplayIfNeeded = useCallback(async () => {
-    if (!dspRef.current.isAutoplayEnabled || repeatModeRef.current !== "off") {
-      return;
-    }
-    const list = queueRef.current;
-    const idx = currentIndexRef.current;
-    if (idx < 0 || idx < list.length - 1) return;
-
-    const current = list[idx];
-    if (!current || autoplaySeededRef.current.has(current.videoId)) return;
-    autoplaySeededRef.current.add(current.videoId);
-
+  // Append recommendations only to the exact queue that requested them.
+  const fetchRadioTracks = useCallback(async (track: Track, list: Track[], limit: number) => {
+    const params = new URLSearchParams({ videoId: track.videoId, q: track.artist + " " + track.title });
     try {
-      const res = await fetch(
-        `/api/radio?videoId=${encodeURIComponent(current.videoId)}`
-      );
+      const res = await fetch("/api/radio?" + params, { signal: AbortSignal.timeout(12000) });
       if (!res.ok) return;
       const data = (await res.json()) as { tracks?: Track[] };
-      const existingIds = new Set(queueRef.current.map((t) => t.videoId));
-      const additions = (data.tracks ?? [])
-        .filter((t) => !existingIds.has(t.videoId))
-        .slice(0, 12);
-
-      if (additions.length > 0) {
-        const nextQueue = [...queueRef.current, ...additions];
-        queueRef.current = nextQueue;
-        setQueue(nextQueue);
-        unshuffledQueueRef.current = [...unshuffledQueueRef.current, ...additions];
+      if (queueRef.current !== list) return;
+      const seen = new Set(list.map((item) => item.videoId));
+      const additions: Track[] = [];
+      for (const item of data.tracks ?? []) {
+        if (!item.videoId || seen.has(item.videoId)) continue;
+        seen.add(item.videoId);
+        additions.push(item);
+        if (additions.length === limit) break;
       }
+      if (!additions.length) return;
+      const nextQueue = [...list, ...additions];
+      queueRef.current = nextQueue;
+      unshuffledQueueRef.current = [...unshuffledQueueRef.current, ...additions];
+      setQueue(nextQueue);
+      if (currentIndexRef.current === list.length - 1) {
+        warmStreamBatch(additions.slice(0, 2).map((t) => t.videoId));
+      }
+      return nextQueue;
     } catch {
-      // Optional autoplay enrichment
+      // The selected track and any explicit queue remain playable.
     }
   }, []);
+
+  const extendWithRadio = useCallback((track: Track, list: Track[], limit: number) => {
+    if (pendingRadio.current?.list === list) return pendingRadio.current.result;
+    const result = fetchRadioTracks(track, list, limit).finally(() => {
+      if (pendingRadio.current?.result === result) pendingRadio.current = null;
+    });
+    pendingRadio.current = { list, result };
+    return result;
+  }, [fetchRadioTracks]);
+
+  const seedAutoplayIfNeeded = useCallback(async () => {
+    if (!dspRef.current.isAutoplayEnabled || repeatModeRef.current !== "off") return;
+    const list = queueRef.current;
+    const idx = currentIndexRef.current;
+    if (idx < 0 || idx !== list.length - 1 || seededQueueRef.current === list) return;
+    seededQueueRef.current = list;
+    await extendWithRadio(list[idx], list, 12);
+  }, [extendWithRadio]);
 
   // Pre-warm next track stream metadata + buffer standby audio deck (15s before end)
   const preloadNextTrack = useCallback(async () => {
@@ -746,8 +760,16 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     if (preloadedVideoIdRef.current === next.videoId) return;
     preloadedVideoIdRef.current = next.videoId;
 
-    // 1. Check IndexedDB offline audio cache first
-    const offlineUrl = await getOfflineBlobUrl(next.videoId);
+    // Invalidate stale standby media before the async lookup so rapid skips
+    // cannot promote the previous track under the new ID.
+    if (standby.src) {
+      standby.removeAttribute("src");
+      standby.load();
+      revokeDeckBlob(standbyIdx);
+    }
+    const offlineUrl = isOfflineRef.current(next.videoId)
+      ? await getOfflineBlobUrl(next.videoId)
+      : null;
     if (preloadedVideoIdRef.current !== next.videoId) {
       if (offlineUrl) URL.revokeObjectURL(offlineUrl);
       return;
@@ -767,14 +789,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // 2. Pre-warm server 4-hour LRU extraction cache before fetching audio stream
-    if (!prefetchedMetaIdsRef.current.has(next.videoId)) {
-      prefetchedMetaIdsRef.current.add(next.videoId);
-      fetch(`/api/stream?videoId=${encodeURIComponent(next.videoId)}&mode=json`).catch(
-        () => {}
-      );
-    }
-
+    // The media request resolves and caches the stream itself.
     revokeDeckBlob(standbyIdx);
     standby.src = buildStreamUrl(next.videoId, false);
     standby.preload = "auto";
@@ -877,13 +892,13 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         volume: volumeRef.current,
         muted: isMutedRef.current,
       });
-      startYtTimer();
+      stopYtTimer();
 
       if (recordHistory) {
         recordPlayRef.current(track);
       }
     },
-    [pauseHtmlAudioDecks, startYtTimer]
+    [pauseHtmlAudioDecks, stopYtTimer]
   );
 
   const loadTrackOnDeck = useCallback(
@@ -1165,6 +1180,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       if (!tracks.length) return;
       ensureWebAudio(true);
       const safeIdx = Math.max(0, Math.min(startIndex, tracks.length - 1));
+      seededQueueRef.current = null;
       unshuffledQueueRef.current = tracks;
 
       let nextQueue = tracks;
@@ -1190,6 +1206,14 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     },
     [ensureWebAudio, loadTrackOnDeck]
   );
+
+  const playRadio = useCallback((seed: Track, remaining: Track[] = []) => {
+    // Start inside the click gesture, then fetch the rest of the station.
+    playQueue([seed, ...remaining]);
+    const list = queueRef.current;
+    seededQueueRef.current = list;
+    void extendWithRadio(seed, list, remaining.length ? 12 : 50);
+  }, [playQueue, extendWithRadio]);
 
   const playTrack = useCallback(
     (track: Track, newQueue?: Track[], startIndex?: number) => {
@@ -1672,45 +1696,24 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (dspRef.current.isAutoplayEnabled && list[idx]) {
-      const endedVideoId = list[idx].videoId;
-      fetch(`/api/radio?videoId=${encodeURIComponent(endedVideoId)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data: { tracks?: Track[] } | null) => {
-          if (
-            currentIndexRef.current !== idx ||
-            queueRef.current[idx]?.videoId !== endedVideoId
-          ) {
-            return;
-          }
-          const seen = new Set(queueRef.current.map((t) => t.videoId));
-          const additions = (data?.tracks ?? []).filter(
-            (t) => !seen.has(t.videoId)
-          );
-          if (additions.length > 0) {
-            const startAt = queueRef.current.length;
-            const nextList = [...queueRef.current, ...additions];
-            queueRef.current = nextList;
-            currentIndexRef.current = startAt;
-            setQueue(nextList);
-            setCurrentIndex(startAt);
-            loadTrackOnDeck(nextList[startAt], {
-              autoPlay: true,
-            });
-          } else {
-            setIsPlaying(false);
-            setIsBuffering(false);
-          }
-        })
-        .catch(() => {
+      void extendWithRadio(list[idx], list, 12).then((extended) => {
+        if (currentIndexRef.current !== idx || queueRef.current !== (extended ?? list)) return;
+        if (extended && dspRef.current.isAutoplayEnabled) {
+          currentIndexRef.current = idx + 1;
+          setCurrentIndex(idx + 1);
+          loadTrackOnDeck(extended[idx + 1], { autoPlay: true });
+        } else {
           setIsPlaying(false);
           setIsBuffering(false);
-        });
+        }
+      });
       return;
     }
 
     setIsPlaying(false);
     setIsBuffering(false);
   }, [
+    extendWithRadio,
     getActiveDeck,
     getNextIndex,
     loadTrackOnDeck,
@@ -1788,6 +1791,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         if (activeEngineRef.current !== "youtube") return;
         const handlers = engineHandlersRef.current;
         if (state === YT_STATE.PLAYING) {
+          startYtTimer();
           setIsPlaying(true);
           setIsBuffering(false);
           setStreamError(null);
@@ -1798,14 +1802,17 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         } else if (state === YT_STATE.BUFFERING) {
           setIsBuffering(true);
         } else if (state === YT_STATE.PAUSED || state === YT_STATE.CUED) {
+          stopYtTimer();
           setIsPlaying(false);
           setIsBuffering(false);
         } else if (state === YT_STATE.ENDED) {
+          stopYtTimer();
           handlers?.advanceAfterTrackEnd();
         }
       },
       onError: (errorCode) => {
         if (activeEngineRef.current !== "youtube") return;
+        stopYtTimer();
         const session = ytFallbackSessionRef.current;
         if (
           session &&
@@ -1870,8 +1877,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
       unsubscribeYt();
+      stopYtTimer();
     };
-  }, []);
+  }, [startYtTimer, stopYtTimer]);
 
   // Mount dual HTML5 <audio> decks once and clean up strictly on provider unmount
   useEffect(() => {
@@ -1884,7 +1892,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     engineHandlersRef.current?.syncDeckVolumes();
 
     const attachEvents = (deckIdx: 0 | 1, audio: HTMLAudioElement) => {
-      const isThisActive = () => activeDeckRef.current === deckIdx;
+      const isThisActive = () => activeEngineRef.current === "audio" && activeDeckRef.current === deckIdx;
 
       const onTimeUpdate = () => {
         if (!isThisActive()) return;
@@ -1979,7 +1987,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       };
 
       const onError = () => {
-        if (!isThisActive() || activeEngineRef.current !== "audio") return;
+        if (!isThisActive()) return;
+        const failedToken = deckLoadTokenRef.current[deckIdx];
         const list = queueRef.current;
         const idx = currentIndexRef.current;
         const track = idx >= 0 ? list[idx] : null;
@@ -1997,6 +2006,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
           setIsBuffering(true);
           window.setTimeout(() => {
             if (
+              isThisActive() && deckLoadTokenRef.current[deckIdx] === failedToken &&
               currentIndexRef.current === idx &&
               queueRef.current[idx]?.videoId === track.videoId
             ) {
@@ -2012,7 +2022,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
         // Seamless automatic failover to client-side YouTube IFrame Player if direct stream failed
         if (!isOfflineRef.current(track.videoId)) {
-          directStreamAvailableRef.current = false;
           warmYtFallbackPlayer();
           engineHandlersRef.current?.activateYouTubeFallback(track, {
             autoPlay: true,
@@ -2298,6 +2307,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       setCrossfadeSeconds,
       playTrack,
       playQueue,
+      playRadio,
       togglePlayPause,
       nextTrack,
       previousTrack,
@@ -2341,6 +2351,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       setCrossfadeSeconds,
       playTrack,
       playQueue,
+      playRadio,
       togglePlayPause,
       nextTrack,
       previousTrack,

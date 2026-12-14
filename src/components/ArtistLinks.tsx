@@ -29,7 +29,7 @@ function resolveTargetId(name: string, id?: string | null): string {
 /**
  * Renders interactive artist links anywhere on the page (track rows, cards,
  * spotlight, albums, queue). Clicking any artist opens the Artist view directly
- * with zero hover underline.
+ * with individual links for each artist.
  */
 export function ArtistLinks({
   track,
@@ -68,7 +68,7 @@ export function ArtistLinks({
 
   return (
     <span
-      className={`inline-flex items-center max-w-full overflow-hidden whitespace-nowrap align-bottom ${className}`}
+      className={`inline-block max-w-full truncate align-bottom ${className}`}
     >
       {refs.map((ref, idx) => {
         const cleanName = ref.name.trim();
@@ -91,7 +91,7 @@ export function ArtistLinks({
                   onAfterNavigate?.();
                 }}
                 title={`Go to artist: ${cleanName}`}
-                className="truncate text-left hover:text-white transition-colors cursor-pointer"
+                className="text-left hover:text-ink hover:underline transition-colors cursor-pointer"
               >
                 {cleanName}
               </button>

@@ -33,11 +33,7 @@ import {
 import { ArtworkImage, MarqueeText } from "@/components/ui/LiquidGlass";
 import { ArtistLinks } from "@/components/ArtistLinks";
 
-export function CapsulePlayer({
-  isSidebarCollapsed = false,
-}: {
-  isSidebarCollapsed?: boolean;
-}) {
+export function CapsulePlayer() {
   const {
     currentTrack,
     isPlaying,
@@ -82,10 +78,6 @@ export function CapsulePlayer({
     prefetchCollection("artist", artistId);
   }, [currentTrack]);
 
-  const desktopInsetClass = isSidebarCollapsed
-    ? "md:left-[88px]"
-    : "md:left-[252px]";
-
   if (!currentTrack) {
     return null;
   }
@@ -95,7 +87,7 @@ export function CapsulePlayer({
       {/* =======================================================
           MOBILE: Dynamic Island-style Compact Mini-Player
           ======================================================= */}
-      <div className="md:hidden fixed bottom-[76px] inset-x-3 z-40">
+      <div className="compact-player fixed inset-x-3 z-40">
         <div
           onClick={() => setExpandedPlayer(true)}
           className="relative liquid-glass-elevated specular-shine rounded-full px-2.5 py-2 flex items-center gap-2.5 overflow-hidden cursor-pointer tab-fade-in"
@@ -110,9 +102,9 @@ export function CapsulePlayer({
           <div className="min-w-0 flex-1">
             <MarqueeText
               text={currentTrack.title}
-              className="text-[13px] font-semibold text-white leading-tight"
+              className="text-[13px] font-semibold text-ink leading-tight"
             />
-            <div className="text-[11px] text-white/60 truncate">
+            <div className="text-[11px] text-muted truncate">
               <ArtistLinks track={currentTrack} />
             </div>
           </div>
@@ -127,7 +119,7 @@ export function CapsulePlayer({
                 onClick={refreshCurrentStream}
                 aria-label="Retry audio stream"
                 title={streamError}
-                className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 flex items-center justify-center active:scale-90 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-800 flex items-center justify-center active:scale-90 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
@@ -150,19 +142,19 @@ export function CapsulePlayer({
               type="button"
               onClick={nextTrack}
               aria-label="Next Track"
-              className="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-white active:scale-90 transition-transform duration-150 cursor-pointer"
+              className="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-ink active:scale-90 transition-transform duration-150 cursor-pointer"
             >
-              <SkipForward className="w-4 h-4 fill-white" />
+              <SkipForward className="w-4 h-4 fill-current" />
             </button>
           </div>
 
           {/* Glowing micro progress arc along bottom edge */}
-          <div className="absolute bottom-0 left-4 right-4 h-[2px] bg-white/10 rounded-full overflow-hidden">
+          <div className="absolute bottom-0 left-4 right-4 h-[2px] bg-black/10 rounded-full overflow-hidden">
             <div
               className="h-full rounded-full transition-[width] duration-150"
               style={{
                 width: `${progress}%`,
-                background: `linear-gradient(90deg, ${palette.vibrant}, #ffffff)`,
+                background: `linear-gradient(90deg, ${palette.vibrant}, var(--ink))`,
               }}
             />
           </div>
@@ -173,13 +165,10 @@ export function CapsulePlayer({
           DESKTOP: Detached Liquid Glass Floating Capsule Player
           ======================================================= */}
       <div
-        className={`hidden md:flex justify-center fixed bottom-5 ${desktopInsetClass} right-4 z-30 pointer-events-none transition-[left] duration-300 ease-out`}
+        className="desktop-player justify-center fixed z-30 pointer-events-none"
       >
         <div
-          style={{
-            backgroundColor: "rgba(12, 22, 43, calc(0.88 * var(--glass-alpha, 1)))",
-          }}
-          className="pointer-events-auto w-full max-w-[980px] rounded-[28px] px-3.5 sm:px-5 py-2.5 flex flex-col gap-1.5 backdrop-blur-md border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.42),inset_1px_0_0_rgba(56,189,248,0.28),inset_-1px_0_0_rgba(192,132,252,0.24),0_24px_60px_-10px_rgba(0,0,0,0.75)] overflow-hidden tab-fade-in"
+          className="liquid-glass-elevated pointer-events-auto w-full max-w-[1120px] rounded-[22px] px-5 py-2.5 flex flex-col gap-1.5 overflow-hidden tab-fade-in"
         >
           <div className="flex items-center justify-between gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4">
             {/* Left: Artwork + Title + Clickable Artist + Like */}
@@ -209,10 +198,10 @@ export function CapsulePlayer({
                 >
                   <MarqueeText
                     text={currentTrack.title}
-                    className="text-[14px] font-semibold text-white leading-snug"
+                    className="text-[14px] font-semibold text-ink leading-snug"
                   />
                 </div>
-                <div className="text-[12px] text-white/65 leading-snug truncate">
+                <div className="text-[12px] text-secondary leading-snug truncate">
                   <ArtistLinks track={currentTrack} />
                 </div>
               </div>
@@ -224,8 +213,8 @@ export function CapsulePlayer({
                 title={liked ? "Remove from Liked" : "Like Song"}
                 className={`p-1.5 rounded-full shrink-0 transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
                   liked
-                    ? "text-rose-400"
-                    : "text-white/50 hover:text-white hover:bg-white/10"
+                    ? "text-rose-800"
+                    : "text-muted hover:text-ink hover:bg-white/10"
                 }`}
               >
                 <Heart className={`w-4 h-4 ${liked ? "fill-rose-400" : ""}`} />
@@ -242,8 +231,8 @@ export function CapsulePlayer({
                   title="Shuffle"
                   className={`p-1.5 rounded-full transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
                     isShuffled
-                      ? "text-white bg-white/15"
-                      : "text-white/50 hover:text-white"
+                      ? "text-ink bg-white/15"
+                      : "text-muted hover:text-ink"
                   }`}
                 >
                   <Shuffle className="w-3.5 h-3.5" />
@@ -254,7 +243,7 @@ export function CapsulePlayer({
                   onClick={previousTrack}
                   aria-label="Previous Track"
                   title="Previous"
-                  className="p-1.5 rounded-full text-white/85 hover:text-white hover:bg-white/10 transition-transform duration-150 hover:scale-110 active:scale-90 cursor-pointer"
+                  className="p-1.5 rounded-full text-ink hover:bg-white/10 transition-transform duration-150 hover:scale-110 active:scale-90 cursor-pointer"
                 >
                   <SkipBack className="w-4.5 h-4.5 fill-current" />
                 </button>
@@ -280,7 +269,7 @@ export function CapsulePlayer({
                   onClick={nextTrack}
                   aria-label="Next Track"
                   title="Next"
-                  className="p-1.5 rounded-full text-white/85 hover:text-white hover:bg-white/10 transition-transform duration-150 hover:scale-110 active:scale-90 cursor-pointer"
+                  className="p-1.5 rounded-full text-ink hover:bg-white/10 transition-transform duration-150 hover:scale-110 active:scale-90 cursor-pointer"
                 >
                   <SkipForward className="w-4.5 h-4.5 fill-current" />
                 </button>
@@ -292,8 +281,8 @@ export function CapsulePlayer({
                   title={`Repeat: ${repeatMode}`}
                   className={`p-1.5 rounded-full transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
                     repeatMode !== "off"
-                      ? "text-white bg-white/15"
-                      : "text-white/50 hover:text-white"
+                      ? "text-ink bg-white/15"
+                      : "text-muted hover:text-ink"
                   }`}
                 >
                   {repeatMode === "one" ? (
@@ -313,7 +302,7 @@ export function CapsulePlayer({
                   onClick={refreshCurrentStream}
                   aria-label="Refresh audio stream"
                   title={`${streamError} Click to refresh stream`}
-                  className="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] flex items-center gap-1 transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+                  className="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-800 text-[11px] flex items-center gap-1 transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer shrink-0"
                 >
                   <AlertCircle className="w-3.5 h-3.5" />
                   <RefreshCw className="w-3 h-3" />
@@ -327,7 +316,7 @@ export function CapsulePlayer({
                   onClick={toggleMute}
                   aria-label={isMuted || volume === 0 ? "Unmute" : "Mute"}
                   title={isMuted || volume === 0 ? "Unmute" : "Mute"}
-                  className="p-1 text-white/65 hover:text-white transition-transform duration-150 hover:scale-110 active:scale-90 cursor-pointer"
+                  className="p-1 text-secondary hover:text-ink transition-transform duration-150 hover:scale-110 active:scale-90 cursor-pointer"
                 >
                   {isMuted || volume === 0 ? (
                     <VolumeX className="w-4 h-4" />
@@ -336,9 +325,9 @@ export function CapsulePlayer({
                   )}
                 </button>
                 <div className="relative flex-1 h-5 flex items-center">
-                  <div className="w-full h-1 rounded-full bg-white/15 overflow-hidden">
+                  <div className="w-full h-1 rounded-full bg-[var(--track)] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-white/85"
+                      className="h-full rounded-full bg-ink/85"
                       style={{ width: `${(isMuted ? 0 : volume) * 100}%` }}
                     />
                   </div>
@@ -382,10 +371,10 @@ export function CapsulePlayer({
                 }
                 className={`hidden lg:inline-flex p-2 rounded-full transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
                   offline
-                    ? "text-emerald-400 hover:bg-white/12"
+                    ? "text-emerald-800 hover:bg-white/12"
                     : downloading
-                      ? "text-sky-300"
-                      : "text-white/70 hover:text-white hover:bg-white/12"
+                      ? "text-sky-800"
+                      : "text-secondary hover:text-ink hover:bg-white/12"
                 }`}
               >
                 {downloading ? (
@@ -403,10 +392,10 @@ export function CapsulePlayer({
                 onClick={() => setEqOpen(!isEqOpen)}
                 aria-label="Equalizer and Audio Normalization"
                 title="Equalizer & Audio Normalization"
-                className={`hidden lg:inline-flex p-2 rounded-full transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
+                className={`inline-flex p-2 rounded-full transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
                   isEqOpen
-                    ? "bg-white/20 text-white border border-white/25"
-                    : "text-white/70 hover:text-white hover:bg-white/12"
+                    ? "bg-white/20 text-ink border border-white/25"
+                    : "text-secondary hover:text-ink hover:bg-white/12"
                 }`}
               >
                 <Sliders className="w-4 h-4" />
@@ -418,7 +407,7 @@ export function CapsulePlayer({
                 onClick={() => setExpandedPlayer(true)}
                 aria-label="Lyrics and Full Screen Player"
                 title="Lyrics & Full Screen Player"
-                className="p-2 rounded-full text-white/70 hover:text-white hover:bg-white/12 transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer"
+                className="p-2 rounded-full text-secondary hover:text-ink hover:bg-white/12 transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer"
               >
                 <MessageSquareQuote className="w-4 h-4" />
               </button>
@@ -431,8 +420,8 @@ export function CapsulePlayer({
                 title="Up Next Queue"
                 className={`hidden lg:inline-flex p-2 rounded-full transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
                   isQueueOpen
-                    ? "bg-white/20 text-white border border-white/25"
-                    : "text-white/70 hover:text-white hover:bg-white/12"
+                    ? "bg-white/20 text-ink border border-white/25"
+                    : "text-secondary hover:text-ink hover:bg-white/12"
                 }`}
               >
                 <ListMusic className="w-4 h-4" />
@@ -442,17 +431,17 @@ export function CapsulePlayer({
 
           {/* Interactive Glowing Progress Scrubber */}
           <div className="flex items-center gap-2.5 px-1">
-            <span className="text-[11px] font-mono tabular-nums text-white/50 w-9 text-right">
+            <span className="text-[11px] font-mono tabular-nums text-muted w-9 text-right">
               {formatTime(currentTime)}
             </span>
 
             <div className="relative flex-1 h-4 flex items-center group">
-              <div className="w-full h-[5px] rounded-full bg-white/15 overflow-hidden">
+              <div className="w-full h-[5px] rounded-full bg-[var(--track)] overflow-hidden">
                 <div
                   className="h-full rounded-full transition-[width] duration-100"
                   style={{
                     width: `${progress}%`,
-                    background: `linear-gradient(90deg, ${palette.vibrant}, #ffffff)`,
+                    background: `linear-gradient(90deg, ${palette.vibrant}, var(--ink))`,
                     boxShadow: `0 0 14px ${palette.vibrant}`,
                   }}
                 />
@@ -469,7 +458,7 @@ export function CapsulePlayer({
               />
             </div>
 
-            <span className="text-[11px] font-mono tabular-nums text-white/50 w-9">
+            <span className="text-[11px] font-mono tabular-nums text-muted w-9">
               {formatTime(duration)}
             </span>
           </div>

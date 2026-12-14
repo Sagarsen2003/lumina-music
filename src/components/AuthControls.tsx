@@ -66,19 +66,19 @@ function AppearanceAndPlaybackControls({
       {/* Website Transparency / Opacity Slider */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-xs font-medium text-white/90">
-            <Droplets className="w-3.5 h-3.5 text-sky-300" />
+          <span className="flex items-center gap-2 text-xs font-medium text-ink">
+            <Droplets className="w-3.5 h-3.5 text-sky-800" />
             <span>Website Opacity</span>
           </span>
-          <span className="text-xs font-mono tabular-nums text-sky-300">
+          <span className="text-xs font-mono tabular-nums text-sky-800">
             {opacityPct}%
           </span>
         </div>
 
         <div className="relative flex items-center h-5">
-          <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-[var(--track)] overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-sky-400 to-white"
+              className="h-full rounded-full bg-gradient-to-r from-sky-500 to-sky-700"
               style={{ width: `${opacityFillPct}%` }}
             />
           </div>
@@ -106,8 +106,8 @@ function AppearanceAndPlaybackControls({
               onClick={() => onChangeOpacity(preset.val)}
               className={`flex-1 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer border ${
                 opacityPct === preset.val
-                  ? "bg-white/20 text-white border-white/35"
-                  : "bg-white/[0.06] text-white/75 border-white/10 hover:bg-white/12 hover:text-white"
+                  ? "bg-white/20 text-ink border-white/35"
+                  : "bg-white/[0.06] text-secondary border-white/10 hover:bg-white/12 hover:text-ink"
               }`}
             >
               {preset.label}
@@ -119,12 +119,12 @@ function AppearanceAndPlaybackControls({
       {/* Apple Music-style Song Crossfade Control */}
       <div className="pt-2.5 border-t border-white/10 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-xs font-medium text-white/90">
-            <AudioLines className="w-3.5 h-3.5 text-rose-400" />
+          <span className="flex items-center gap-2 text-xs font-medium text-ink">
+            <AudioLines className="w-3.5 h-3.5 text-rose-800" />
             <span>Song Crossfade</span>
           </span>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono tabular-nums text-white/70">
+            <span className="text-[11px] font-mono tabular-nums text-secondary">
               {crossfadeEnabled ? `${crossfadeSeconds}s` : "Off"}
             </span>
             <button
@@ -136,7 +136,7 @@ function AppearanceAndPlaybackControls({
               className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer border ${
                 crossfadeEnabled
                   ? "bg-emerald-500/80 border-emerald-300/60"
-                  : "bg-white/15 border-white/20"
+                  : "bg-black/15 border-white/40"
               }`}
             >
               <span
@@ -150,12 +150,12 @@ function AppearanceAndPlaybackControls({
 
         <div className="space-y-1">
           <div className="relative flex items-center h-5">
-            <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-[var(--track)] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-opacity ${
                   crossfadeEnabled
                     ? "bg-gradient-to-r from-rose-400 to-emerald-400"
-                    : "bg-white/35"
+                    : "bg-black/20"
                 }`}
                 style={{ width: `${crossfadeFillPct}%` }}
               />
@@ -171,7 +171,7 @@ function AppearanceAndPlaybackControls({
               className="glass-range absolute inset-0 w-full"
             />
           </div>
-          <div className="flex items-center justify-between text-[10px] text-white/45 font-mono">
+          <div className="flex items-center justify-between text-[10px] text-muted font-mono">
             <span>1s</span>
             <span>6s</span>
             <span>12s</span>
@@ -348,7 +348,7 @@ export function AuthControls({
             void handleGoogleSignIn();
           }
         }}
-        className="flex items-center gap-2 min-w-0 flex-1 text-left text-white/90 hover:text-white cursor-pointer"
+        className="flex items-center gap-2 min-w-0 flex-1 text-left text-ink cursor-pointer"
       >
         <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
           <span
@@ -385,7 +385,7 @@ export function AuthControls({
             : "Refresh local live sync"
         }
         aria-label="Refresh live sync now"
-        className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+        className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/20 text-ink transition-colors cursor-pointer disabled:opacity-60 shrink-0"
       >
         <RefreshCw className={`w-3.5 h-3.5 ${syncBusy ? "animate-spin" : ""}`} />
       </button>
@@ -397,30 +397,31 @@ export function AuthControls({
       {authNotice && (
         <div
           role="alert"
-          className="fixed top-16 left-1/2 -translate-x-1/2 z-[65] max-w-[min(calc(100vw-2rem),28rem)] liquid-glass-elevated border border-rose-400/35 px-3.5 py-2 rounded-full flex items-center gap-2 text-xs text-rose-100 shadow-2xl tab-fade-in"
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-[65] max-w-[min(calc(100vw-2rem),28rem)] liquid-glass-elevated border border-rose-400/35 px-3.5 py-2 rounded-full flex items-center gap-2 text-xs text-rose-800 shadow-2xl tab-fade-in"
         >
           <span className="truncate">{authNotice}</span>
           <button
             type="button"
             onClick={() => setAuthNotice(null)}
             aria-label="Dismiss sign-in notice"
-            className="p-0.5 rounded-full hover:bg-white/15 text-white/75 hover:text-white cursor-pointer shrink-0"
+            className="p-0.5 rounded-full hover:bg-white/15 text-secondary hover:text-ink cursor-pointer shrink-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
       {authLoading ? (
-        <div className="liquid-glass-pill px-3 sm:px-3.5 py-2 rounded-full text-xs text-white/60">
-          <span className="hidden sm:inline">Checking account…</span>
-          <span className="sm:hidden">…</span>
+        <div className="liquid-glass-pill music-round grid text-xs">
+          <Loader2 size={16} className="animate-spin" aria-label="Checking account" />
         </div>
       ) : userProfile ? (
         <div className="relative">
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            className="liquid-glass-pill specular-shine pl-1.5 pr-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs font-medium text-white transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
+            aria-label="Account and settings"
+            aria-expanded={menuOpen}
+            className="liquid-glass-pill music-round grid"
           >
             {userProfile.image ? (
               <ArtworkImage
@@ -434,19 +435,6 @@ export function AuthControls({
                 <User className="w-3.5 h-3.5" />
               </span>
             )}
-            <span className="hidden sm:inline max-w-[120px] truncate">
-              {userProfile.name || userProfile.email}
-            </span>
-            <span
-              title={syncBusy ? "Syncing YouTube Library" : "Synced"}
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                syncBusy
-                  ? "bg-amber-400 animate-pulse"
-                  : isAuthenticated
-                    ? "bg-emerald-400"
-                    : "bg-white/40"
-              }`}
-            />
           </button>
 
           {menuOpen && (
@@ -457,7 +445,7 @@ export function AuthControls({
               />
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="fixed right-3 top-14 sm:absolute sm:right-0 sm:top-12 z-40 w-[min(calc(100vw-1.5rem),18.5rem)] max-h-[min(78dvh,480px)] overflow-y-auto glass-scroll liquid-glass-menu rounded-2xl p-2 shadow-2xl space-y-1.5 tab-fade-in"
+                className="account-menu fixed z-40 w-[min(calc(100vw-1.5rem),18.5rem)] max-h-[min(78dvh,480px)] overflow-y-auto glass-scroll liquid-glass-menu rounded-2xl p-2 shadow-2xl space-y-1.5 tab-fade-in"
               >
                 <div className="flex items-center gap-2.5 px-3 py-2 border-b border-white/10">
                   {userProfile.image ? (
@@ -469,15 +457,15 @@ export function AuthControls({
                     />
                   ) : (
                     <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-                      <User className="w-4 h-4 text-white/80" />
+                      <User className="w-4 h-4 text-ink" />
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-white truncate">
+                    <div className="text-xs font-semibold text-ink truncate">
                       {userProfile.name || "Google Account"}
                     </div>
                     {userProfile.email && (
-                      <div className="text-[11px] text-white/55 truncate">
+                      <div className="text-[11px] text-muted truncate">
                         {userProfile.email}
                       </div>
                     )}
@@ -496,7 +484,7 @@ export function AuthControls({
                       void refreshSync();
                     }
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-white/90 hover:bg-white/12 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-ink hover:bg-white/12 transition-colors cursor-pointer"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${syncBusy ? "animate-spin" : ""}`}
@@ -523,24 +511,24 @@ export function AuthControls({
                     setMenuOpen(false);
                     void signOutAccount();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-rose-300 hover:bg-white/12 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-rose-800 hover:bg-white/12 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>
                 </button>
 
-                <div className="px-3 pt-1.5 pb-0.5 border-t border-white/10 flex items-center justify-between text-[10px] text-white/45">
+                <div className="px-3 pt-1.5 pb-0.5 border-t border-white/10 flex items-center justify-between text-[10px] text-muted">
                   <Link
                     href="/privacy"
                     onClick={() => setMenuOpen(false)}
-                    className="hover:text-white/80 transition-colors"
+                    className="hover:text-ink transition-colors"
                   >
                     Privacy Policy
                   </Link>
                   <Link
                     href="/terms"
                     onClick={() => setMenuOpen(false)}
-                    className="hover:text-white/80 transition-colors"
+                    className="hover:text-ink transition-colors"
                   >
                     Terms
                   </Link>
@@ -555,23 +543,11 @@ export function AuthControls({
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
-            className="liquid-glass-pill specular-shine px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full flex items-center gap-1.5 sm:gap-2 text-xs font-semibold text-white whitespace-nowrap transition-transform duration-150 hover:scale-[1.04] active:scale-[0.94] cursor-pointer"
+            aria-label="Sign in with Google and settings"
+            title="Sign in with Google and settings"
+            className="liquid-glass-pill music-round grid"
           >
-            {signingIn ? (
-              <Loader2 className="w-3.5 h-3.5 text-rose-400 animate-spin shrink-0" />
-            ) : (
-              <Sparkles className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-            )}
-            <span className="md:hidden">
-              {signingIn ? "Signing in…" : "Sign in"}
-            </span>
-            <span className="hidden md:inline">
-              {signingIn ? "Redirecting to Google…" : "Sign in with Google"}
-            </span>
-            <span
-              className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
-              aria-hidden="true"
-            />
+            {signingIn ? <Loader2 size={17} className="animate-spin" /> : <User size={18} />}
           </button>
 
           {menuOpen && (
@@ -582,18 +558,18 @@ export function AuthControls({
               />
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="fixed right-3 top-14 sm:absolute sm:right-0 sm:top-12 z-40 w-[min(calc(100vw-1.5rem),18.5rem)] max-h-[min(78dvh,480px)] overflow-y-auto glass-scroll liquid-glass-menu rounded-2xl p-2.5 shadow-2xl space-y-2 tab-fade-in"
+                className="account-menu fixed z-40 w-[min(calc(100vw-1.5rem),18.5rem)] max-h-[min(78dvh,480px)] overflow-y-auto glass-scroll liquid-glass-menu rounded-2xl p-2.5 shadow-2xl space-y-2 tab-fade-in"
               >
                 <button
                   type="button"
                   onClick={() => void handleGoogleSignIn()}
                   disabled={signingIn}
-                  className="w-full liquid-glass-pill specular-shine px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 text-xs font-semibold text-white hover:bg-white/15 transition-colors cursor-pointer disabled:opacity-70"
+                  className="w-full liquid-glass-pill specular-shine px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 text-xs font-semibold text-ink hover:bg-white/15 transition-colors cursor-pointer disabled:opacity-70"
                 >
                   {signingIn ? (
-                    <Loader2 className="w-3.5 h-3.5 text-rose-400 animate-spin shrink-0" />
+                    <Loader2 className="w-3.5 h-3.5 text-rose-800 animate-spin shrink-0" />
                   ) : (
-                    <Sparkles className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                    <Sparkles className="w-3.5 h-3.5 text-rose-800 shrink-0" />
                   )}
                   <span>
                     {signingIn ? "Redirecting to Google…" : "Sign in with Google"}
@@ -615,18 +591,18 @@ export function AuthControls({
                   className="px-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 space-y-2.5"
                 />
 
-                <div className="px-3 pt-1.5 pb-0.5 border-t border-white/10 flex items-center justify-between text-[10px] text-white/45">
+                <div className="px-3 pt-1.5 pb-0.5 border-t border-white/10 flex items-center justify-between text-[10px] text-muted">
                   <Link
                     href="/privacy"
                     onClick={() => setMenuOpen(false)}
-                    className="hover:text-white/80 transition-colors"
+                    className="hover:text-ink transition-colors"
                   >
                     Privacy Policy
                   </Link>
                   <Link
                     href="/terms"
                     onClick={() => setMenuOpen(false)}
-                    className="hover:text-white/80 transition-colors"
+                    className="hover:text-ink transition-colors"
                   >
                     Terms
                   </Link>
@@ -649,18 +625,18 @@ export function AuthControls({
           >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90dvh] overflow-y-auto glass-scroll liquid-glass-menu rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/15 space-y-4 text-white"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto glass-scroll liquid-glass-menu rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/15 space-y-4 text-ink"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="w-9 h-9 rounded-2xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center">
-                  <KeyRound className="w-4.5 h-4.5 text-rose-300" />
+                  <KeyRound className="w-4.5 h-4.5 text-rose-800" />
                 </span>
                 <div>
                   <h3 className="text-base font-bold">
                     Google OAuth Not Configured
                   </h3>
-                  <p className="text-xs text-white/60">
+                  <p className="text-xs text-muted">
                     Add your Google Cloud OAuth credentials to enable login
                   </p>
                 </div>
@@ -669,24 +645,24 @@ export function AuthControls({
                 type="button"
                 onClick={() => setSetupModalOpen(false)}
                 aria-label="Close setup instructions"
-                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/75 hover:text-white cursor-pointer"
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-secondary hover:text-ink cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="rounded-2xl bg-white/[0.06] border border-white/10 p-3.5 space-y-2 text-xs text-white/80 leading-relaxed">
+            <div className="rounded-2xl bg-white/[0.06] border border-white/10 p-3.5 space-y-2 text-xs text-ink leading-relaxed">
               <p>
                 1. Enable the <strong>YouTube Data API v3</strong> in Google
                 Cloud Console and create a Web Application OAuth client with scope{" "}
-                <code className="px-1 py-0.5 rounded bg-black/40 text-rose-200">
+                <code className="px-1 py-0.5 rounded bg-[var(--wash)] text-rose-800">
                   youtube.readonly
                 </code>
                 .
               </p>
               <p>2. Add this Authorized Redirect URI:</p>
-              <div className="flex items-center gap-2 rounded-xl bg-black/45 border border-white/10 px-2.5 py-2">
-                <code className="text-[11px] text-sky-300 truncate flex-1">
+              <div className="flex items-center gap-2 rounded-xl bg-[var(--wash)] border border-white/10 px-2.5 py-2">
+                <code className="text-[11px] text-sky-800 truncate flex-1">
                   {redirectUri}
                 </code>
                 <button
@@ -696,7 +672,7 @@ export function AuthControls({
                 >
                   {copiedRedirect ? (
                     <>
-                      <Check className="w-3 h-3 text-emerald-400" />
+                      <Check className="w-3 h-3 text-emerald-800" />
                       <span>Copied</span>
                     </>
                   ) : (
@@ -709,19 +685,19 @@ export function AuthControls({
               </div>
               <p>
                 3. Set{" "}
-                <code className="px-1 py-0.5 rounded bg-black/40 text-white">
+                <code className="px-1 py-0.5 rounded bg-[var(--wash)] text-ink">
                   GOOGLE_CLIENT_ID
                 </code>
                 ,{" "}
-                <code className="px-1 py-0.5 rounded bg-black/40 text-white">
+                <code className="px-1 py-0.5 rounded bg-[var(--wash)] text-ink">
                   GOOGLE_CLIENT_SECRET
                 </code>
                 ,{" "}
-                <code className="px-1 py-0.5 rounded bg-black/40 text-white">
+                <code className="px-1 py-0.5 rounded bg-[var(--wash)] text-ink">
                   NEXTAUTH_SECRET
                 </code>
                 , and{" "}
-                <code className="px-1 py-0.5 rounded bg-black/40 text-white">
+                <code className="px-1 py-0.5 rounded bg-[var(--wash)] text-ink">
                   NEXTAUTH_URL
                 </code>{" "}
                 in your environment variables and restart.

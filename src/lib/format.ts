@@ -18,7 +18,7 @@ export function formatTime(seconds: number): string {
  */
 export function upgradeArtworkUrl(url: string | undefined | null, size = 720): string {
   if (!url) return "";
-  if (url.includes("lh3.googleusercontent.com")) {
+  if (url.includes("lh3.googleusercontent.com") || url.includes("yt3.googleusercontent.com")) {
     return url.replace(/=w\d+-h\d+[^&\s]*/i, `=w${size}-h${size}-l90-rj`);
   }
   if (url.includes("i.ytimg.com") && url.includes("hqdefault")) {

@@ -17,7 +17,6 @@ import {
   Sparkles,
   User,
   Video,
-  X,
 } from "lucide-react";
 import type {
   AlbumSummary,
@@ -142,11 +141,11 @@ function VideoResultRow({
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-medium text-white truncate">
+        <div className="text-[14px] font-medium text-ink truncate">
           {video.title}
         </div>
-        <div className="text-[12px] text-white/60 truncate mt-0.5 flex items-center gap-1">
-          <Video className="w-3 h-3 text-white/45 shrink-0" />
+        <div className="text-[12px] text-muted truncate mt-0.5 flex items-center gap-1">
+          <Video className="w-3 h-3 text-muted shrink-0" />
           <ArtistLinks track={video} />
         </div>
       </div>
@@ -161,8 +160,8 @@ function VideoResultRow({
           aria-label={liked ? "Unlike" : "Like"}
           className={`p-1.5 rounded-full transition-colors cursor-pointer ${
             liked
-              ? "text-rose-400 opacity-100"
-              : "text-white/50 hover-reveal hover:text-white"
+              ? "text-rose-800 opacity-100"
+              : "text-muted hover-reveal hover:text-ink"
           }`}
         >
           <Heart className={`w-4 h-4 ${liked ? "fill-rose-400" : ""}`} />
@@ -171,7 +170,7 @@ function VideoResultRow({
           type="button"
           onClick={() => onStartRadio(video)}
           aria-label="Start Radio"
-          className="inline-flex p-1.5 rounded-full text-white/50 hover-reveal hover:text-white hover:bg-white/10 cursor-pointer"
+          className="inline-flex p-1.5 rounded-full text-muted hover-reveal hover:text-ink hover:bg-white/10 cursor-pointer"
         >
           <Radio className="w-4 h-4" />
         </button>
@@ -398,32 +397,6 @@ export function SearchView({
 
   return (
     <div className="space-y-6">
-      {/* Mobile Inline Search Box */}
-      <form
-        onSubmit={(e) => e.preventDefault()}
-        className="sm:hidden liquid-glass-search specular-shine rounded-full px-3.5 py-2.5 flex items-center gap-2.5"
-      >
-        <SearchIcon className="w-4 h-4 text-white/60 shrink-0" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Search songs, artists, albums…"
-          aria-label="Search songs, artists, albums"
-          className="flex-1 bg-transparent text-sm text-white placeholder:text-white/45 focus:outline-none min-w-0"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => onQueryChange("")}
-            aria-label="Clear search"
-            className="p-1 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer shrink-0"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </form>
-
       {/* YTM Scope Tabs: YT MUSIC | LIBRARY */}
       <div className="border-b border-white/12 flex items-center gap-6 sm:gap-8">
         {(
@@ -440,8 +413,8 @@ export function SearchView({
               onClick={() => setScope(tab.id)}
               className={`relative pb-3 text-[13px] font-semibold tracking-[0.06em] transition-colors cursor-pointer ${
                 active
-                  ? "text-white"
-                  : "text-white/50 hover:text-white/80"
+                  ? "text-ink"
+                  : "text-muted hover:text-ink"
               }`}
             >
               {tab.label}
@@ -453,7 +426,7 @@ export function SearchView({
         })}
 
         {loading && (
-          <Loader2 className="w-4 h-4 text-white/65 animate-spin ml-auto mb-2.5 shrink-0" />
+          <Loader2 className="w-4 h-4 text-secondary animate-spin ml-auto mb-2.5 shrink-0" />
         )}
       </div>
 
@@ -474,7 +447,7 @@ export function SearchView({
                   className={`px-3.5 py-1.5 rounded-xl text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
                     active
                       ? "bg-white text-black border-white font-semibold shadow-sm"
-                      : "bg-white/[0.08] hover:bg-white/[0.15] text-white/85 border-white/[0.12]"
+                      : "bg-white/[0.08] hover:bg-white/[0.15] text-ink border-white/[0.12]"
                   }`}
                 >
                   {chip.label}
@@ -495,7 +468,7 @@ export function SearchView({
                   className={`px-3.5 py-1.5 rounded-xl text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
                     active
                       ? "bg-white text-black border-white font-semibold shadow-sm"
-                      : "bg-white/[0.08] hover:bg-white/[0.15] text-white/85 border-white/[0.12]"
+                      : "bg-white/[0.08] hover:bg-white/[0.15] text-ink border-white/[0.12]"
                   }`}
                 >
                   {chip.label}
@@ -517,9 +490,9 @@ export function SearchView({
                   type="button"
                   key={suggestion}
                   onClick={() => setQuery(suggestion)}
-                  className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
+                  className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
                 >
-                  <SearchIcon className="w-3 h-3 text-white/50" />
+                  <SearchIcon className="w-3 h-3 text-muted" />
                   <span>{suggestion}</span>
                 </button>
               ))}
@@ -529,7 +502,7 @@ export function SearchView({
           {/* Empty Query Discovery */}
           {!trimmed && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Trending Searches &amp; Vibes</span>
               </div>
@@ -540,10 +513,10 @@ export function SearchView({
                     onClick={() => setQuery(chip)}
                     className="p-4 h-24 flex flex-col justify-between cursor-pointer"
                   >
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-white/45">
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-muted">
                       0{idx + 1} · Search
                     </span>
-                    <span className="text-sm sm:text-base font-semibold text-white">
+                    <span className="text-sm sm:text-base font-semibold text-ink">
                       {chip}
                     </span>
                   </GlassCard>
@@ -586,7 +559,7 @@ export function SearchView({
           {/* Search Failure Retry Fallback */}
           {trimmed && searchFailed && !results && (
             <div className="liquid-glass rounded-[28px] p-8 text-center space-y-3">
-              <p className="text-base font-semibold text-white">
+              <p className="text-base font-semibold text-ink">
                 Unable to load search results right now
               </p>
               <button
@@ -595,7 +568,7 @@ export function SearchView({
                   setSettledSearch({ query: "", data: null, failed: false });
                   setSearchRetryNonce((n) => n + 1);
                 }}
-                className="liquid-glass-pill px-5 py-2 rounded-full text-xs font-semibold text-white hover:bg-white/15 cursor-pointer"
+                className="liquid-glass-pill px-5 py-2 rounded-full text-xs font-semibold text-ink hover:bg-white/15 cursor-pointer"
               >
                 Retry Search
               </button>
@@ -611,7 +584,7 @@ export function SearchView({
                   {/* Top Result (YTM Full-Width / Hero Card) */}
                   {results.topResult && (
                     <section className="space-y-3">
-                      <h2 className="text-xl font-bold tracking-tight text-white">
+                      <h2 className="text-xl font-bold tracking-tight text-ink">
                         Top result
                       </h2>
                       <GlassCard
@@ -651,15 +624,15 @@ export function SearchView({
                           />
 
                           <div className="min-w-0 space-y-1">
-                            <div className="text-xl sm:text-2xl font-bold text-white truncate">
+                            <div className="text-xl sm:text-2xl font-bold text-ink truncate">
                               {results.topResult.track?.title ||
                                 results.topResult.album?.title ||
                                 results.topResult.artist?.name ||
                                 results.topResult.playlist?.title}
                             </div>
 
-                            <div className="text-sm text-white/65 truncate flex items-center gap-1.5 flex-wrap">
-                              <span className="capitalize text-white/55">
+                            <div className="text-sm text-secondary truncate flex items-center gap-1.5 flex-wrap">
+                              <span className="capitalize text-muted">
                                 {results.topResult.kind}
                               </span>
                               <span>·</span>
@@ -677,7 +650,7 @@ export function SearchView({
                                     e.stopPropagation();
                                     onOpenArtist(results.topResult!.artist!);
                                   }}
-                                  className="hover:text-white transition-colors cursor-pointer"
+                                  className="hover:text-ink transition-colors cursor-pointer"
                                 >
                                   View artist profile
                                 </button>
@@ -722,7 +695,7 @@ export function SearchView({
                               onClick={() =>
                                 onStartRadio(results.topResult!.track!)
                               }
-                              className="px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-white gap-1.5"
+                              className="px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-ink gap-1.5"
                             >
                               <Radio className="w-4 h-4" />
                               <span>Radio</span>
@@ -737,14 +710,14 @@ export function SearchView({
                   {results.songs.length > 0 && (
                     <section className="space-y-3">
                       <div className="flex items-center justify-between gap-3">
-                        <h2 className="text-xl font-bold tracking-tight text-white">
+                        <h2 className="text-xl font-bold tracking-tight text-ink">
                           Songs
                         </h2>
                         {results.songs.length > 4 && (
                           <button
                             type="button"
                             onClick={() => setYtmFilter("songs")}
-                            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs font-medium text-white/80 hover:text-white cursor-pointer"
+                            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs font-medium text-ink cursor-pointer"
                           >
                             <span>Show all</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -770,14 +743,14 @@ export function SearchView({
                   {results.videos && results.videos.length > 0 && (
                     <section className="space-y-3">
                       <div className="flex items-center justify-between gap-3">
-                        <h2 className="text-xl font-bold tracking-tight text-white">
+                        <h2 className="text-xl font-bold tracking-tight text-ink">
                           Videos
                         </h2>
                         {results.videos.length > 4 && (
                           <button
                             type="button"
                             onClick={() => setYtmFilter("videos")}
-                            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs font-medium text-white/80 hover:text-white cursor-pointer"
+                            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs font-medium text-ink cursor-pointer"
                           >
                             <span>Show all</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -802,8 +775,8 @@ export function SearchView({
                     <section className="space-y-3">
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
-                          <User className="w-4 h-4 text-white/60" />
-                          <h2 className="text-xl font-bold tracking-tight text-white">
+                          <User className="w-4 h-4 text-muted" />
+                          <h2 className="text-xl font-bold tracking-tight text-ink">
                             Artists
                           </h2>
                         </div>
@@ -811,7 +784,7 @@ export function SearchView({
                           <button
                             type="button"
                             onClick={() => setYtmFilter("artists")}
-                            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs font-medium text-white/80 hover:text-white cursor-pointer"
+                            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs font-medium text-ink cursor-pointer"
                           >
                             <span>Show all</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -834,10 +807,10 @@ export function SearchView({
                               className="w-28 h-28 mx-auto mb-2.5 shadow-xl border border-white/20"
                               roundedClass="rounded-full"
                             />
-                            <div className="text-sm font-semibold text-white truncate">
+                            <div className="text-sm font-semibold text-ink truncate">
                               {artist.name}
                             </div>
-                            <div className="text-[11px] text-white/50 mt-0.5">
+                            <div className="text-[11px] text-muted mt-0.5">
                               Artist
                             </div>
                           </GlassCard>
@@ -851,8 +824,8 @@ export function SearchView({
                     <section className="space-y-3">
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
-                          <Disc className="w-4 h-4 text-white/60" />
-                          <h2 className="text-xl font-bold tracking-tight text-white">
+                          <Disc className="w-4 h-4 text-muted" />
+                          <h2 className="text-xl font-bold tracking-tight text-ink">
                             Albums
                           </h2>
                         </div>
@@ -860,7 +833,7 @@ export function SearchView({
                           <button
                             type="button"
                             onClick={() => setYtmFilter("albums")}
-                            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs font-medium text-white/80 hover:text-white cursor-pointer"
+                            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs font-medium text-ink cursor-pointer"
                           >
                             <span>Show all</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -900,10 +873,10 @@ export function SearchView({
                                 <Play className="w-4 h-4 text-white fill-white ml-0.5" />
                               </button>
                             </div>
-                            <div className="text-sm font-semibold text-white truncate">
+                            <div className="text-sm font-semibold text-ink truncate">
                               {album.title}
                             </div>
-                            <div className="text-xs text-white/55 truncate mt-0.5 flex items-center gap-1">
+                            <div className="text-xs text-muted truncate mt-0.5 flex items-center gap-1">
                               <ArtistLinks
                                 artistName={album.artist}
                                 thumbnail={album.thumbnail}
@@ -922,14 +895,14 @@ export function SearchView({
                   {results.playlists.length > 0 && (
                     <section className="space-y-3">
                       <div className="flex items-center justify-between gap-3">
-                        <h2 className="text-xl font-bold tracking-tight text-white">
+                        <h2 className="text-xl font-bold tracking-tight text-ink">
                           Featured playlists
                         </h2>
                         {results.playlists.length > 4 && (
                           <button
                             type="button"
                             onClick={() => setYtmFilter("playlists")}
-                            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs font-medium text-white/80 hover:text-white cursor-pointer"
+                            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs font-medium text-ink cursor-pointer"
                           >
                             <span>Show all</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -969,10 +942,10 @@ export function SearchView({
                                 <Play className="w-4 h-4 text-white fill-white ml-0.5" />
                               </button>
                             </div>
-                            <div className="text-sm font-semibold text-white truncate">
+                            <div className="text-sm font-semibold text-ink truncate">
                               {pl.title}
                             </div>
-                            <div className="text-xs text-white/55 truncate mt-0.5">
+                            <div className="text-xs text-muted truncate mt-0.5">
                               {pl.author || "Playlist"}
                             </div>
                           </GlassCard>
@@ -987,21 +960,21 @@ export function SearchView({
               {ytmFilter === "songs" && (
                 <section className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-bold text-white">Songs</h2>
+                    <h2 className="text-xl font-bold text-ink">Songs</h2>
                     {results.songs.length > 0 && (
                       <GlassButton
                         variant="pill"
                         onClick={() => playQueue(results.songs, 0)}
-                        className="px-4 py-1.5 rounded-full text-xs font-semibold gap-1.5 text-white"
+                        className="px-4 py-1.5 rounded-full text-xs font-semibold gap-1.5 text-ink"
                       >
-                        <Play className="w-3.5 h-3.5 fill-white" />
+                        <Play className="w-3.5 h-3.5 fill-current" />
                         <span>Play all</span>
                       </GlassButton>
                     )}
                   </div>
                   <div className="liquid-glass rounded-[24px] p-2.5 space-y-0.5">
                     {results.songs.length === 0 ? (
-                      <div className="p-8 text-center text-sm text-white/55">
+                      <div className="p-8 text-center text-sm text-muted">
                         No songs matched &ldquo;{trimmed}&rdquo;.
                       </div>
                     ) : (
@@ -1021,10 +994,10 @@ export function SearchView({
 
               {ytmFilter === "videos" && (
                 <section className="space-y-3">
-                  <h2 className="text-xl font-bold text-white">Videos</h2>
+                  <h2 className="text-xl font-bold text-ink">Videos</h2>
                   <div className="liquid-glass rounded-[24px] p-2.5 space-y-1">
                     {!results.videos || results.videos.length === 0 ? (
-                      <div className="p-8 text-center text-sm text-white/55">
+                      <div className="p-8 text-center text-sm text-muted">
                         No videos matched &ldquo;{trimmed}&rdquo;.
                       </div>
                     ) : (
@@ -1043,10 +1016,10 @@ export function SearchView({
 
               {ytmFilter === "artists" && (
                 <section className="space-y-3">
-                  <h2 className="text-xl font-bold text-white">Artists</h2>
+                  <h2 className="text-xl font-bold text-ink">Artists</h2>
                   <div className="liquid-glass rounded-[24px] p-2.5 space-y-1">
                     {results.artists.length === 0 ? (
-                      <div className="p-8 text-center text-sm text-white/55">
+                      <div className="p-8 text-center text-sm text-muted">
                         No artists matched &ldquo;{trimmed}&rdquo;.
                       </div>
                     ) : (
@@ -1075,13 +1048,13 @@ export function SearchView({
                               roundedClass="rounded-full"
                             />
                             <div className="min-w-0">
-                              <div className="text-sm font-semibold text-white truncate">
+                              <div className="text-sm font-semibold text-ink truncate">
                                 {artist.name}
                               </div>
-                              <div className="text-xs text-white/55">Artist</div>
+                              <div className="text-xs text-muted">Artist</div>
                             </div>
                           </div>
-                          <span className="liquid-glass-pill px-3.5 py-1.5 rounded-full text-xs text-white/80 shrink-0">
+                          <span className="liquid-glass-pill px-3.5 py-1.5 rounded-full text-xs text-ink shrink-0">
                             Open Artist
                           </span>
                         </div>
@@ -1093,10 +1066,10 @@ export function SearchView({
 
               {ytmFilter === "albums" && (
                 <section className="space-y-3">
-                  <h2 className="text-xl font-bold text-white">Albums</h2>
+                  <h2 className="text-xl font-bold text-ink">Albums</h2>
                   <div className="liquid-glass rounded-[24px] p-2.5 space-y-1">
                     {results.albums.length === 0 ? (
-                      <div className="p-8 text-center text-sm text-white/55">
+                      <div className="p-8 text-center text-sm text-muted">
                         No albums matched &ldquo;{trimmed}&rdquo;.
                       </div>
                     ) : (
@@ -1125,10 +1098,10 @@ export function SearchView({
                               roundedClass="rounded-xl"
                             />
                             <div className="min-w-0">
-                              <div className="text-sm font-semibold text-white truncate">
+                              <div className="text-sm font-semibold text-ink truncate">
                                 {album.title}
                               </div>
-                              <div className="text-xs text-white/55 truncate flex items-center gap-1">
+                              <div className="text-xs text-muted truncate flex items-center gap-1">
                                 <span>Album ·</span>
                                 <ArtistLinks
                                   artistName={album.artist}
@@ -1149,9 +1122,9 @@ export function SearchView({
                               );
                             }}
                             aria-label={`Play ${album.title}`}
-                            className="liquid-glass-pill p-2.5 rounded-full text-white cursor-pointer shrink-0"
+                            className="liquid-glass-pill p-2.5 rounded-full text-ink cursor-pointer shrink-0"
                           >
-                            <Play className="w-4 h-4 fill-white ml-0.5" />
+                            <Play className="w-4 h-4 fill-current ml-0.5" />
                           </button>
                         </div>
                       ))
@@ -1162,12 +1135,12 @@ export function SearchView({
 
               {ytmFilter === "playlists" && (
                 <section className="space-y-3">
-                  <h2 className="text-xl font-bold text-white">
+                  <h2 className="text-xl font-bold text-ink">
                     Featured playlists
                   </h2>
                   <div className="liquid-glass rounded-[24px] p-2.5 space-y-1">
                     {results.playlists.length === 0 ? (
-                      <div className="p-8 text-center text-sm text-white/55">
+                      <div className="p-8 text-center text-sm text-muted">
                         No playlists matched &ldquo;{trimmed}&rdquo;.
                       </div>
                     ) : (
@@ -1196,10 +1169,10 @@ export function SearchView({
                               roundedClass="rounded-xl"
                             />
                             <div className="min-w-0">
-                              <div className="text-sm font-semibold text-white truncate">
+                              <div className="text-sm font-semibold text-ink truncate">
                                 {pl.title}
                               </div>
-                              <div className="text-xs text-white/55 truncate">
+                              <div className="text-xs text-muted truncate">
                                 {pl.author || "YouTube Music Playlist"}
                               </div>
                             </div>
@@ -1215,9 +1188,9 @@ export function SearchView({
                               );
                             }}
                             aria-label={`Play ${pl.title}`}
-                            className="liquid-glass-pill p-2.5 rounded-full text-white cursor-pointer shrink-0"
+                            className="liquid-glass-pill p-2.5 rounded-full text-ink cursor-pointer shrink-0"
                           >
-                            <Play className="w-4 h-4 fill-white ml-0.5" />
+                            <Play className="w-4 h-4 fill-current ml-0.5" />
                           </button>
                         </div>
                       ))
@@ -1241,13 +1214,13 @@ export function SearchView({
           libraryMatches.albums.length === 0 &&
           libraryMatches.artists.length === 0 ? (
             <div className="liquid-glass rounded-[28px] p-10 text-center space-y-2">
-              <Library className="w-9 h-9 text-white/45 mx-auto" />
-              <h2 className="text-lg font-semibold text-white">
+              <Library className="w-9 h-9 text-muted mx-auto" />
+              <h2 className="text-lg font-semibold text-ink">
                 {trimmed
                   ? `No matches in your Library for “${trimmed}”`
                   : "Search your Library"}
               </h2>
-              <p className="text-sm text-white/55">
+              <p className="text-sm text-muted">
                 Liked songs, synced YouTube Music playlists, albums &amp;
                 subscribed artists appear here.
               </p>
@@ -1258,8 +1231,8 @@ export function SearchView({
                 libraryMatches.songs.length > 0 && (
                   <section className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <Music2 className="w-4 h-4 text-white/60" />
-                      <h2 className="text-xl font-bold text-white">
+                      <Music2 className="w-4 h-4 text-muted" />
+                      <h2 className="text-xl font-bold text-ink">
                         Songs from your library
                       </h2>
                     </div>
@@ -1283,8 +1256,8 @@ export function SearchView({
                   libraryMatches.cloudPls.length > 0) && (
                   <section className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <ListMusic className="w-4 h-4 text-white/60" />
-                      <h2 className="text-xl font-bold text-white">Playlists</h2>
+                      <ListMusic className="w-4 h-4 text-muted" />
+                      <h2 className="text-xl font-bold text-ink">Playlists</h2>
                     </div>
                     <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
                       {libraryMatches.localPls.map((pl) => (
@@ -1302,13 +1275,13 @@ export function SearchView({
                             />
                           ) : (
                             <div className="w-full aspect-square rounded-[16px] bg-white/10 border border-white/15 flex items-center justify-center mb-2.5">
-                              <ListMusic className="w-8 h-8 text-white/60" />
+                              <ListMusic className="w-8 h-8 text-muted" />
                             </div>
                           )}
-                          <div className="text-sm font-semibold text-white truncate">
+                          <div className="text-sm font-semibold text-ink truncate">
                             {pl.name}
                           </div>
-                          <div className="text-xs text-white/55 truncate mt-0.5">
+                          <div className="text-xs text-muted truncate mt-0.5">
                             {pl.tracks.length} songs
                           </div>
                         </GlassCard>
@@ -1333,10 +1306,10 @@ export function SearchView({
                             className="w-full aspect-square mb-2.5"
                             roundedClass="rounded-[16px]"
                           />
-                          <div className="text-sm font-semibold text-white truncate">
+                          <div className="text-sm font-semibold text-ink truncate">
                             {pl.title}
                           </div>
-                          <div className="text-xs text-white/55 truncate mt-0.5">
+                          <div className="text-xs text-muted truncate mt-0.5">
                             {typeof pl.trackCount === "number"
                               ? `${pl.trackCount} songs`
                               : pl.author || "Synced Playlist"}
@@ -1350,7 +1323,7 @@ export function SearchView({
               {(libFilter === "all" || libFilter === "albums") &&
                 libraryMatches.albums.length > 0 && (
                   <section className="space-y-3">
-                    <h2 className="text-xl font-bold text-white">Albums</h2>
+                    <h2 className="text-xl font-bold text-ink">Albums</h2>
                     <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
                       {libraryMatches.albums.map((album) => (
                         <GlassCard
@@ -1367,10 +1340,10 @@ export function SearchView({
                             className="w-full aspect-square mb-2.5"
                             roundedClass="rounded-[16px]"
                           />
-                          <div className="text-sm font-semibold text-white truncate">
+                          <div className="text-sm font-semibold text-ink truncate">
                             {album.title}
                           </div>
-                          <div className="text-xs text-white/55 truncate mt-0.5">
+                          <div className="text-xs text-muted truncate mt-0.5">
                             <ArtistLinks
                               artistName={album.artist}
                               thumbnail={album.thumbnail}
@@ -1385,7 +1358,7 @@ export function SearchView({
               {(libFilter === "all" || libFilter === "artists") &&
                 libraryMatches.artists.length > 0 && (
                   <section className="space-y-3">
-                    <h2 className="text-xl font-bold text-white">Artists</h2>
+                    <h2 className="text-xl font-bold text-ink">Artists</h2>
                     <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
                       {libraryMatches.artists.map((artist) => (
                         <GlassCard
@@ -1402,10 +1375,10 @@ export function SearchView({
                             className="w-28 h-28 mx-auto mb-2.5 border border-white/20"
                             roundedClass="rounded-full"
                           />
-                          <div className="text-sm font-semibold text-white truncate">
+                          <div className="text-sm font-semibold text-ink truncate">
                             {artist.name}
                           </div>
-                          <div className="text-[11px] text-white/50 mt-0.5">
+                          <div className="text-[11px] text-muted mt-0.5">
                             Subscribed Artist
                           </div>
                         </GlassCard>

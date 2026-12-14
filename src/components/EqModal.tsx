@@ -57,13 +57,13 @@ export function EqModal() {
                 background: `linear-gradient(135deg, ${palette.vibrant}, ${palette.accent})`,
               }}
             >
-              <Sliders className="w-4.5 h-4.5 text-white" />
+              <Sliders className="w-4.5 h-4.5 text-ink" />
             </span>
             <div>
-              <h2 className="text-lg font-bold text-white leading-tight">
+              <h2 className="text-lg font-bold text-ink leading-tight">
                 Audio Engine &amp; 10-Band EQ
               </h2>
-              <p className="text-xs text-white/55">
+              <p className="text-xs text-muted">
                 Real-time Web Audio DSP, Sound Check normalization &amp; autoplay
               </p>
             </div>
@@ -73,15 +73,15 @@ export function EqModal() {
             type="button"
             onClick={() => setEqOpen(false)}
             aria-label="Close Equalizer"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {activeEngine === "youtube" && (
-          <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-100/90">
-            Playing via YouTube Embed fallback — 10-band EQ and Sound Check apply automatically when using cached offline songs, local server, or <code className="text-white/95">STREAM_BACKEND_URL</code>.
+          <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800/90">
+            Playing via YouTube Embed fallback — 10-band EQ and Sound Check apply automatically when using cached offline songs, local server, or <code className="text-ink">STREAM_BACKEND_URL</code>.
           </div>
         )}
 
@@ -94,12 +94,12 @@ export function EqModal() {
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <Activity className="w-4 h-4 text-emerald-300 shrink-0" />
+                  <Activity className="w-4 h-4 text-emerald-800 shrink-0" />
                   <div>
-                    <div className="text-xs font-semibold text-white">
+                    <div className="text-xs font-semibold text-ink">
                       Loudness Normalization
                     </div>
-                    <div className="text-[11px] text-white/50">
+                    <div className="text-[11px] text-muted">
                       DynamicsCompressorNode (Sound Check)
                     </div>
                   </div>
@@ -107,8 +107,8 @@ export function EqModal() {
                 <span
                   className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
                     normalizationEnabled
-                      ? "bg-emerald-400/25 text-emerald-200 border border-emerald-300/40"
-                      : "bg-white/10 text-white/50"
+                      ? "bg-emerald-400/25 text-emerald-800 border border-emerald-300/40"
+                      : "bg-white/10 text-muted"
                   }`}
                 >
                   {normalizationEnabled ? "On" : "Off"}
@@ -122,12 +122,12 @@ export function EqModal() {
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <InfinityIcon className="w-4 h-4 text-sky-300 shrink-0" />
+                  <InfinityIcon className="w-4 h-4 text-sky-800 shrink-0" />
                   <div>
-                    <div className="text-xs font-semibold text-white">
+                    <div className="text-xs font-semibold text-ink">
                       Infinite Smart Autoplay
                     </div>
-                    <div className="text-[11px] text-white/50">
+                    <div className="text-[11px] text-muted">
                       Queues related tracks when list ends
                     </div>
                   </div>
@@ -135,8 +135,8 @@ export function EqModal() {
                 <span
                   className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
                     isAutoplayEnabled
-                      ? "bg-sky-400/25 text-sky-200 border border-sky-300/40"
-                      : "bg-white/10 text-white/50"
+                      ? "bg-sky-400/25 text-sky-800 border border-sky-300/40"
+                      : "bg-white/10 text-muted"
                   }`}
                 >
                   {isAutoplayEnabled ? "On" : "Off"}
@@ -156,7 +156,7 @@ export function EqModal() {
                     className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-[transform,colors] duration-150 hover:scale-[1.04] active:scale-[0.94] cursor-pointer ${
                       active
                         ? "bg-white text-black font-semibold shadow-md"
-                        : "liquid-glass-pill text-white/80 hover:text-white"
+                        : "liquid-glass-pill text-ink"
                     }`}
                   >
                     {preset.name}
@@ -167,7 +167,7 @@ export function EqModal() {
               <button
                 onClick={() => applyEqPreset("flat")}
                 title="Reset EQ to Flat"
-                className="ml-auto px-3 py-1.5 rounded-full text-xs text-white/65 hover:text-white hover:bg-white/10 inline-flex items-center gap-1 cursor-pointer"
+                className="ml-auto px-3 py-1.5 rounded-full text-xs text-secondary hover:text-ink hover:bg-white/10 inline-flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset</span>
@@ -184,7 +184,7 @@ export function EqModal() {
                       key={label}
                       className="flex flex-col items-center gap-2"
                     >
-                      <span className="text-[10px] font-mono tabular-nums text-white/70">
+                      <span className="text-[10px] font-mono tabular-nums text-secondary">
                         {db > 0 ? `+${db}` : db}
                       </span>
 
@@ -197,11 +197,11 @@ export function EqModal() {
                           value={db}
                           onChange={(e) => setEqBand(idx, Number(e.target.value))}
                           aria-label={`${label} Hz EQ band`}
-                          className="glass-range touch-none w-28 -rotate-90 origin-center accent-white"
+                          className="glass-range eq-range touch-none shrink-0 w-28 -rotate-90 origin-center"
                         />
                       </div>
 
-                      <span className="text-[10px] font-semibold text-white/55">
+                      <span className="text-[10px] font-semibold text-muted">
                         {label}
                       </span>
                     </div>

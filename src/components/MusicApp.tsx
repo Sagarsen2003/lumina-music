@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ListMusic, Menu, Radio, Search, Sparkles, X } from "lucide-react";
+import { Moon, Sun, Compass, Home, Library, ListMusic, Radio, Search, Sparkles, X } from "lucide-react";
 import type {
   AlbumSummary,
   ArtistSummary,
@@ -23,14 +23,12 @@ import { useAudio } from "@/context/AudioContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 import { ArtistNavigationProvider } from "@/context/NavigationContext";
-import { upgradeArtworkUrl } from "@/lib/format";
 import {
   broadcastPlaybackActivity,
   useLiveHistorySyncEngine,
 } from "@/lib/live-history";
 import { AmbientMesh } from "@/components/AmbientMesh";
 import { Sidebar } from "@/components/Sidebar";
-import { MobileTabBar } from "@/components/MobileTabBar";
 import { CapsulePlayer } from "@/components/CapsulePlayer";
 import { HomeView } from "@/components/HomeView";
 import { FeedView } from "@/components/FeedView";
@@ -71,9 +69,47 @@ const LibraryView = dynamic(
 
 type FeedTab = Extract<NavTab, "home" | "radio">;
 
-const SIDEBAR_STORAGE_KEY = "liquid-glass-music:sidebar-collapsed";
+const navigation = [
+  { id: "home", label: "Home", icon: Home },
+  { id: "new", label: "Explore", icon: Compass },
+  { id: "radio", label: "Radio", icon: Radio },
+  { id: "library", label: "Library", icon: Library },
+] as const;
+
+function ThemeToggle() {
+  const dark = useSyncExternalStore(
+    subscribeToTheme,
+    () => document.documentElement.dataset.theme === "dark",
+    () => false
+  );
+
+  return (
+    <button
+      type="button"
+      aria-label="Dark mode"
+      title={dark ? "Use light mode" : "Use dark mode"}
+      aria-pressed={dark}
+      className="liquid-glass-pill music-round grid"
+      onClick={() => {
+        const theme = dark ? "light" : "dark";
+        document.documentElement.dataset.theme = theme;
+        try {
+          localStorage.setItem("lumina:theme", theme);
+        } catch { /* The current tab still uses the selected theme. */ }
+        window.dispatchEvent(new Event("lumina-theme"));
+      }}
+    >
+      {dark ? <Sun size={18} /> : <Moon size={18} />}
+    </button>
+  );
+}
+
+function subscribeToTheme(notify: () => void) {
+  window.addEventListener("lumina-theme", notify);
+  return () => window.removeEventListener("lumina-theme", notify);
+}
+
 const HOME_CACHE_STORAGE_PREFIX = "liquid-glass-music:home-feed-v3:";
-const sidebarListeners = new Set<() => void>();
 const homeCacheListeners = new Set<() => void>();
 const homeCacheMemoMap = new Map<
   string,
@@ -148,45 +184,15 @@ function clearHomeCacheSnapshot(scopeKey: string) {
   }
 }
 
-function getSidebarCollapsedSnapshot(): boolean {
-  try {
-    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function subscribeSidebarCollapsed(listener: () => void): () => void {
-  sidebarListeners.add(listener);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === SIDEBAR_STORAGE_KEY) listener();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    sidebarListeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-function setSidebarCollapsedStorage(collapsed: boolean) {
-  try {
-    window.localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0");
-  } catch {
-    // Ignore storage errors
-  }
-  for (const listener of sidebarListeners) {
-    listener();
-  }
-}
-
 export function MusicApp() {
   const {
     currentTrack,
     isPlaying,
     palette,
-    playQueue,
+    playRadio,
     setQueueOpen,
     isQueueOpen,
+    isExpandedPlayer,
   } = useAudio();
   const {
     createPlaylist,
@@ -198,13 +204,9 @@ export function MusicApp() {
   const { offlineError, clearOfflineError } = useOffline();
   const scopeKey = userEmail ? userEmail.toLowerCase() : "guest";
   const toastTimerRef = useRef<number | null>(null);
-  const radioReqIdRef = useRef(0);
 
-  const isSidebarCollapsed = useSyncExternalStore(
-    subscribeSidebarCollapsed,
-    getSidebarCollapsedSnapshot,
-    () => false
-  );
+  const searchRef = useRef<HTMLInputElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   const [activeTab, setActiveTab] = useState<NavTab>("home");
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
@@ -215,6 +217,23 @@ export function MusicApp() {
   );
   const [quickSearchInput, setQuickSearchInput] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isExpandedPlayer) return;
+    const focusSearch = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (document.querySelector('dialog[open], [role="dialog"]')) return;
+      if (event.target instanceof HTMLElement &&
+        (event.target.matches("input, textarea, select") || event.target.isContentEditable)) return;
+      event.preventDefault();
+      setActiveTab("search");
+      setCollectionStack([]);
+      setSelectedPlaylistId(null);
+      requestAnimationFrame(() => searchRef.current?.focus());
+    };
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, [isExpandedPlayer]);
 
   const [feedCache, setFeedCache] = useState<
     Partial<Record<FeedTab, HomeSection[]>>
@@ -524,24 +543,9 @@ export function MusicApp() {
     [openArtist, openArtistByName, openArtistFromTrack]
   );
 
-  const handleStartRadio = async (track: Track) => {
-    const reqId = ++radioReqIdRef.current;
+  const handleStartRadio = (track: Track) => {
+    playRadio(track);
     showToast(`Starting station from "${track.title}"…`);
-    try {
-      const q = `${track.artist} ${track.title}`.trim();
-      const res = await fetch(
-        `/api/radio?videoId=${encodeURIComponent(track.videoId)}&q=${encodeURIComponent(q)}`
-      );
-      const data = (await res.json()) as { tracks?: Track[] };
-      if (radioReqIdRef.current !== reqId) return;
-      const radioTracks = (data.tracks ?? []).filter(
-        (t) => t.videoId !== track.videoId
-      );
-      playQueue([track, ...radioTracks], 0);
-    } catch {
-      if (radioReqIdRef.current !== reqId) return;
-      playQueue([track], 0);
-    }
   };
 
   const activeCollection =
@@ -552,174 +556,125 @@ export function MusicApp() {
   const selectedSyncedPlaylistId =
     activeCollection?.type === "synced-playlist" ? activeCollection.id : null;
 
-  const highArt = currentTrack
-    ? upgradeArtworkUrl(
-        currentTrack.thumbnailHigh || currentTrack.thumbnail,
-        720
-      )
-    : undefined;
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0);
+  }, [activeTab, activeCollection, selectedPlaylistId]);
 
   return (
     <ArtistNavigationProvider value={artistNavValue}>
-    <div className="relative h-dvh w-full overflow-hidden flex flex-col text-white">
-      {/* Dynamic Ambient Artwork Mesh */}
-      <AmbientMesh
-        palette={palette}
-        artworkUrl={highArt}
-        isPlaying={isPlaying}
-      />
+    <div className="music-app relative h-dvh w-full overflow-hidden flex">
+      <AmbientMesh palette={palette} isPlaying={isPlaying} />
 
-      {/* Unified Top Bar: Menu Toggle + Lumina Music Logo & Name (top-left) | Search | Actions */}
-      <header className="relative z-[45] flex items-center justify-between gap-1.5 sm:gap-3 px-2.5 sm:px-5 pt-3 pb-2 shrink-0">
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSidebarCollapsedStorage(!isSidebarCollapsed)}
-            aria-label={isSidebarCollapsed ? "Expand Sidebar" : "Minimize Sidebar"}
-            title={isSidebarCollapsed ? "Expand Sidebar" : "Minimize Sidebar"}
-            className="hidden md:flex w-10 h-10 rounded-full items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelectTab("home")}
-            className="flex items-center gap-2 cursor-pointer"
-          >
-            <Image
-              src="/lumina-logo.png"
-              alt="Lumina Music"
-              width={30}
-              height={30}
-              unoptimized
-              className="w-[30px] h-[30px] shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(244,63,94,0.35)]"
-            />
-            <span className="hidden min-[360px]:inline text-[16px] md:text-[18px] font-bold tracking-tight text-white whitespace-nowrap">
-              Lumina <span className="hidden md:inline">Music</span>
-            </span>
-          </button>
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setActiveTab("search");
-            setCollectionStack([]);
-            setSelectedPlaylistId(null);
-          }}
-          className="hidden sm:flex liquid-glass-search specular-shine rounded-full px-3.5 py-2 items-center gap-2.5 flex-1 max-w-md min-w-0"
-        >
-          <Search className="w-4 h-4 text-white/60 shrink-0" />
-          <input
-            type="text"
-            value={quickSearchInput}
-            onChange={(e) => {
-              const val = e.target.value;
-              setQuickSearchInput(val);
-              if (val.trim()) {
-                setActiveTab("search");
-                setCollectionStack([]);
-                setSelectedPlaylistId(null);
-              }
-            }}
-            onFocus={() => {
-              setActiveTab("search");
-              setCollectionStack([]);
-              setSelectedPlaylistId(null);
-            }}
-            placeholder="Search songs, artists, albums…"
-            className="flex-1 bg-transparent text-[13px] text-white placeholder:text-white/45 focus:outline-none min-w-0"
+      <header className="music-header" data-search={activeTab === "search" && !activeCollection}>
+          <Sidebar
+            selectedPlaylistId={selectedPlaylistId}
+            selectedSyncedPlaylistId={selectedSyncedPlaylistId}
+            onSelectPlaylist={handleSelectPlaylist}
+            onSelectSyncedPlaylist={handleSelectSyncedPlaylist}
+            onQuickCreatePlaylist={handleQuickCreatePlaylist}
           />
-          {quickSearchInput && (
+          <button type="button" className="music-brand" onClick={() => handleSelectTab("home")} aria-label="Lumina Music home">
+            <Image src="/lumina-logo.png" alt="" width={36} height={36} unoptimized />
+            <span>Lumina Music</span>
+          </button>
+
+        <nav aria-label="Main navigation" className="music-nav">
+          {navigation.map(({ id, label, icon: Icon }) => (
             <button
+              key={id}
               type="button"
-              onClick={() => {
-                setQuickSearchInput("");
-                setCollectionStack([]);
-                setSelectedPlaylistId(null);
+              aria-current={activeTab === id && !selectedPlaylistId && !selectedSyncedPlaylistId ? "page" : undefined}
+              onClick={() => handleSelectTab(id)}
+            >
+              <Icon size={18} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+          <button type="button" className="mobile-search" aria-current={activeTab === "search" ? "page" : undefined}
+            onClick={() => { handleSelectTab("search"); requestAnimationFrame(() => searchRef.current?.focus()); }}>
+            <Search size={18} aria-hidden="true" />
+            Search
+          </button>
+        </nav>
+
+          <form
+            role="search"
+            className="music-search liquid-glass-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleSelectTab("search");
+            }}
+          >
+            <Search size={17} aria-hidden="true" />
+            <input
+              ref={searchRef}
+              aria-label="Search songs, artists, albums"
+              placeholder="Search music"
+              value={quickSearchInput}
+              onChange={(event) => {
+                setQuickSearchInput(event.target.value);
+                handleSelectTab("search");
               }}
-              aria-label="Clear top search"
-              className="p-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer shrink-0"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
-        </form>
+              onFocus={() => handleSelectTab("search")}
+            />
+            {quickSearchInput ? (
+              <button type="button" aria-label="Clear search" onClick={() => {
+                setQuickSearchInput("");
+                searchRef.current?.focus();
+              }}>
+                <X size={16} />
+              </button>
+            ) : (
+              <kbd aria-hidden="true">/</kbd>
+            )}
+          </form>
 
-        <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleSelectTab("search")}
-            aria-label="Search"
-            title="Search"
-            className="sm:hidden liquid-glass-pill w-9 h-9 flex items-center justify-center rounded-full text-white/85 hover:text-white transition-transform duration-150 active:scale-[0.94] cursor-pointer"
-          >
-            <Search className="w-4 h-4" />
-          </button>
-
-          {currentTrack && (
+          <div className="music-actions">
+            <ThemeToggle />
+            {currentTrack && (
+              <button
+                type="button"
+                onClick={() => handleStartRadio(currentTrack)}
+                title="Start radio from current song"
+                aria-label="Start radio from current song"
+                className="liquid-glass-pill music-round hidden xl:grid"
+              >
+                <Radio size={18} />
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => handleStartRadio(currentTrack)}
-              title="Start Radio from current song"
-              className="hidden xl:inline-flex liquid-glass-pill px-3.5 py-2 rounded-full items-center gap-1.5 text-xs font-medium text-white/85 hover:text-white transition-transform duration-150 hover:scale-[1.04] active:scale-[0.94] cursor-pointer"
+              onClick={() => setQueueOpen(!isQueueOpen)}
+              title="Queue & Up Next"
+              aria-label="Queue & Up Next"
+              className="liquid-glass-pill music-round grid"
             >
-              <Radio className="w-3.5 h-3.5 text-rose-400" />
-              <span>Create Station</span>
+              <ListMusic size={18} />
             </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setQueueOpen(!isQueueOpen)}
-            title="Queue & Up Next"
-            aria-label="Queue & Up Next"
-            className="liquid-glass-pill w-9 h-9 md:w-auto md:h-auto md:px-3.5 md:py-2 rounded-full inline-flex items-center justify-center gap-1.5 text-xs font-medium text-white/90 transition-transform duration-150 hover:scale-[1.04] active:scale-[0.94] cursor-pointer"
-          >
-            <ListMusic className="w-4 h-4" />
-            <span className="hidden md:inline">Queue</span>
-          </button>
-
-          {/* Google Account Login + Connect YT Sync + Website Opacity Menu */}
-          <AuthControls
-            isSyncingLive={isSyncingLive}
-            onSyncLiveNow={() => {
-              if (ytmConnected || isAuthenticated) {
-                void refreshSync();
-              }
-              void syncLiveHistoryNow({ manual: true }).then((res) => {
-                if (res.newExternalCount === 0) {
-                  showToast(
-                    ytmConnected
-                      ? "Synced with YouTube Music"
-                      : isAuthenticated
-                        ? "Synced Google Library & Recents"
-                        : "Local live sync refreshed"
-                  );
+            <AuthControls
+              isSyncingLive={isSyncingLive}
+              onSyncLiveNow={() => {
+                if (ytmConnected || isAuthenticated) {
+                  void refreshSync();
                 }
-              });
-            }}
-          />
-        </div>
+                void syncLiveHistoryNow({ manual: true }).then((res) => {
+                  if (res.newExternalCount === 0) {
+                    showToast(
+                      ytmConnected
+                        ? "Synced with YouTube Music"
+                        : isAuthenticated
+                          ? "Synced Google Library & Recents"
+                          : "Local live sync refreshed"
+                    );
+                  }
+                });
+              }}
+            />
+          </div>
       </header>
 
-      {/* Main Content Split: Borderless Left Rail + Spatial Canvas */}
-      <div className="relative z-10 flex-1 min-h-0 flex overflow-hidden">
-        <Sidebar
-          activeTab={activeTab}
-          selectedPlaylistId={selectedPlaylistId}
-          selectedSyncedPlaylistId={selectedSyncedPlaylistId}
-          isCollapsed={isSidebarCollapsed}
-          onSelectTab={handleSelectTab}
-          onSelectPlaylist={handleSelectPlaylist}
-          onSelectSyncedPlaylist={handleSelectSyncedPlaylist}
-          onQuickCreatePlaylist={handleQuickCreatePlaylist}
-        />
-
-        {/* Main Content Spatial Canvas */}
-        <main className="flex-1 min-w-0 h-full overflow-y-auto glass-scroll relative">
-          <div className="max-w-[1360px] mx-auto px-4 sm:px-8 pt-2 pb-44 md:pb-36 space-y-6">
+        <main ref={mainRef} className="music-main relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto glass-scroll">
+          <div className="music-width">
             {/* Main Routed View (Instant swap with lightweight GPU fade) */}
             {activeCollection ? (
               <div
@@ -834,25 +789,21 @@ export function MusicApp() {
             )}
           </div>
         </main>
-      </div>
 
       {/* Toast Notification */}
       {(toast || offlineError) && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-16 right-4 sm:right-6 max-w-[calc(100vw-2rem)] z-50 liquid-glass-elevated px-4 py-2.5 rounded-full flex items-center gap-2 text-xs font-medium text-white shadow-2xl tab-fade-in"
+          className="fixed top-16 right-4 sm:right-6 max-w-[calc(100vw-2rem)] z-50 liquid-glass-elevated px-4 py-2.5 rounded-full flex items-center gap-2 text-xs font-medium text-ink shadow-2xl tab-fade-in"
         >
-          <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <Sparkles className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
           <span className="truncate">{toast || offlineError}</span>
         </div>
       )}
 
       {/* Bottom Floating Capsule Player & Mobile Dynamic Island */}
-      <CapsulePlayer isSidebarCollapsed={isSidebarCollapsed} />
-
-      {/* Mobile Floating Bottom Tab Bar */}
-      <MobileTabBar activeTab={activeTab} onSelectTab={handleSelectTab} />
+      <CapsulePlayer />
 
       {/* Expandable Full-Screen Now Playing & Time-Synced Lyrics */}
       {currentTrack && (

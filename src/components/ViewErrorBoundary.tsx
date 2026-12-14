@@ -45,17 +45,17 @@ export class ViewErrorBoundary extends React.Component<
 
     return (
       <div className="liquid-glass rounded-[28px] p-8 sm:p-10 text-center space-y-4 my-4">
-        <h2 className="text-lg sm:text-xl font-semibold text-white">
+        <h2 className="text-lg sm:text-xl font-semibold text-ink">
           Could not render {this.props.label ?? "this section"}
         </h2>
-        <p className="text-xs sm:text-sm text-white/60 max-w-md mx-auto">
+        <p className="text-xs sm:text-sm text-muted max-w-md mx-auto">
           Something went wrong while displaying this view. Retry to reload it
           without interrupting your music.
         </p>
         <button
           type="button"
           onClick={() => this.setState({ hasError: false })}
-          className="liquid-glass-pill px-5 py-2.5 rounded-full inline-flex items-center gap-2 text-xs font-semibold text-white hover:bg-white/15 transition-colors cursor-pointer"
+          className="liquid-glass-pill px-5 py-2.5 rounded-full inline-flex items-center gap-2 text-xs font-semibold text-ink hover:bg-white/15 transition-colors cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" />
           <span>Retry</span>

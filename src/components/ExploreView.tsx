@@ -95,7 +95,7 @@ function SectionArrowHeader({
 }) {
   return (
     <div className="flex items-end justify-between gap-3">
-      <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+      <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
         {title}
       </h2>
 
@@ -105,7 +105,7 @@ function SectionArrowHeader({
           <button
             type="button"
             onClick={onMore}
-            className="liquid-glass-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-white/90 hover:text-white transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
+            className="liquid-glass-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
           >
             {moreLabel ?? "More"}
           </button>
@@ -116,7 +116,7 @@ function SectionArrowHeader({
               type="button"
               onClick={onScrollLeft}
               aria-label={`Scroll ${title} left`}
-              className="liquid-glass-pill p-2 rounded-full text-white/75 hover:text-white transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+              className="liquid-glass-pill p-2 rounded-full text-secondary hover:text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -124,7 +124,7 @@ function SectionArrowHeader({
               type="button"
               onClick={onScrollRight}
               aria-label={`Scroll ${title} right`}
-              className="liquid-glass-pill p-2 rounded-full text-white/75 hover:text-white transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+              className="liquid-glass-pill p-2 rounded-full text-secondary hover:text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -157,7 +157,7 @@ function MoodStripeButton({
         className="absolute left-0 top-0 bottom-0 w-[6px]"
         style={{ backgroundColor: mood.colorHex }}
       />
-      <span className="text-[13px] font-semibold text-white/95 group-hover:text-white truncate">
+      <span className="text-[13px] font-semibold text-ink group-hover:text-ink truncate">
         {mood.title}
       </span>
     </button>
@@ -393,7 +393,7 @@ export function ExploreView({
             className="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-black/70 border border-white/30 flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-y-1 sm:group-hover:translate-y-0 transition-all shadow-xl hover:scale-105 cursor-pointer"
           >
             {isBusy ? (
-              <Loader2 className="w-4 h-4 text-white animate-spin" />
+              <Loader2 className="w-4 h-4 text-ink animate-spin" />
             ) : (
               <Play className="w-4 h-4 text-white fill-white ml-0.5" />
             )}
@@ -401,16 +401,16 @@ export function ExploreView({
         </div>
 
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-[14px] font-semibold text-white truncate leading-snug">
+          <span className="text-[14px] font-semibold text-ink truncate leading-snug">
             {item.title}
           </span>
           {Boolean(item.album?.explicit || item.track?.explicit) && (
-            <span className="inline-flex items-center justify-center shrink-0 w-[15px] h-[15px] rounded-[3px] bg-white/18 border border-white/25 text-[9px] font-bold text-white/85 leading-none">
+            <span className="inline-flex items-center justify-center shrink-0 w-[15px] h-[15px] rounded-[3px] bg-white/18 border border-white/25 text-[9px] font-bold text-ink leading-none">
               E
             </span>
           )}
         </div>
-        <div className="text-[12px] text-white/55 truncate mt-0.5 min-w-0">
+        <div className="text-[12px] text-muted truncate mt-0.5 min-w-0">
           {item.kind === "song" && item.track ? (
             <ArtistLinks track={item.track} />
           ) : item.kind === "album" && item.album ? (
@@ -467,10 +467,10 @@ export function ExploreView({
             </span>
           )}
         </div>
-        <div className="text-[14px] font-semibold text-white truncate leading-snug">
+        <div className="text-[14px] font-semibold text-ink truncate leading-snug">
           {vid.title}
         </div>
-        <div className="text-[12px] text-white/55 truncate mt-0.5">
+        <div className="text-[12px] text-muted truncate mt-0.5">
           <ArtistLinks track={vid.track} />
         </div>
       </GlassCard>
@@ -536,14 +536,14 @@ export function ExploreView({
           </div>
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-semibold text-white truncate">
+          <div className="text-[13px] font-semibold text-ink truncate">
             {ep.title}
           </div>
-          <div className="text-[11px] text-white/55 truncate mt-0.5">
+          <div className="text-[11px] text-muted truncate mt-0.5">
             {ep.subtitle}
           </div>
           {ep.durationText && (
-            <div className="text-[10px] text-sky-300/80 font-mono mt-0.5">
+            <div className="text-[10px] text-sky-800/80 font-mono mt-0.5">
               {ep.durationText}
             </div>
           )}
@@ -564,7 +564,7 @@ export function ExploreView({
             <button
               type="button"
               onClick={() => navigateSubView({ view: "main" })}
-              className="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-medium text-white cursor-pointer"
+              className="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Explore</span>
@@ -577,7 +577,7 @@ export function ExploreView({
                     style={{ backgroundColor: subView.accentColor }}
                   />
                 )}
-                <h1 className="text-3xl sm:text-[38px] font-bold tracking-tight text-white">
+                <h1 className="text-3xl sm:text-[38px] font-bold tracking-tight text-ink">
                   {subTitleFallback}
                 </h1>
               </div>
@@ -623,15 +623,15 @@ export function ExploreView({
           <button
             type="button"
             onClick={() => navigateSubView({ view: "main" })}
-            className="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-medium text-white cursor-pointer"
+            className="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Explore</span>
           </button>
         )}
         <div className="liquid-glass rounded-[28px] p-10 text-center space-y-4">
-          <Sparkles className="w-10 h-10 text-white/50 mx-auto" />
-          <h2 className="text-xl font-semibold text-white">
+          <Sparkles className="w-10 h-10 text-muted mx-auto" />
+          <h2 className="text-xl font-semibold text-ink">
             Unable to load Explore right now
           </h2>
           <button
@@ -640,7 +640,7 @@ export function ExploreView({
               setErrorKey(null);
               setRetryNonce((n) => n + 1);
             }}
-            className="liquid-glass-pill px-5 py-2.5 rounded-full text-sm font-semibold text-white cursor-pointer"
+            className="liquid-glass-pill px-5 py-2.5 rounded-full text-sm font-semibold text-ink cursor-pointer"
           >
             Retry
           </button>
@@ -658,7 +658,7 @@ export function ExploreView({
           <button
             type="button"
             onClick={() => navigateSubView({ view: "main" })}
-            className="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-medium text-white transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
+            className="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-medium text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Explore</span>
@@ -671,7 +671,7 @@ export function ExploreView({
                 style={{ backgroundColor: subView.accentColor }}
               />
             )}
-            <h1 className="text-3xl sm:text-[38px] font-bold tracking-tight text-white">
+            <h1 className="text-3xl sm:text-[38px] font-bold tracking-tight text-ink">
               {resolvedTitle}
             </h1>
           </div>
@@ -683,7 +683,7 @@ export function ExploreView({
             {data.moodGroups.length > 0 ? (
               data.moodGroups.map((group) => (
                 <section key={group.title} className="space-y-3.5">
-                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
                     {group.title}
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
@@ -716,7 +716,7 @@ export function ExploreView({
         {/* New Albums & Singles Responsive Grid */}
         {data.newAlbumsAndSingles.length > 0 && (
           <section className="space-y-3.5">
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
               Albums &amp; singles
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
@@ -741,9 +741,9 @@ export function ExploreView({
                       0
                     )
                   }
-                  className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-white cursor-pointer"
+                  className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-ink cursor-pointer"
                 >
-                  <Play className="w-3.5 h-3.5 fill-white" />
+                  <Play className="w-3.5 h-3.5 fill-current" />
                   <span>Play All</span>
                 </button>
               }
@@ -785,7 +785,7 @@ export function ExploreView({
                         : "hover:bg-white/[0.08] border border-transparent"
                     }`}
                   >
-                    <span className="w-6 text-center text-xs font-mono font-bold text-white/55 shrink-0">
+                    <span className="w-6 text-center text-xs font-mono font-bold text-muted shrink-0">
                       {entry.rank}
                     </span>
                     <div className="relative w-11 h-11 shrink-0">
@@ -808,10 +808,10 @@ export function ExploreView({
                       </div>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[14px] font-medium text-white truncate">
+                      <div className="text-[14px] font-medium text-ink truncate">
                         {entry.track.title}
                       </div>
-                      <div className="text-[12px] text-white/55 truncate mt-0.5">
+                      <div className="text-[12px] text-muted truncate mt-0.5">
                         <ArtistLinks track={entry.track} />
                       </div>
                     </div>
@@ -825,8 +825,8 @@ export function ExploreView({
                         aria-label={liked ? "Unlike" : "Like"}
                         className={`p-1.5 rounded-full cursor-pointer ${
                           liked
-                            ? "text-rose-400"
-                            : "text-white/50 hover-reveal hover:text-white"
+                            ? "text-rose-800"
+                            : "text-muted hover-reveal hover:text-ink"
                         }`}
                       >
                         <Heart className={`w-4 h-4 ${liked ? "fill-rose-400" : ""}`} />
@@ -835,7 +835,7 @@ export function ExploreView({
                         type="button"
                         onClick={() => onStartRadio(entry.track)}
                         title="Start Radio"
-                        className="inline-flex p-1.5 rounded-full text-white/50 hover-reveal hover:text-white cursor-pointer"
+                        className="inline-flex p-1.5 rounded-full text-muted hover-reveal hover:text-ink cursor-pointer"
                       >
                         <Radio className="w-4 h-4" />
                       </button>
@@ -850,7 +850,7 @@ export function ExploreView({
         {/* New Music Videos */}
         {data.newMusicVideos.length > 0 && (
           <section className="space-y-3.5">
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
               Music videos
             </h2>
             <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
@@ -864,7 +864,7 @@ export function ExploreView({
         {/* Extra Shelves (Mood Curated Playlists, Chart Top Artists, Podcast Shows) */}
         {data.extraShelves.map((shelf) => (
           <section key={shelf.id} className="space-y-3.5">
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
               {shelf.title}
             </h2>
             <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
@@ -892,8 +892,8 @@ export function ExploreView({
               onClick={() => navigateSubView({ view: tile.view })}
               className="group liquid-glass-card specular-shine rounded-[18px] sm:rounded-[20px] px-4 sm:px-5 py-4 flex flex-col items-start justify-between gap-3.5 min-h-[88px] sm:min-h-[96px] text-left cursor-pointer"
             >
-              <Icon className="w-5 h-5 text-white/80 group-hover:text-white transition-colors" />
-              <span className="text-[15px] sm:text-[17px] font-bold tracking-tight text-white">
+              <Icon className="w-5 h-5 text-ink group-hover:text-ink transition-colors" />
+              <span className="text-[15px] sm:text-[17px] font-bold tracking-tight text-ink">
                 {tile.label}
               </span>
             </button>
@@ -964,9 +964,9 @@ export function ExploreView({
                     0
                   )
                 }
-                className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-white cursor-pointer"
+                className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-ink cursor-pointer"
               >
-                <Play className="w-3.5 h-3.5 fill-white" />
+                <Play className="w-3.5 h-3.5 fill-current" />
                 <span>Play All</span>
               </button>
             }
@@ -1013,7 +1013,7 @@ export function ExploreView({
                       : "bg-white/[0.04] hover:bg-white/[0.1] border-white/[0.08] hover:border-white/22"
                   }`}
                 >
-                  <span className="w-5 text-center text-xs font-mono font-bold text-white/50 shrink-0">
+                  <span className="w-5 text-center text-xs font-mono font-bold text-muted shrink-0">
                     {entry.rank}
                   </span>
                   <div className="relative w-12 h-12 shrink-0">
@@ -1038,12 +1038,12 @@ export function ExploreView({
                   <div className="min-w-0 flex-1">
                     <div
                       className={`text-[14px] font-semibold truncate leading-snug ${
-                        active ? "text-sky-300" : "text-white"
+                        active ? "text-sky-800" : "text-ink"
                       }`}
                     >
                       {entry.track.title}
                     </div>
-                    <div className="text-[12px] text-white/55 truncate mt-0.5">
+                    <div className="text-[12px] text-muted truncate mt-0.5">
                       <ArtistLinks track={entry.track} />
                     </div>
                   </div>
@@ -1056,8 +1056,8 @@ export function ExploreView({
                     aria-label={liked ? "Unlike song" : "Like song"}
                     className={`p-1.5 rounded-full shrink-0 transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
                       liked
-                        ? "text-rose-400 opacity-100"
-                        : "text-white/45 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 hover:text-white"
+                        ? "text-rose-800 opacity-100"
+                        : "text-muted opacity-70 sm:opacity-0 sm:group-hover:opacity-100 hover:text-ink"
                     }`}
                   >
                     <Heart className={`w-4 h-4 ${liked ? "fill-rose-400" : ""}`} />

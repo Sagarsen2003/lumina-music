@@ -155,18 +155,18 @@ export const TrackRow = React.memo(function TrackRow({
         <div className="flex items-center gap-1.5">
           <span
             className={`text-[14px] font-medium truncate ${
-              isCurrent ? "text-white" : "text-white/95"
+              isCurrent ? "text-ink" : "text-ink"
             }`}
           >
             {track.title}
           </span>
           {track.explicit && (
-            <span className="shrink-0 px-1 py-0.2 rounded text-[9px] font-bold bg-white/15 text-white/75">
+            <span className="shrink-0 px-1 py-0.2 rounded text-[9px] font-bold bg-white/15 text-secondary">
               E
             </span>
           )}
         </div>
-        <div className="text-[12px] text-white/55 truncate mt-0.5 flex items-center gap-1">
+        <div className="text-[12px] text-muted truncate mt-0.5 flex items-center gap-1">
           <ArtistLinks track={track} />
           {track.album?.name && (
             <span className="truncate">· {track.album.name}</span>
@@ -186,8 +186,8 @@ export const TrackRow = React.memo(function TrackRow({
           title={liked ? "Remove from Liked Songs" : "Like Song"}
           className={`p-1.5 rounded-full transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
             liked
-              ? "text-rose-400 opacity-100"
-              : "text-white/50 hover-reveal hover:text-white"
+              ? "text-rose-800 opacity-100"
+              : "text-muted hover-reveal hover:text-ink"
           }`}
         >
           <Heart className={`w-4 h-4 ${liked ? "fill-rose-400" : ""}`} />
@@ -198,10 +198,10 @@ export const TrackRow = React.memo(function TrackRow({
           onClick={handleQueueNext}
           aria-label="Play Next"
           title="Play Next"
-          className="hidden sm:inline-flex p-1.5 rounded-full text-white/50 hover-reveal hover:text-white hover:bg-white/10 transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer"
+          className="hidden sm:inline-flex p-1.5 rounded-full text-muted hover-reveal hover:text-ink hover:bg-white/10 transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer"
         >
           {queuedFlash ? (
-            <Check className="w-4 h-4 text-emerald-400" />
+            <Check className="w-4 h-4 text-emerald-800" />
           ) : (
             <ListPlus className="w-4 h-4" />
           )}
@@ -213,7 +213,7 @@ export const TrackRow = React.memo(function TrackRow({
             onClick={() => onStartRadio(track)}
             aria-label="Start Station"
             title="Start Station"
-            className="hidden sm:inline-flex p-1.5 rounded-full text-white/50 hover-reveal hover:text-white hover:bg-white/10 transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer"
+            className="hidden sm:inline-flex p-1.5 rounded-full text-muted hover-reveal hover:text-ink hover:bg-white/10 transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer"
           >
             <Radio className="w-4 h-4" />
           </button>
@@ -245,10 +245,10 @@ export const TrackRow = React.memo(function TrackRow({
           }
           className={`hidden sm:inline-flex p-1.5 rounded-full transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
             offline
-              ? "text-emerald-400 opacity-100"
+              ? "text-emerald-800 opacity-100"
               : downloading
-                ? "text-sky-300 opacity-100"
-                : "text-white/50 hover-reveal hover:text-white hover:bg-white/10"
+                ? "text-sky-800 opacity-100"
+                : "text-muted hover-reveal hover:text-ink hover:bg-white/10"
           }`}
         >
           {downloading ? (
@@ -281,7 +281,7 @@ export const TrackRow = React.memo(function TrackRow({
               );
             }}
             title="Track options & Add to Playlist"
-            className="p-1.5 rounded-full text-white/60 hover-reveal hover:text-white hover:bg-white/10 transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer"
+            className="p-1.5 rounded-full text-muted hover-reveal hover:text-ink hover:bg-white/10 transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -316,9 +316,9 @@ export const TrackRow = React.memo(function TrackRow({
                         handleQueueNext(e);
                         setPlaylistMenuAnchor(null);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs text-left text-white/90 hover:bg-white/15 transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs text-left text-ink hover:bg-white/15 transition-colors cursor-pointer"
                     >
-                      <ListPlus className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                      <ListPlus className="w-3.5 h-3.5 text-sky-800 shrink-0" />
                       <span>Play Next</span>
                     </button>
                     {onStartRadio && (
@@ -328,9 +328,9 @@ export const TrackRow = React.memo(function TrackRow({
                           onStartRadio(track);
                           setPlaylistMenuAnchor(null);
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs text-left text-white/90 hover:bg-white/15 transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs text-left text-ink hover:bg-white/15 transition-colors cursor-pointer"
                       >
-                        <Radio className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        <Radio className="w-3.5 h-3.5 text-rose-800 shrink-0" />
                         <span>Start Station</span>
                       </button>
                     )}
@@ -346,12 +346,12 @@ export const TrackRow = React.memo(function TrackRow({
                         }
                         setPlaylistMenuAnchor(null);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs text-left text-white/90 hover:bg-white/15 transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs text-left text-ink hover:bg-white/15 transition-colors cursor-pointer"
                     >
                       {offline ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
                       ) : (
-                        <Download className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                        <Download className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
                       )}
                       <span>
                         {offline ? "Remove Offline Cache" : "Download Offline"}
@@ -359,11 +359,11 @@ export const TrackRow = React.memo(function TrackRow({
                     </button>
                   </div>
 
-                  <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/45">
+                  <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
                     Add to Playlist
                   </div>
                   {playlists.length === 0 && syncedPlaylists.length === 0 ? (
-                    <div className="px-2.5 py-2 text-xs text-white/55">
+                    <div className="px-2.5 py-2 text-xs text-muted">
                       No playlists yet
                     </div>
                   ) : (
@@ -379,11 +379,11 @@ export const TrackRow = React.memo(function TrackRow({
                               addToPlaylist(pl.id, track);
                               setPlaylistMenuAnchor(null);
                             }}
-                            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-left text-white/85 hover:bg-white/15 transition-colors cursor-pointer"
+                            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-left text-ink hover:bg-white/15 transition-colors cursor-pointer"
                           >
                             <span className="truncate">{pl.name}</span>
                             {already && (
-                              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                              <Check className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
                             )}
                           </button>
                         );
@@ -391,7 +391,7 @@ export const TrackRow = React.memo(function TrackRow({
 
                       {isAuthenticated && syncedPlaylists.length > 0 && (
                         <>
-                          <div className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-white/40 border-t border-white/10 mt-1">
+                          <div className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted border-t border-white/10 mt-1">
                             YouTube Sync
                           </div>
                           {syncedPlaylists.slice(0, 8).map((pl) => (
@@ -401,7 +401,7 @@ export const TrackRow = React.memo(function TrackRow({
                                 void addToSyncedPlaylist(pl.playlistId, track);
                                 setPlaylistMenuAnchor(null);
                               }}
-                              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-left text-white/85 hover:bg-white/15 transition-colors cursor-pointer"
+                              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-left text-ink hover:bg-white/15 transition-colors cursor-pointer"
                             >
                               <span className="truncate">{pl.title}</span>
                             </button>
@@ -418,7 +418,7 @@ export const TrackRow = React.memo(function TrackRow({
 
         {rightSlot}
 
-        <span className="text-[12px] text-white/45 font-mono tabular-nums w-10 text-right hidden sm:inline">
+        <span className="text-[12px] text-muted font-mono tabular-nums w-10 text-right hidden sm:inline">
           {track.durationLabel && track.durationLabel !== "0:00"
             ? track.durationLabel
             : ""}

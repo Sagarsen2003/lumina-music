@@ -146,6 +146,7 @@ export function MarqueeText({ text, className = "" }: MarqueeTextProps) {
 }
 
 interface ArtworkImageProps {
+  eager?: boolean;
   src?: string;
   alt: string;
   className?: string;
@@ -153,6 +154,7 @@ interface ArtworkImageProps {
 }
 
 export function ArtworkImage({
+  eager = false,
   src,
   alt,
   className = "w-full h-full",
@@ -166,7 +168,7 @@ export function ArtworkImage({
       <div
         className={`${className} ${roundedClass} bg-gradient-to-br from-rose-500/40 via-indigo-500/40 to-cyan-500/40 flex items-center justify-center border border-white/15`}
       >
-        <span className="text-white/60 text-xs font-semibold tracking-wider uppercase">
+        <span className="text-muted text-xs font-semibold tracking-wider uppercase">
           Music
         </span>
       </div>
@@ -180,7 +182,7 @@ export function ArtworkImage({
       width={600}
       height={600}
       unoptimized
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       referrerPolicy="no-referrer"
       onError={() => setFailedSrc(src)}
       className={`${className} ${roundedClass} object-cover select-none`}

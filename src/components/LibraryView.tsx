@@ -118,7 +118,7 @@ export function LibraryView({
       <div className="space-y-6">
         <button
           onClick={() => onSelectPlaylist(null)}
-          className="liquid-glass-pill px-4 py-1.5 rounded-full text-xs font-medium text-white cursor-pointer"
+          className="liquid-glass-pill px-4 py-1.5 rounded-full text-xs font-medium text-ink cursor-pointer"
         >
           ← All Library
         </button>
@@ -128,13 +128,13 @@ export function LibraryView({
             <HardDrive className="w-16 h-16 text-white" />
           </div>
           <div className="w-full sm:w-auto sm:flex-1 min-w-0 space-y-3">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
               IndexedDB Offline Cache
             </span>
-            <h1 className="text-3xl sm:text-4xl font-bold text-white">
+            <h1 className="text-3xl sm:text-4xl font-bold text-ink">
               Offline Downloads
             </h1>
-            <p className="text-sm text-white/65">
+            <p className="text-sm text-secondary">
               {offlineTracks.length} cached tracks · {formatBytes(totalOfflineBytes)} on device
             </p>
             <div className="flex items-center gap-3 pt-1">
@@ -156,7 +156,7 @@ export function LibraryView({
                     Math.floor(Math.random() * offlineTracks.length)
                   )
                 }
-                className="px-5 py-2.5 rounded-full text-sm font-medium text-white gap-2"
+                className="px-5 py-2.5 rounded-full text-sm font-medium text-ink gap-2"
               >
                 <Shuffle className="w-4 h-4" />
                 <span>Shuffle</span>
@@ -167,7 +167,7 @@ export function LibraryView({
 
         <div className="liquid-glass rounded-[28px] p-3">
           {offlineTracks.length === 0 ? (
-            <div className="py-12 text-center text-sm text-white/55">
+            <div className="py-12 text-center text-sm text-muted">
               Tap the Download icon on any song or the bottom player bar to cache
               audio offline in IndexedDB.
             </div>
@@ -179,7 +179,7 @@ export function LibraryView({
                 <button
                   onClick={() => void removeOfflineTrack(track.videoId)}
                   title="Remove offline download"
-                  className="p-1 rounded-full text-white/40 hover:text-rose-300 cursor-pointer mr-1"
+                  className="p-1 rounded-full text-muted hover:text-rose-800 cursor-pointer mr-1"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -197,7 +197,7 @@ export function LibraryView({
       <div className="space-y-6">
         <button
           onClick={() => onSelectPlaylist(null)}
-          className="liquid-glass-pill px-4 py-1.5 rounded-full text-xs font-medium text-white cursor-pointer"
+          className="liquid-glass-pill px-4 py-1.5 rounded-full text-xs font-medium text-ink cursor-pointer"
         >
           ← All Library
         </button>
@@ -207,13 +207,13 @@ export function LibraryView({
             <Heart className="w-16 h-16 text-white fill-white" />
           </div>
           <div className="w-full sm:w-auto sm:flex-1 min-w-0 space-y-3">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
               Collection
             </span>
-            <h1 className="text-3xl sm:text-4xl font-bold text-white truncate">
+            <h1 className="text-3xl sm:text-4xl font-bold text-ink truncate">
               Liked Songs
             </h1>
-            <p className="text-sm text-white/65">
+            <p className="text-sm text-secondary">
               {likedSongs.length} {likedSongs.length === 1 ? "track" : "tracks"} saved
             </p>
             <div className="flex items-center gap-3 pt-1">
@@ -235,7 +235,7 @@ export function LibraryView({
                     Math.floor(Math.random() * likedSongs.length)
                   )
                 }
-                className="px-5 py-2.5 rounded-full text-sm font-medium text-white gap-2"
+                className="px-5 py-2.5 rounded-full text-sm font-medium text-ink gap-2"
               >
                 <Shuffle className="w-4 h-4" />
                 <span>Shuffle</span>
@@ -246,7 +246,7 @@ export function LibraryView({
 
         <div className="liquid-glass rounded-[28px] p-3">
           {likedSongs.length === 0 ? (
-            <div className="py-12 text-center text-sm text-white/55">
+            <div className="py-12 text-center text-sm text-muted">
               Tap the heart icon on any song to save it here.
             </div>
           ) : (
@@ -271,7 +271,7 @@ export function LibraryView({
       <div className="space-y-6">
         <button
           onClick={() => onSelectPlaylist(null)}
-          className="liquid-glass-pill px-4 py-1.5 rounded-full text-xs font-medium text-white cursor-pointer"
+          className="liquid-glass-pill px-4 py-1.5 rounded-full text-xs font-medium text-ink cursor-pointer"
         >
           ← All Library
         </button>
@@ -286,12 +286,12 @@ export function LibraryView({
             />
           ) : (
             <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-[24px] bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-              <ListMusic className="w-14 h-14 text-white/45" />
+              <ListMusic className="w-14 h-14 text-muted" />
             </div>
           )}
 
           <div className="w-full sm:w-auto flex-1 min-w-0 space-y-3">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
               Custom Playlist
             </span>
 
@@ -308,7 +308,7 @@ export function LibraryView({
                     }
                   }}
                   aria-label="Edit playlist name"
-                  className="min-w-0 flex-1 max-w-xs bg-white/10 border border-white/25 rounded-xl px-3 py-1.5 text-lg sm:text-xl font-bold text-white focus:outline-none"
+                  className="min-w-0 flex-1 max-w-xs bg-white/10 border border-white/25 rounded-xl px-3 py-1.5 text-lg sm:text-xl font-bold text-ink focus:outline-none"
                 />
                 <GlassButton
                   variant="accent"
@@ -324,12 +324,12 @@ export function LibraryView({
                 </GlassButton>
               </div>
             ) : (
-              <h1 className="text-3xl sm:text-4xl font-bold text-white truncate">
+              <h1 className="text-3xl sm:text-4xl font-bold text-ink truncate">
                 {activePlaylist.name}
               </h1>
             )}
 
-            <p className="text-sm text-white/65">
+            <p className="text-sm text-secondary">
               {activePlaylist.description || "Saved locally in your browser"} ·{" "}
               {activePlaylist.tracks.length} songs
             </p>
@@ -351,7 +351,7 @@ export function LibraryView({
                   setEditName(activePlaylist.name);
                   setEditingId(activePlaylist.id);
                 }}
-                className="px-4 py-2.5 rounded-full text-xs font-medium text-white gap-1.5"
+                className="px-4 py-2.5 rounded-full text-xs font-medium text-ink gap-1.5"
               >
                 <Pencil className="w-3.5 h-3.5" />
                 <span>Rename</span>
@@ -363,7 +363,7 @@ export function LibraryView({
                   deletePlaylist(activePlaylist.id);
                   onSelectPlaylist(null);
                 }}
-                className="px-4 py-2.5 rounded-full text-xs font-medium text-rose-300 gap-1.5"
+                className="px-4 py-2.5 rounded-full text-xs font-medium text-rose-800 gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete</span>
@@ -374,7 +374,7 @@ export function LibraryView({
 
         <div className="liquid-glass rounded-[28px] p-3">
           {activePlaylist.tracks.length === 0 ? (
-            <div className="py-12 text-center text-sm text-white/55">
+            <div className="py-12 text-center text-sm text-muted">
               Use the + button on any song row to add tracks to this playlist.
             </div>
           ) : (
@@ -389,7 +389,7 @@ export function LibraryView({
                     }
                     disabled={idx === 0}
                     title="Move up"
-                    className="p-0.5 sm:p-1 rounded-full text-white/45 hover:text-white disabled:opacity-20 cursor-pointer"
+                    className="p-0.5 sm:p-1 rounded-full text-muted hover:text-ink disabled:opacity-20 cursor-pointer"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
@@ -399,7 +399,7 @@ export function LibraryView({
                     }
                     disabled={idx === activePlaylist.tracks.length - 1}
                     title="Move down"
-                    className="p-0.5 sm:p-1 rounded-full text-white/45 hover:text-white disabled:opacity-20 cursor-pointer"
+                    className="p-0.5 sm:p-1 rounded-full text-muted hover:text-ink disabled:opacity-20 cursor-pointer"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
@@ -408,7 +408,7 @@ export function LibraryView({
                       removeFromPlaylist(activePlaylist.id, track.videoId)
                     }
                     title="Remove from playlist"
-                    className="p-0.5 sm:p-1 rounded-full text-white/50 hover:text-rose-300 cursor-pointer"
+                    className="p-0.5 sm:p-1 rounded-full text-muted hover:text-rose-800 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -426,10 +426,10 @@ export function LibraryView({
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl sm:text-[38px] font-bold tracking-tight text-white">
+          <h1 className="text-3xl sm:text-[38px] font-bold tracking-tight text-ink">
             Library &amp; Downloads
           </h1>
-          <p className="text-sm text-white/55 mt-1">
+          <p className="text-sm text-muted mt-1">
             Liked Songs, Local Playlists &amp; Recently Played
           </p>
         </div>
@@ -440,7 +440,7 @@ export function LibraryView({
               variant="pill"
               disabled={isSyncing}
               onClick={() => void refreshSync()}
-              className="px-4 py-2 rounded-full text-xs font-medium text-white gap-1.5"
+              className="px-4 py-2 rounded-full text-xs font-medium text-ink gap-1.5"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
               <span>{isSyncing ? "Syncing…" : "Sync Google Library"}</span>
@@ -462,7 +462,7 @@ export function LibraryView({
           onSubmit={handleCreatePlaylist}
           className="liquid-glass-elevated rounded-[26px] p-5 space-y-3 max-w-lg tab-fade-in"
         >
-          <div className="text-sm font-semibold text-white">
+          <div className="text-sm font-semibold text-ink">
             Create Local Playlist
           </div>
           <input
@@ -470,14 +470,14 @@ export function LibraryView({
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="Playlist name (e.g. Midnight Synth)"
-            className="w-full rounded-xl bg-white/10 border border-white/20 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/40"
+            className="w-full rounded-xl bg-white/10 border border-white/20 px-3.5 py-2 text-sm text-ink placeholder:text-secondary focus:outline-none focus:border-white/40"
           />
           <input
             type="text"
             value={newDesc}
             onChange={(e) => setNewDesc(e.target.value)}
             placeholder="Optional description"
-            className="w-full rounded-xl bg-white/10 border border-white/20 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/40"
+            className="w-full rounded-xl bg-white/10 border border-white/20 px-3.5 py-2 text-sm text-ink placeholder:text-secondary focus:outline-none focus:border-white/40"
           />
           <div className="flex items-center gap-2">
             <GlassButton
@@ -491,7 +491,7 @@ export function LibraryView({
               variant="ghost"
               type="button"
               onClick={() => setShowCreate(false)}
-              className="px-4 py-2 rounded-full text-xs text-white/70"
+              className="px-4 py-2 rounded-full text-xs text-secondary"
             >
               Cancel
             </GlassButton>
@@ -517,8 +517,8 @@ export function LibraryView({
             <Heart className="w-12 h-12 text-white fill-white" />
           </div>
           <div>
-            <div className="text-sm font-semibold text-white">Liked Songs</div>
-            <div className="text-xs text-white/55 mt-0.5">
+            <div className="text-sm font-semibold text-ink">Liked Songs</div>
+            <div className="text-xs text-muted mt-0.5">
               {likedSongs.length} {likedSongs.length === 1 ? "song" : "songs"}
             </div>
           </div>
@@ -540,10 +540,10 @@ export function LibraryView({
             <HardDrive className="w-12 h-12 text-white" />
           </div>
           <div>
-            <div className="text-sm font-semibold text-white">
+            <div className="text-sm font-semibold text-ink">
               Offline Downloads
             </div>
-            <div className="text-xs text-white/55 mt-0.5">
+            <div className="text-xs text-muted mt-0.5">
               {offlineTracks.length} cached · {formatBytes(totalOfflineBytes)}
             </div>
           </div>
@@ -564,14 +564,14 @@ export function LibraryView({
               />
             ) : (
               <div className="aspect-square rounded-[18px] bg-white/8 border border-white/15 flex items-center justify-center">
-                <ListMusic className="w-11 h-11 text-white/40" />
+                <ListMusic className="w-11 h-11 text-muted" />
               </div>
             )}
             <div>
-              <div className="text-sm font-semibold text-white truncate">
+              <div className="text-sm font-semibold text-ink truncate">
                 {pl.name}
               </div>
-              <div className="text-xs text-white/55 mt-0.5">
+              <div className="text-xs text-muted mt-0.5">
                 {pl.tracks.length} {pl.tracks.length === 1 ? "song" : "songs"}
               </div>
             </div>
@@ -583,11 +583,11 @@ export function LibraryView({
       {(syncedPlaylists.length > 0 || personalMixes.length > 0) && (
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-lg font-bold text-white">
-              <ListMusic className="w-4.5 h-4.5 text-rose-400" />
+            <div className="flex items-center gap-2 text-lg font-bold text-ink">
+              <ListMusic className="w-4.5 h-4.5 text-rose-800" />
               <h2>YouTube Music Playlists</h2>
             </div>
-            <span className="text-xs text-white/50">
+            <span className="text-xs text-muted">
               {syncedPlaylists.length + personalMixes.length} synced
             </span>
           </div>
@@ -607,14 +607,14 @@ export function LibraryView({
                   />
                 ) : (
                   <div className="aspect-square rounded-[18px] bg-white/8 border border-white/15 flex items-center justify-center">
-                    <ListMusic className="w-11 h-11 text-white/40" />
+                    <ListMusic className="w-11 h-11 text-muted" />
                   </div>
                 )}
                 <div>
-                  <div className="text-sm font-semibold text-white truncate">
+                  <div className="text-sm font-semibold text-ink truncate">
                     {pl.title}
                   </div>
-                  <div className="text-xs text-white/55 truncate mt-0.5">
+                  <div className="text-xs text-muted truncate mt-0.5">
                     {typeof pl.trackCount === "number"
                       ? `${pl.trackCount} songs`
                       : pl.author || "YouTube Music"}
@@ -630,11 +630,11 @@ export function LibraryView({
       {subscribedArtists.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-lg font-bold text-white">
-              <Users className="w-4.5 h-4.5 text-sky-300" />
+            <div className="flex items-center gap-2 text-lg font-bold text-ink">
+              <Users className="w-4.5 h-4.5 text-sky-800" />
               <h2>Subscribed Artists</h2>
             </div>
-            <span className="text-xs text-white/50">
+            <span className="text-xs text-muted">
               {subscribedArtists.length} channels
             </span>
           </div>
@@ -651,7 +651,7 @@ export function LibraryView({
                   className="w-full aspect-square border border-white/20 shadow-lg"
                   roundedClass="rounded-full"
                 />
-                <div className="text-xs font-semibold text-white truncate">
+                <div className="text-xs font-semibold text-ink truncate">
                   {artist.name}
                 </div>
               </GlassCard>
@@ -663,8 +663,8 @@ export function LibraryView({
       {/* Saved Albums */}
       {savedAlbums.length > 0 && (
         <section className="space-y-3">
-          <div className="flex items-center gap-2 text-lg font-bold text-white">
-            <Disc className="w-4.5 h-4.5 text-amber-300" />
+          <div className="flex items-center gap-2 text-lg font-bold text-ink">
+            <Disc className="w-4.5 h-4.5 text-amber-800" />
             <h2>Saved Albums</h2>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -681,10 +681,10 @@ export function LibraryView({
                   roundedClass="rounded-[18px]"
                 />
                 <div>
-                  <div className="text-sm font-semibold text-white truncate">
+                  <div className="text-sm font-semibold text-ink truncate">
                     {album.title}
                   </div>
-                  <div className="text-xs text-white/55 truncate mt-0.5">
+                  <div className="text-xs text-muted truncate mt-0.5">
                     {album.artist}
                   </div>
                 </div>
@@ -698,12 +698,12 @@ export function LibraryView({
       {combinedRecents.length > 0 && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-lg font-bold text-white">
-              <History className="w-4.5 h-4.5 text-white/70" />
+            <div className="flex items-center gap-2 text-lg font-bold text-ink">
+              <History className="w-4.5 h-4.5 text-secondary" />
               <h2>Recently Played</h2>
             </div>
             {ytmConnected || isAuthenticated ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-[11px] font-medium text-emerald-200">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-[11px] font-medium text-emerald-800">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 Synced with YouTube Music
               </span>
@@ -713,7 +713,7 @@ export function LibraryView({
                 onClick={() =>
                   window.dispatchEvent(new Event("trigger-google-oauth"))
                 }
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-[11px] font-medium text-amber-200 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-[11px] font-medium text-amber-800 transition-colors cursor-pointer"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                 Sign in with Google to sync →

@@ -2,8 +2,17 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, LayoutGroup, LazyMotion, domMax, m } from "framer-motion";
+import { LayoutGroup, LazyMotion, domMax, m } from "framer-motion";
 import {
+  AudioLines,
+  Ellipsis,
+  CloudRain,
+  Dumbbell,
+  Headphones,
+  Sun,
+  TrainFront,
+  Waves,
+  Zap,
   ChevronLeft,
   ChevronRight,
   Disc,
@@ -28,6 +37,7 @@ import type {
   SearchSuggestionsResponse,
   Track,
 } from "@/types/music";
+import { upgradeArtworkUrl } from "@/lib/format";
 import { useAudio } from "@/context/AudioContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { fetchCollectionCached, prefetchCollection } from "@/lib/collection-cache";
@@ -63,6 +73,17 @@ interface HomeViewProps {
   onShowToast?: (message: string) => void;
 }
 
+const moodArt = {
+  All: { icon: AudioLines, color: "#f12654" },
+  Energize: { icon: Zap, color: "#ff681f" },
+  Relax: { icon: Waves, color: "#00ae89" },
+  Workout: { icon: Dumbbell, color: "#2776f5" },
+  Focus: { icon: Headphones, color: "#9246ee" },
+  Commute: { icon: TrainFront, color: "#039bbc" },
+  "Feel Good": { icon: Sun, color: "#f59a04" },
+  Sad: { icon: CloudRain, color: "#5967cc" },
+} as const;
+
 const MOOD_SEARCH_CACHE = new Map<string, SearchSuggestionsResponse>();
 
 /** Renders YouTube Music's crisp frosted explicit [E] badge when applicable. */
@@ -72,7 +93,7 @@ function ExplicitBadge({ explicit }: { explicit?: boolean }) {
     <span
       title="Explicit"
       aria-label="Explicit"
-      className="inline-flex items-center justify-center shrink-0 w-[15px] h-[15px] rounded-[3px] bg-white/18 border border-white/25 text-[9px] font-bold text-white/85 leading-none"
+      className="inline-flex items-center justify-center shrink-0 w-[15px] h-[15px] rounded-[3px] bg-white/18 border border-white/25 text-[9px] font-bold text-ink leading-none"
     >
       E
     </span>
@@ -106,7 +127,7 @@ function QuickPicksGrid({
   const scrollColumns = (dir: -1 | 1) => {
     const el = scrollerRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir * 376, behavior: "smooth" });
+    el.scrollBy({ left: dir * ((el.firstElementChild?.clientWidth ?? 360) + 16), behavior: "smooth" });
   };
 
   if (tracks.length === 0) return null;
@@ -115,10 +136,10 @@ function QuickPicksGrid({
     <section className="carousel-section space-y-3.5">
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
             {subtitle}
           </p>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white mt-0.5">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink mt-0.5">
             {title}
           </h2>
         </div>
@@ -127,9 +148,9 @@ function QuickPicksGrid({
           <button
             type="button"
             onClick={onPlayAll}
-            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-white transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
+            className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
           >
-            <Play className="w-3.5 h-3.5 fill-white" />
+            <Play className="w-3.5 h-3.5 fill-current" />
             <span>Play All</span>
           </button>
 
@@ -138,7 +159,7 @@ function QuickPicksGrid({
               type="button"
               onClick={() => scrollColumns(-1)}
               aria-label={`Scroll ${title} left`}
-              className="liquid-glass-pill p-2 rounded-full text-white/75 hover:text-white transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+              className="liquid-glass-pill p-2 rounded-full text-secondary hover:text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -146,7 +167,7 @@ function QuickPicksGrid({
               type="button"
               onClick={() => scrollColumns(1)}
               aria-label={`Scroll ${title} right`}
-              className="liquid-glass-pill p-2 rounded-full text-white/75 hover:text-white transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+              className="liquid-glass-pill p-2 rounded-full text-secondary hover:text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -156,7 +177,7 @@ function QuickPicksGrid({
 
       <div
         ref={scrollerRef}
-        className="grid grid-rows-4 grid-flow-col auto-cols-[288px] sm:auto-cols-[348px] lg:auto-cols-[364px] gap-x-4 gap-y-2 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2"
+        className="quick-picks grid grid-rows-4 grid-flow-col gap-x-4 gap-y-2 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2"
       >
         {tracks.map((track, idx) => {
           const active = currentTrackId === track.videoId;
@@ -207,14 +228,14 @@ function QuickPicksGrid({
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span
                     className={`text-[14px] font-semibold truncate leading-snug ${
-                      active ? "text-sky-300" : "text-white"
+                      active ? "text-sky-800" : "text-ink"
                     }`}
                   >
                     {track.title}
                   </span>
                   <ExplicitBadge explicit={track.explicit} />
                 </div>
-                <div className="text-[12px] text-white/55 truncate mt-0.5">
+                <div className="text-[12px] text-muted truncate mt-0.5">
                   <ArtistLinks track={track} />
                 </div>
               </div>
@@ -230,8 +251,8 @@ function QuickPicksGrid({
                 title={liked ? "Remove from Liked Songs" : "Like Song"}
                 className={`p-1.5 rounded-full shrink-0 transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
                   liked
-                    ? "text-rose-400 opacity-100"
-                    : "text-white/45 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 hover:text-white"
+                    ? "text-rose-800 opacity-100"
+                    : "text-muted opacity-70 sm:opacity-0 sm:group-hover:opacity-100 hover:text-ink"
                 }`}
               >
                 <Heart className={`w-4 h-4 ${liked ? "fill-rose-400" : ""}`} />
@@ -310,7 +331,7 @@ function MediaCarousel({
             className="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-black/70 border border-white/30 flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-y-1 sm:group-hover:translate-y-0 transition-all shadow-xl hover:scale-105 cursor-pointer"
           >
             {isBusy ? (
-              <Loader2 className="w-4 h-4 text-white animate-spin" />
+              <Loader2 className="w-4 h-4 text-ink animate-spin" />
             ) : (
               <Play className="w-4 h-4 text-white fill-white ml-0.5" />
             )}
@@ -318,12 +339,12 @@ function MediaCarousel({
         </div>
 
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-[14px] font-semibold text-white truncate leading-snug">
+          <span className="text-[14px] font-semibold text-ink truncate leading-snug">
             {item.title}
           </span>
           <ExplicitBadge explicit={isExplicit} />
         </div>
-        <div className="text-[12px] text-white/55 truncate mt-0.5 flex items-center gap-1 min-w-0">
+        <div className="text-[12px] text-muted truncate mt-0.5 flex items-center gap-1 min-w-0">
           {item.kind === "song" && item.track ? (
             <ArtistLinks track={item.track} />
           ) : item.kind === "album" && item.album ? (
@@ -361,11 +382,11 @@ function MediaCarousel({
     <section className="carousel-section space-y-3.5">
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
             {title}
           </h2>
           {subtitle && (
-            <p className="text-xs sm:text-sm text-white/55 mt-0.5 truncate">
+            <p className="text-xs sm:text-sm text-muted mt-0.5 truncate">
               {subtitle}
             </p>
           )}
@@ -378,7 +399,7 @@ function MediaCarousel({
               type="button"
               onClick={() => scrollBy(-1)}
               aria-label={`Scroll ${title} left`}
-              className="liquid-glass-pill p-2 rounded-full text-white/75 hover:text-white transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+              className="liquid-glass-pill p-2 rounded-full text-secondary hover:text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -386,7 +407,7 @@ function MediaCarousel({
               type="button"
               onClick={() => scrollBy(1)}
               aria-label={`Scroll ${title} right`}
-              className="liquid-glass-pill p-2 rounded-full text-white/75 hover:text-white transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+              className="liquid-glass-pill p-2 rounded-full text-secondary hover:text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -431,11 +452,10 @@ export function HomeView({
   const {
     currentTrack,
     isPlaying,
-    palette,
     playTrack,
     playQueue,
     togglePlayPause,
-    setUpcomingTracks,
+    playRadio,
   } = useAudio();
   const {
     likedSongs,
@@ -486,10 +506,7 @@ export function HomeView({
     error: boolean;
   } | null>(null);
 
-  // Speed Dial pagination, swipe & context-menu state
-  const [speedDialPage, setSpeedDialPage] = useState(0);
-  const [pageDir, setPageDir] = useState<1 | -1>(1);
-  const touchStartXRef = useRef<number | null>(null);
+  const dialRef = useRef<HTMLDivElement>(null);
   const [contextMenu, setContextMenu] = useState<{
     entry: SpeedDialEntry;
     x: number;
@@ -583,11 +600,8 @@ export function HomeView({
     };
   }, [latestSeedTrack]);
 
-  // Keep a ref synced to currentTrack.videoId to discard stale radio appends
-  const activeVideoIdRef = useRef<string | null>(currentTrack?.videoId ?? null);
-  useEffect(() => {
-    activeVideoIdRef.current = currentTrack?.videoId ?? null;
-  }, [currentTrack?.videoId]);
+  const dialRequest = useRef(0);
+  useEffect(() => () => { dialRequest.current += 1; }, [currentTrack?.videoId]);
 
   // Dismiss Speed Dial context menu on Escape or window scroll/click
   useEffect(() => {
@@ -649,15 +663,6 @@ export function HomeView({
       savedAlbums,
       sections,
     ]
-  );
-
-  const safeSpeedDialPage =
-    speedDialPages.length > 0
-      ? Math.min(speedDialPage, speedDialPages.length - 1)
-      : 0;
-  const currentSpeedDialItems = useMemo(
-    () => speedDialPages[safeSpeedDialPage] ?? [],
-    [speedDialPages, safeSpeedDialPage]
   );
 
   const listenAgainEntries = useMemo(
@@ -753,23 +758,6 @@ export function HomeView({
     });
   }, [sections, newReleasesSection?.id, trendingChartsSection?.id]);
 
-  // Spotlight card shown beside Speed Dial 3x3 grid on wide screens
-  const speedDialSpotlight = useMemo(() => {
-    if (currentTrack) {
-      return {
-        key: `song:${currentTrack.videoId}`,
-        kind: "song" as const,
-        id: currentTrack.videoId,
-        title: currentTrack.title,
-        subtitle: currentTrack.artist,
-        thumbnail: currentTrack.thumbnailHigh || currentTrack.thumbnail,
-        explicit: currentTrack.explicit,
-        track: currentTrack,
-      } satisfies SpeedDialEntry;
-    }
-    return currentSpeedDialItems[0] ?? null;
-  }, [currentTrack, currentSpeedDialItems]);
-
   const moodReqIdRef = useRef(0);
 
   // Handle Mood selection + /api/search?q=<mood>+music
@@ -824,36 +812,24 @@ export function HomeView({
         ...sourceList.slice(idx + 1),
         ...sourceList.slice(0, idx),
       ];
-      playQueue([track, ...remaining], 0);
-      activeVideoIdRef.current = track.videoId;
-
-      fetch(`/api/radio?videoId=${encodeURIComponent(track.videoId)}`)
-        .then((res) =>
-          res.ok
-            ? (res.json() as Promise<{ tracks?: Track[] }>)
-            : { tracks: [] }
-        )
-        .then((data) => {
-          if (activeVideoIdRef.current !== track.videoId) return;
-          const existingIds = new Set([
-            track.videoId,
-            ...remaining.map((t) => t.videoId),
-          ]);
-          const related = (data.tracks ?? [])
-            .filter((t) => !existingIds.has(t.videoId))
-            .slice(0, 12);
-          if (related.length > 0) {
-            setUpcomingTracks([...remaining, ...related]);
-          }
-        })
-        .catch(() => {});
+      playRadio(track, remaining);
     },
-    [currentTrack?.videoId, playQueue, setUpcomingTracks, togglePlayPause]
+    [currentTrack?.videoId, playRadio, togglePlayPause]
   );
+
+  // Overlap the first collection lookup with rendering on playlist-heavy feeds.
+  const firstPick = speedDialPages[0]?.[0];
+  useEffect(() => {
+    if (!firstPick || firstPick.kind === "song" || currentTrack) return;
+    const { kind, id } = firstPick;
+    const timer = window.setTimeout(() => prefetchCollection(kind, id), 150);
+    return () => window.clearTimeout(timer);
+  }, [firstPick, currentTrack]);
 
   // Speed Dial direct playback without leaving Home
   const handlePlaySpeedDialEntry = useCallback(
     async (entry: SpeedDialEntry) => {
+      const request = ++dialRequest.current;
       if (entry.kind === "song" && entry.track) {
         if (currentTrack?.videoId === entry.track.videoId) {
           togglePlayPause();
@@ -879,6 +855,7 @@ export function HomeView({
                 ? "artist"
                 : "playlist";
         const payload = await fetchCollectionCached(fetchType, entry.id);
+        if (request !== dialRequest.current) return;
         if (payload?.tracks && payload.tracks.length > 0) {
           if (entry.kind === "album" && entry.album) {
             broadcastPlaybackActivity({
@@ -906,6 +883,7 @@ export function HomeView({
           const searchData = searchRes?.ok
             ? ((await searchRes.json()) as { songs?: Track[] })
             : null;
+          if (request !== dialRequest.current) return;
           const fallbackTracks = searchData?.songs ?? [];
           if (fallbackTracks.length > 0) {
             playQueue(fallbackTracks, 0);
@@ -975,20 +953,11 @@ export function HomeView({
     ]
   );
 
-  // Speed Dial pagination controls
-  const changeSpeedDialPage = useCallback(
-    (nextPage: number) => {
-      if (speedDialPages.length <= 1) return;
-      const bounded = Math.max(
-        0,
-        Math.min(nextPage, speedDialPages.length - 1)
-      );
-      if (bounded === safeSpeedDialPage) return;
-      setPageDir(bounded > safeSpeedDialPage ? 1 : -1);
-      setSpeedDialPage(bounded);
-    },
-    [safeSpeedDialPage, speedDialPages.length]
-  );
+  const scrollDial = (direction: number) => {
+    const shelf = dialRef.current;
+    if (!shelf) return;
+    shelf.scrollBy({ left: direction * shelf.clientWidth, behavior: "smooth" });
+  };
 
   const handleTogglePin = useCallback(
     (entry: SpeedDialEntry) => {
@@ -1227,39 +1196,29 @@ export function HomeView({
   return (
     <LazyMotion features={domMax}>
     <div className="space-y-8">
-      {/* 1. Top Mood & Activity Filter Chips (shared layoutId="activeMoodChip") */}
-      <div
-        role="tablist"
-        aria-label="Mood and activity filters"
-        className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
-      >
-        {MOOD_CHIPS.map((mood) => {
-          const isActive = activeMood === mood;
-          return (
-            <button
-              key={mood}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => void handleSelectMood(mood)}
-              className={`relative px-4 py-2 rounded-full text-[13px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                isActive
-                  ? "font-semibold text-white"
-                  : "font-medium bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-white/75 hover:text-white"
-              }`}
-            >
-              {isActive && (
-                <m.span
-                  layoutId="activeMoodChip"
-                  transition={APPLE_SPRING}
-                  className="absolute inset-0 rounded-full bg-gradient-to-b from-white/28 via-sky-400/18 to-white/10 border border-white/45 shadow-[0_0_22px_rgba(56,189,248,0.32),inset_0_1px_0_rgba(255,255,255,0.58)]"
-                />
-              )}
-              <span className="relative z-10">{mood}</span>
-            </button>
-          );
-        })}
-      </div>
+      <section className="music-intro" aria-labelledby="music-title">
+        <h1 id="music-title">Home</h1>
+        <div className="mood-grid no-scrollbar" role="group" aria-label="Mood and activity filters">
+          {MOOD_CHIPS.map((mood) => {
+            const { icon: Icon, color } = moodArt[mood];
+            const active = activeMood === mood;
+            return (
+              <button
+                key={mood}
+                type="button"
+                className="mood-card"
+                aria-pressed={active}
+                onClick={() => void handleSelectMood(mood)}
+              >
+                <span className="mood-art" aria-hidden="true" style={{ "--tint": color } as React.CSSProperties}>
+                  <Icon />
+                </span>
+                <span>{mood === "All" ? "All music" : mood}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Smooth Switching Between Mood View and Main Home Feed */}
       {activeMood !== "All" ? (
@@ -1269,17 +1228,14 @@ export function HomeView({
         >
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sky-300/80">
-                Mood &amp; Activity Filter
-              </p>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-0.5">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
                 {activeMood} Music
-              </h1>
+              </h2>
             </div>
             <button
               type="button"
               onClick={() => void handleSelectMood("All")}
-              className="liquid-glass-pill px-4 py-1.5 rounded-full text-xs font-medium text-white/85 hover:text-white cursor-pointer"
+              className="liquid-glass-pill px-4 py-1.5 rounded-full text-xs font-medium text-ink cursor-pointer"
             >
               Reset to All
             </button>
@@ -1313,8 +1269,8 @@ export function HomeView({
               </div>
             ) : activeMoodError || !activeMoodData ? (
               <div className="liquid-glass rounded-[28px] p-10 text-center space-y-3">
-                <Sparkles className="w-8 h-8 text-white/50 mx-auto" />
-                <p className="text-sm text-white/65">
+                <Sparkles className="w-8 h-8 text-muted mx-auto" />
+                <p className="text-sm text-secondary">
                   Unable to load {activeMood} playlists right now.
                 </p>
                 <button
@@ -1323,7 +1279,7 @@ export function HomeView({
                     MOOD_SEARCH_CACHE.delete(activeMood);
                     void handleSelectMood(activeMood, true);
                   }}
-                  className="liquid-glass-pill px-5 py-2 rounded-full text-xs font-semibold text-white cursor-pointer"
+                  className="liquid-glass-pill px-5 py-2 rounded-full text-xs font-semibold text-ink cursor-pointer"
                 >
                   Try Again
                 </button>
@@ -1415,19 +1371,12 @@ export function HomeView({
             key="home-skeleton"
             className="space-y-9 tab-fade-in"
           >
-            {/* Speed Dial 3x3 Shimmer */}
-            <div className="space-y-3.5">
+            <div className="space-y-3.5" aria-label="Loading speed dial">
               <div className="w-36 h-7 rounded-lg ytm-shimmer" />
-              <div className="liquid-glass rounded-[30px] p-4 sm:p-5 flex flex-col lg:flex-row gap-6">
-                <div className="w-full lg:w-[376px] xl:w-[465px] 2xl:w-[515px] grid grid-cols-3 gap-3">
-                  {Array.from({ length: 9 }).map((_, idx) => (
-                    <div
-                      key={idx}
-                      className="aspect-square rounded-[18px] ytm-shimmer"
-                    />
-                  ))}
-                </div>
-                <div className="hidden lg:block flex-1 rounded-[22px] ytm-shimmer min-h-[280px]" />
+              <div className="dial-shelf no-scrollbar">
+                {Array.from({ length: 6 }, (_, idx) => (
+                  <div key={idx} className="aspect-square rounded-2xl ytm-shimmer" />
+                ))}
               </div>
             </div>
 
@@ -1466,18 +1415,18 @@ export function HomeView({
           </div>
         ) : !loading && sections.length === 0 ? (
           <div className="liquid-glass rounded-[28px] p-10 text-center space-y-4">
-            <Sparkles className="w-10 h-10 text-white/50 mx-auto" />
-            <h2 className="text-xl font-semibold text-white">
+            <Sparkles className="w-10 h-10 text-muted mx-auto" />
+            <h2 className="text-xl font-semibold text-ink">
               Unable to load Home feed
             </h2>
-            <p className="text-sm text-white/60 max-w-md mx-auto">
+            <p className="text-sm text-muted max-w-md mx-auto">
               YouTube Music recommendations timed out. Retry loading or use the
               Search bar above.
             </p>
             <button
               type="button"
               onClick={onRetry}
-              className="liquid-glass-pill px-5 py-2.5 rounded-full text-sm font-semibold text-white cursor-pointer"
+              className="liquid-glass-pill px-5 py-2.5 rounded-full text-sm font-semibold text-ink cursor-pointer"
             >
               Retry Feed
             </button>
@@ -1487,391 +1436,78 @@ export function HomeView({
             key="home-main-feed"
             className="space-y-10 tab-fade-in"
           >
-            {/* 2. "Speed Dial" (3×3 Interactive Grid with Pagination Dots) */}
-            {currentSpeedDialItems.length > 0 && (
-              <section className="space-y-3.5">
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">
-                      Listen again
-                    </p>
-                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-0.5">
-                      Speed dial
-                    </h1>
+            {speedDialPages.length > 0 && (
+              <section aria-label="Speed dial" className="space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight">Speed Dial</h2>
+                  <div className="flex gap-2">
+                    <button type="button" aria-label="Previous Speed Dial page" className="liquid-glass-pill rounded-full p-2" onClick={() => scrollDial(-1)}>
+                      <ChevronLeft size={16} />
+                    </button>
+                    <button type="button" aria-label="Next Speed Dial page" className="liquid-glass-pill rounded-full p-2" onClick={() => scrollDial(1)}>
+                      <ChevronRight size={16} />
+                    </button>
                   </div>
-
-                  {speedDialPages.length > 1 && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={safeSpeedDialPage === 0}
-                        onClick={() =>
-                          changeSpeedDialPage(safeSpeedDialPage - 1)
-                        }
-                        aria-label="Previous Speed Dial page"
-                        className="liquid-glass-pill p-2 rounded-full text-white/80 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={
-                          safeSpeedDialPage >= speedDialPages.length - 1
-                        }
-                        onClick={() =>
-                          changeSpeedDialPage(safeSpeedDialPage + 1)
-                        }
-                        aria-label="Next Speed Dial page"
-                        className="liquid-glass-pill p-2 rounded-full text-white/80 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
                 </div>
-
-                <div className="liquid-glass rounded-[30px] p-4 sm:p-5 flex flex-col lg:flex-row gap-6 items-stretch">
-                  {/* Left: 3×3 Square Tile Grid + Pagination Dots */}
-                  <div
-                    className="w-full lg:w-[376px] xl:w-[465px] 2xl:w-[515px] shrink-0 flex flex-col justify-between gap-3.5"
-                    onTouchStart={(e) => {
-                      touchStartXRef.current =
-                        e.changedTouches[0]?.clientX ?? null;
-                    }}
-                    onTouchEnd={(e) => {
-                      const startX = touchStartXRef.current;
-                      touchStartXRef.current = null;
-                      if (startX === null) return;
-                      const delta =
-                        (e.changedTouches[0]?.clientX ?? startX) - startX;
-                      if (delta < -42) {
-                        changeSpeedDialPage(safeSpeedDialPage + 1);
-                      } else if (delta > 42) {
-                        changeSpeedDialPage(safeSpeedDialPage - 1);
-                      }
-                    }}
-                  >
-                    <LayoutGroup id="speed-dial-grid">
-                    <AnimatePresence mode="wait" custom={pageDir}>
-                      <m.div
-                        key={`sd-page-${safeSpeedDialPage}`}
-                        initial={{ opacity: 0, x: pageDir * 24 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: pageDir * -24 }}
-                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                        className="grid grid-cols-3 gap-2.5 sm:gap-3"
-                      >
-                        {currentSpeedDialItems.map((entry) => {
-                          const isPinned = pinnedKeySet.has(entry.key);
-                          const isArtist = entry.kind === "artist";
-                          const isActiveTrack =
-                            entry.kind === "song" &&
-                            currentTrack?.videoId === entry.id;
-                          const isBusy = busyPlayKey === entry.key;
-
-                          return (
-                            <m.div
-                              layout
-                              transition={APPLE_SPRING}
-                              key={`sd-${entry.key}`}
-                              role="button"
-                              tabIndex={0}
-                              onPointerEnter={() => {
-                                if (entry.kind === "song" && entry.track) {
-                                  warmStreamUrl(entry.track.videoId);
-                                } else if (
-                                  entry.kind === "album" ||
-                                  entry.kind === "playlist" ||
-                                  entry.kind === "synced-playlist" ||
-                                  entry.kind === "artist"
-                                ) {
-                                  prefetchCollection(entry.kind, entry.id);
-                                }
-                              }}
-                              onClick={() => void handlePlaySpeedDialEntry(entry)}
-                              onContextMenu={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setContextMenu({
-                                  entry,
-                                  x: e.clientX,
-                                  y: e.clientY,
-                                });
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === " ") {
-                                  e.preventDefault();
-                                  void handlePlaySpeedDialEntry(entry);
-                                }
-                              }}
-                              className={`group relative aspect-square rounded-[18px] overflow-hidden cursor-pointer border transition-all duration-200 hover:scale-[1.02] active:scale-[0.97] ${
-                                isActiveTrack
-                                  ? "border-sky-300/75 shadow-[0_0_24px_rgba(56,189,248,0.28)]"
-                                  : "border-white/[0.14] hover:border-white/35 bg-white/[0.04]"
-                              }`}
-                            >
-                              {isArtist ? (
-                                /* Artist: Circular Glass Frame inside Square Tile */
-                                <div className="w-full h-full flex flex-col items-center justify-center p-1.5 sm:p-2.5 bg-gradient-to-b from-white/[0.07] to-black/35">
-                                  <div className="w-[54%] sm:w-[64%] aspect-square rounded-full p-1 bg-white/[0.08] border border-white/25 shadow-lg relative shrink-0">
-                                    <ArtworkImage
-                                      src={entry.thumbnail}
-                                      alt={entry.title}
-                                      className="w-full h-full"
-                                      roundedClass="rounded-full"
-                                    />
-                                  </div>
-                                  <div className="mt-1 sm:mt-1.5 w-full text-center px-1 min-w-0">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (entry.artist) onOpenArtist(entry.artist);
-                                      }}
-                                      className="max-w-full text-[11px] sm:text-xs font-semibold text-white hover:text-sky-300 transition-colors truncate cursor-pointer"
-                                    >
-                                      {entry.title}
-                                    </button>
-                                    <div className="hidden min-[380px]:block text-[10px] text-white/55 truncate">
-                                      Artist
-                                    </div>
-                                  </div>
-                                </div>
-                              ) : (
-                                /* Song / Album / Playlist: Rounded Square Cover Art */
-                                <>
-                                  <ArtworkImage
-                                    src={entry.thumbnail}
-                                    alt={entry.title}
-                                    className="w-full h-full"
-                                    roundedClass="rounded-[18px]"
-                                  />
-                                  <div
-                                    aria-hidden="true"
-                                    className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/45 to-transparent pointer-events-none"
-                                  />
-                                  <div className="absolute inset-x-2.5 bottom-2 flex items-center gap-1 min-w-0">
-                                    <span className="text-[11px] sm:text-xs font-semibold text-white truncate drop-shadow">
-                                      {entry.title}
-                                    </span>
-                                    <ExplicitBadge explicit={entry.explicit} />
-                                  </div>
-                                </>
-                              )}
-
-                              {/* Top-Left Pinned Indicator */}
-                              {isPinned && (
-                                <span
-                                  title="Pinned to Speed Dial"
-                                  className="absolute top-2 left-2 w-5 h-5 rounded-full bg-sky-400/25 border border-sky-300/60 flex items-center justify-center text-sky-200 pointer-events-none"
-                                >
-                                  <Pin className="w-2.5 h-2.5 fill-current" />
-                                </span>
-                              )}
-
-                              {/* Top-Right Hover Pin Toggle */}
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleTogglePin(entry);
-                                }}
-                                title={
-                                  isPinned
-                                    ? "Unpin from Speed Dial"
-                                    : "Pin to Speed Dial"
-                                }
-                                aria-label={
-                                  isPinned
-                                    ? `Unpin ${entry.title} from Speed Dial`
-                                    : `Pin ${entry.title} to Speed Dial`
-                                }
-                                className={`absolute top-2 right-2 w-7 h-7 rounded-full bg-black/65 border border-white/25 flex items-center justify-center text-white/90 hover:text-white transition-opacity cursor-pointer z-10 ${
-                                  isPinned
-                                    ? "opacity-90"
-                                    : "hover-reveal"
-                                }`}
-                              >
-                                {isPinned ? (
-                                  <PinOff className="w-3.5 h-3.5 text-sky-300" />
-                                ) : (
-                                  <Pin className="w-3.5 h-3.5" />
-                                )}
-                              </button>
-
-                              {/* Center Hover / Active Play Pill */}
-                              <div
-                                className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity ${
-                                  isBusy || isActiveTrack
-                                    ? "opacity-100"
-                                    : "opacity-0 group-hover:opacity-100"
-                                }`}
-                              >
-                                <span className="w-10 h-10 rounded-full bg-black/65 border border-white/30 flex items-center justify-center shadow-2xl">
-                                  {isBusy ? (
-                                    <Loader2 className="w-4 h-4 text-white animate-spin" />
-                                  ) : isActiveTrack && isPlaying ? (
-                                    <Pause className="w-4 h-4 text-white fill-white" />
-                                  ) : (
-                                    <Play className="w-4 h-4 text-white fill-white ml-0.5" />
-                                  )}
-                                </span>
-                              </div>
-                            </m.div>
-                          );
-                        })}
-                      </m.div>
-                    </AnimatePresence>
-                    </LayoutGroup>
-
-                    {/* Glowing Pagination Dots Underneath */}
-                    {speedDialPages.length > 1 && (
-                      <div
-                        className="flex items-center justify-center gap-2 pt-0.5"
-                        role="tablist"
-                        aria-label="Speed Dial pages"
-                      >
-                        {speedDialPages.map((_, pageIdx) => {
-                          const active = pageIdx === safeSpeedDialPage;
-                          return (
-                            <button
-                              key={`sd-dot-${pageIdx}`}
-                              type="button"
-                              role="tab"
-                              aria-selected={active}
-                              aria-label={`Speed dial page ${pageIdx + 1}`}
-                              onClick={() => changeSpeedDialPage(pageIdx)}
-                              className={`h-2 rounded-full transition-all duration-250 cursor-pointer ${
-                                active
-                                  ? "w-7 bg-white shadow-[0_0_14px_rgba(255,255,255,0.78)]"
-                                  : "w-2 bg-white/30 hover:bg-white/55"
-                              }`}
-                            />
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Right (Desktop): Liquid Glass Featured Speed Dial Spotlight */}
-                  {speedDialSpotlight && (
-                    <div className="hidden lg:flex flex-1 min-w-0 relative rounded-[24px] p-4 xl:p-6 border border-white/15 bg-white/[0.03] overflow-hidden flex-col justify-between">
-                      <div
-                        aria-hidden="true"
-                        className="absolute -right-20 -top-20 w-80 h-80 rounded-full opacity-35 pointer-events-none"
-                        style={{
-                          background: `radial-gradient(circle, ${palette.vibrant} 0%, transparent 70%)`,
-                        }}
-                      />
-
-                      <div className="relative z-10 flex items-center justify-between gap-3">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/85">
-                          <Sparkles className="w-3 h-3" />
-                          <span>
-                            {currentTrack ? "Now Spinning" : "Quick Jump"}
-                          </span>
-                        </span>
-                        <span className="text-xs text-white/50">
-                          Right-click or hover Pin on any tile
-                        </span>
-                      </div>
-
-                      <div className="relative z-10 flex flex-col xl:flex-row items-start xl:items-center gap-3 xl:gap-5 my-2.5 xl:my-4">
-                        <ArtworkImage
-                          src={speedDialSpotlight.thumbnail}
-                          alt={speedDialSpotlight.title}
-                          className="w-24 h-24 xl:w-40 xl:h-40 shrink-0 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] border border-white/25"
-                          roundedClass={
-                            speedDialSpotlight.kind === "artist"
-                              ? "rounded-full"
-                              : "rounded-[24px]"
-                          }
-                        />
-                        <div className="min-w-0 w-full space-y-2">
-                          <div className="flex items-center gap-2">
-                            <h2 className="text-2xl xl:text-3xl font-bold tracking-tight text-white line-clamp-2">
-                              {speedDialSpotlight.title}
-                            </h2>
-                            <ExplicitBadge
-                              explicit={speedDialSpotlight.explicit}
-                            />
-                          </div>
-                          <div className="text-sm text-white/70 truncate">
-                            {speedDialSpotlight.track ? (
-                              <ArtistLinks track={speedDialSpotlight.track} />
-                            ) : speedDialSpotlight.album ? (
-                              <ArtistLinks
-                                artistName={speedDialSpotlight.album.artist}
-                                thumbnail={speedDialSpotlight.thumbnail}
-                              />
-                            ) : speedDialSpotlight.artist ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onOpenArtist(speedDialSpotlight.artist!)
-                                }
-                                className="hover:text-white transition-colors cursor-pointer"
-                              >
-                                {speedDialSpotlight.subtitle}
-                              </button>
-                            ) : (
-                              speedDialSpotlight.subtitle
-                            )}
-                          </div>
-                          <p className="text-xs text-white/45 pt-1">
-                            {speedDialPages.reduce(
-                              (sum, p) => sum + p.length,
-                              0
-                            )}{" "}
-                            favorites &amp; recent spins across{" "}
-                            {speedDialPages.length}{" "}
-                            {speedDialPages.length === 1 ? "page" : "pages"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="relative z-10 flex flex-wrap items-center gap-2.5">
+                <div className="dial-shelf no-scrollbar" ref={dialRef}>
+                  {speedDialPages.flat().map((entry, index) => {
+                    const active = entry.kind === "song" && currentTrack?.videoId === entry.id;
+                    const pinned = pinnedKeySet.has(entry.key);
+                    return (
+                      <article key={entry.key} className="group min-w-0 snap-start">
                         <button
                           type="button"
-                          onClick={() =>
-                            void handlePlaySpeedDialEntry(speedDialSpotlight)
-                          }
-                          disabled={busyPlayKey === speedDialSpotlight.key}
-                          className="bg-white text-black px-5 py-2.5 rounded-full text-sm font-semibold inline-flex items-center gap-2 shadow-[0_8px_24px_rgba(255,255,255,0.3)] hover:scale-[1.03] active:scale-[0.96] transition-transform cursor-pointer disabled:opacity-75"
+                          aria-label={(active && isPlaying ? "Pause " : "Play ") + entry.title}
+                          className="dial-cover"
+                          onPointerEnter={() => {
+                            if (entry.kind === "song") warmStreamUrl(entry.id);
+                            else prefetchCollection(entry.kind, entry.id);
+                          }}
+                          onClick={() => void handlePlaySpeedDialEntry(entry)}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            setContextMenu({ entry, x: e.clientX, y: e.clientY });
+                          }}
                         >
-                          {busyPlayKey === speedDialSpotlight.key ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : currentTrack?.videoId === speedDialSpotlight.id &&
-                            isPlaying ? (
-                            <Pause className="w-4 h-4 fill-black" />
-                          ) : (
-                            <Play className="w-4 h-4 fill-black" />
-                          )}
-                          <span>
-                            {busyPlayKey === speedDialSpotlight.key
-                              ? "Loading…"
-                              : currentTrack?.videoId === speedDialSpotlight.id &&
-                                  isPlaying
-                                ? "Pause"
-                                : "Play Now"}
+                          <ArtworkImage
+                            src={upgradeArtworkUrl(entry.track?.thumbnailHigh || entry.thumbnail, 480)}
+                            eager={index < 3}
+                            alt={entry.title}
+                            roundedClass={entry.kind === "artist" ? "rounded-full" : "rounded-[14px]"}
+                          />
+                          {pinned && <Pin className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-white" size={26} />}
+                          <span className={active || busyPlayKey === entry.key ? "dial-play" : "dial-play hover-reveal"}>
+                            {busyPlayKey === entry.key ? <Loader2 className="animate-spin" size={18} /> :
+                              active && isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
                           </span>
                         </button>
-
-                        {speedDialSpotlight.track && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onStartRadio(speedDialSpotlight.track!)
-                            }
-                            className="liquid-glass-pill px-4 py-2.5 rounded-full text-sm font-medium text-white inline-flex items-center gap-2 hover:scale-[1.03] active:scale-[0.96] transition-transform cursor-pointer"
-                          >
-                            <Radio className="w-4 h-4" />
-                            <span>Start Radio</span>
+                        <div className="flex items-center gap-1 mt-2">
+                          <button type="button" className="text-sm font-semibold truncate hover:underline" onClick={() => void handlePlaySpeedDialEntry(entry)}>
+                            {entry.title}
                           </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                          <ExplicitBadge explicit={entry.explicit} />
+                          <button
+                            className="ml-auto shrink-0 text-muted hover:text-ink p-1"
+                            type="button"
+                            aria-label={"Options for " + entry.title}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              const rect = event.currentTarget.getBoundingClientRect();
+                              setContextMenu({ entry, x: rect.left, y: rect.bottom });
+                            }}
+                          >
+                            <Ellipsis size={17} />
+                          </button>
+                        </div>
+                        <div className="text-[13px] text-muted truncate">
+                          {entry.track ? <ArtistLinks track={entry.track} /> :
+                            entry.artist ? <button type="button" onClick={() => onOpenArtist(entry.artist!)}>Artist</button> :
+                            entry.album ? <ArtistLinks artistName={entry.album.artist} thumbnail={entry.thumbnail} /> :
+                            entry.subtitle || "Playlist"}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               </section>
             )}
@@ -1880,7 +1516,6 @@ export function HomeView({
             {listenAgainCarouselItems.length > 0 && (
               <MediaCarousel
                 title="Listen again"
-                subtitle="Updates live from your active playback & YouTube Music"
                 items={listenAgainCarouselItems}
                 busyId={busyPlayKey}
                 enableLayout
@@ -1924,10 +1559,10 @@ export function HomeView({
             {/* 4. "Mixed for You" (4 Smart Personalized Daily Mixes) */}
             <section className="carousel-section space-y-3.5">
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
                   Mixed for you
                 </h2>
-                <p className="text-xs sm:text-sm text-white/55 mt-0.5">
+                <p className="text-xs sm:text-sm text-muted mt-0.5">
                   Daily 25-track playlists built dynamically around your taste
                 </p>
               </div>
@@ -1953,7 +1588,7 @@ export function HomeView({
                       className="group w-[198px] sm:w-[224px] shrink-0 snap-start p-3 cursor-pointer"
                     >
                       <div
-                        className={`relative aspect-square w-full rounded-[16px] mb-3 overflow-hidden bg-gradient-to-br ${mix.gradientClass} border border-white/25`}
+                        className={`on-art relative aspect-square w-full rounded-[16px] mb-3 overflow-hidden bg-gradient-to-br ${mix.gradientClass} border border-white/25`}
                         style={{
                           boxShadow: `0 18px 34px -10px ${mix.glowRgba}`,
                         }}
@@ -1988,10 +1623,10 @@ export function HomeView({
 
                         <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
                           <div>
-                            <div className="text-lg font-extrabold tracking-tight text-white leading-tight drop-shadow">
+                            <div className="text-lg font-extrabold tracking-tight text-ink leading-tight drop-shadow">
                               {mix.title}
                             </div>
-                            <div className="text-[11px] text-white/80 font-medium">
+                            <div className="text-[11px] text-ink font-medium">
                               {isLiveSupermix
                                 ? "25 tracks · Live Seeded"
                                 : "25 tracks · Radio Mix"}
@@ -2008,10 +1643,10 @@ export function HomeView({
                         </div>
                       </div>
 
-                      <div className="text-[14px] font-semibold text-white truncate">
+                      <div className="text-[14px] font-semibold text-ink truncate">
                         {mix.title}
                       </div>
-                      <div className="text-[12px] text-white/55 truncate mt-0.5">
+                      <div className="text-[12px] text-muted truncate mt-0.5">
                         {mixSubtitle}
                       </div>
                     </GlassCard>
@@ -2025,12 +1660,12 @@ export function HomeView({
               <div className="flex items-end justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Library className="w-4 h-4 text-white/65" />
-                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                    <Library className="w-4 h-4 text-secondary" />
+                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
                       From your library
                     </h2>
                   </div>
-                  <p className="text-xs sm:text-sm text-white/55 mt-0.5">
+                  <p className="text-xs sm:text-sm text-muted mt-0.5">
                     {isAuthenticated
                       ? "Your synced Google / YouTube Music playlists & likes"
                       : "Your liked songs, local mixes & connected playlists"}
@@ -2047,7 +1682,7 @@ export function HomeView({
                       })
                     }
                     aria-label="Scroll From your library left"
-                    className="liquid-glass-pill p-2 rounded-full text-white/75 hover:text-white transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+                    className="liquid-glass-pill p-2 rounded-full text-secondary hover:text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -2060,7 +1695,7 @@ export function HomeView({
                       })
                     }
                     aria-label="Scroll From your library right"
-                    className="liquid-glass-pill p-2 rounded-full text-white/75 hover:text-white transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+                    className="liquid-glass-pill p-2 rounded-full text-secondary hover:text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -2090,10 +1725,10 @@ export function HomeView({
                       <Play className="w-4 h-4 text-white fill-white ml-0.5" />
                     </button>
                   </div>
-                  <div className="text-[14px] font-semibold text-white truncate">
+                  <div className="text-[14px] font-semibold text-ink truncate">
                     Liked Songs
                   </div>
-                  <div className="text-[12px] text-white/55 truncate mt-0.5">
+                  <div className="text-[12px] text-muted truncate mt-0.5">
                     {likedSongs.length}{" "}
                     {likedSongs.length === 1 ? "song" : "songs"}
                   </div>
@@ -2116,7 +1751,7 @@ export function HomeView({
                         />
                       ) : (
                         <div className="w-full h-full rounded-[16px] bg-gradient-to-br from-indigo-500/45 via-slate-700/40 to-cyan-500/40 border border-white/15 flex items-center justify-center">
-                          <Disc className="w-10 h-10 text-white/65" />
+                          <Disc className="w-10 h-10 text-secondary" />
                         </div>
                       )}
                       <button
@@ -2136,10 +1771,10 @@ export function HomeView({
                         <Play className="w-4 h-4 text-white fill-white ml-0.5" />
                       </button>
                     </div>
-                    <div className="text-[14px] font-semibold text-white truncate">
+                    <div className="text-[14px] font-semibold text-ink truncate">
                       {pl.name}
                     </div>
-                    <div className="text-[12px] text-white/55 truncate mt-0.5">
+                    <div className="text-[12px] text-muted truncate mt-0.5">
                       {pl.tracks.length}{" "}
                       {pl.tracks.length === 1 ? "song" : "songs"}
                     </div>
@@ -2180,16 +1815,16 @@ export function HomeView({
                             className="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-black/70 border border-white/30 flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-y-1 sm:group-hover:translate-y-0 transition-all shadow-xl hover:scale-105 cursor-pointer"
                           >
                             {isBusy ? (
-                              <Loader2 className="w-4 h-4 text-white animate-spin" />
+                              <Loader2 className="w-4 h-4 text-ink animate-spin" />
                             ) : (
                               <Play className="w-4 h-4 text-white fill-white ml-0.5" />
                             )}
                           </button>
                         </div>
-                        <div className="text-[14px] font-semibold text-white truncate">
+                        <div className="text-[14px] font-semibold text-ink truncate">
                           {pl.title}
                         </div>
-                        <div className="text-[12px] text-white/55 truncate mt-0.5">
+                        <div className="text-[12px] text-muted truncate mt-0.5">
                           {typeof pl.trackCount === "number"
                             ? `${pl.trackCount} songs`
                             : pl.author || "YouTube Music"}
@@ -2210,7 +1845,7 @@ export function HomeView({
                     <button
                       type="button"
                       onClick={() => setForgottenSeed((s) => s + 1)}
-                      className="liquid-glass-pill px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
+                      className="liquid-glass-pill px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>Reshuffle</span>
@@ -2218,7 +1853,7 @@ export function HomeView({
                     <button
                       type="button"
                       onClick={() => playQueue(forgottenFavorites, 0)}
-                      className="liquid-glass-pill px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-white transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
+                      className="liquid-glass-pill px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
                     >
                       <Shuffle className="w-3.5 h-3.5" />
                       <span>Play</span>
@@ -2343,16 +1978,16 @@ export function HomeView({
               handleTogglePin(contextMenu.entry);
               setContextMenu(null);
             }}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/12 transition-colors cursor-pointer text-left"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-white/12 transition-colors cursor-pointer text-left"
           >
             {pinnedKeySet.has(contextMenu.entry.key) ? (
               <>
-                <PinOff className="w-3.5 h-3.5 text-sky-300" />
+                <PinOff className="w-3.5 h-3.5 text-sky-800" />
                 <span>Unpin from Speed Dial</span>
               </>
             ) : (
               <>
-                <Pin className="w-3.5 h-3.5 text-sky-300" />
+                <Pin className="w-3.5 h-3.5 text-sky-800" />
                 <span>Pin to Speed Dial</span>
               </>
             )}
@@ -2365,9 +2000,9 @@ export function HomeView({
               setContextMenu(null);
               void handlePlaySpeedDialEntry(target);
             }}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/12 transition-colors cursor-pointer text-left"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-white/12 transition-colors cursor-pointer text-left"
           >
-            <Play className="w-3.5 h-3.5 fill-white" />
+            <Play className="w-3.5 h-3.5 fill-current" />
             <span>Play immediately</span>
           </button>
 
@@ -2379,7 +2014,7 @@ export function HomeView({
                 setContextMenu(null);
                 onStartRadio(track);
               }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/12 transition-colors cursor-pointer text-left"
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-white/12 transition-colors cursor-pointer text-left"
             >
               <Radio className="w-3.5 h-3.5" />
               <span>Start radio</span>
@@ -2404,7 +2039,7 @@ export function HomeView({
                   }
                 }
               }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/12 transition-colors cursor-pointer text-left"
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-white/12 transition-colors cursor-pointer text-left"
             >
               <Disc className="w-3.5 h-3.5" />
               <span>Open details</span>
