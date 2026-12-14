@@ -78,6 +78,7 @@ export function LibraryView({
     savedAlbums,
     subscribedArtists,
     isAuthenticated,
+    userProfile,
     isSyncing,
     ytmConnected,
     refreshSync,
@@ -752,7 +753,7 @@ export function LibraryView({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-[11px] font-medium text-amber-800 transition-colors cursor-pointer"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                Sign in with Google to sync →
+                {userProfile ? "Set up YouTube sync" : "Sign in with Google"}
               </button>
             )}
           </div>

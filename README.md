@@ -29,7 +29,7 @@ Downloads and imported files are stored in IndexedDB on this device. Anyone usin
 
 ## Explore the player
 
-Switch between light and dark mode, search the catalog, like songs, create playlists, and reorder the queue. Expanded playback shows synchronized lyrics when available. Optional Google sign-in connects your read-only YouTube library. Catalog availability depends on the provider and your region.
+Switch between light and dark mode, search the catalog, like songs, create playlists, and reorder the queue. Expanded playback shows synchronized lyrics when available. Google sign-in uses your basic profile. To request optional read-only sync, open the account menu and choose **Connect YouTube library**. Google may show an unverified app warning for this permission. You can leave sync disconnected. Catalog availability depends on the provider and your region.
 
 [![Lumina Music home screen](./docs/screenshots/01-home-desktop.png)](https://lumina-music-seven.vercel.app/)
 
@@ -62,7 +62,7 @@ node scripts/check-stream.mjs https://lumina-music-seven.vercel.app
 
 ## Google sign-in
 
-Enable YouTube Data API v3 for the Google Cloud project and create a web OAuth client. Add the exact callback URL for each environment, such as `http://localhost:3000/api/auth/callback/google` and `https://your-domain.example/api/auth/callback/google`. The app requests `openid`, `email`, `profile` and `https://www.googleapis.com/auth/youtube.readonly`.
+Enable YouTube Data API v3 for the Google Cloud project and create a web OAuth client. Add the exact callback URL for each environment, such as `http://localhost:3000/api/auth/callback/google` and `https://your-domain.example/api/auth/callback/google`. Basic sign-in requests `openid`, `email` and `profile`. Connecting the library separately adds `https://www.googleapis.com/auth/youtube.readonly`. Review [Google’s verification requirements](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) before offering public sync.
 
 Copy `.env.local.example` to `.env.local` for development. Set the same keys in Vercel's environment settings using the production values.
 

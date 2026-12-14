@@ -522,6 +522,7 @@ export function useLiveHistorySyncEngine(options: {
 
   // 30-second live polling + immediate tab-focus / visibilitychange auto-sync
   useEffect(() => {
+    if (!isAuthenticated && !ytmConnected) return;
     let cancelled = false;
     const runPoll = (bypassCooldown = false) => {
       if (cancelled) return;

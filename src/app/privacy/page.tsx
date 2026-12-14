@@ -17,8 +17,8 @@ const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: "2. Google Account Data We Access",
     paragraphs: [
-      "When you choose Sign in with Google, Lumina Music uses Google OAuth 2.0 to request the openid, email, profile, and https://www.googleapis.com/auth/youtube.readonly scopes.",
-      "This read-only access is used strictly at your request to display your name and profile avatar inside the app and to read your YouTube playlists, liked music tracks, and artist subscriptions.",
+      "Google sign-in requests openid, email and profile to identify your account and display your name, email and profile picture.",
+      "Only if you choose Connect YouTube library do we request https://www.googleapis.com/auth/youtube.readonly to read playlists, liked music and subscriptions. You can use Lumina without granting this access.",
     ],
   },
   {

@@ -17,7 +17,7 @@ const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: "2. Google Account & YouTube Integration",
     paragraphs: [
-      "Connecting a Google Account is optional. If you sign in with Google, Lumina Music requests read-only access (youtube.readonly) to display your own YouTube playlists, liked music, and subscriptions inside the player.",
+      "Google sign-in is optional. If you separately connect your YouTube library, Lumina Music requests read-only access (youtube.readonly) to display your own YouTube playlists, liked music, and subscriptions inside the player.",
       "You remain responsible for complying with Google's and YouTube's Terms of Service when accessing content through your account.",
     ],
   },

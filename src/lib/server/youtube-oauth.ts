@@ -15,10 +15,10 @@ export async function getYoutubeOAuthClient(request: NextRequest): Promise<{
     secret: getAuthSecret(),
   });
 
-  if (!token?.accessToken) {
+  if (!token?.accessToken || token.error || (token.accessTokenExpires && token.accessTokenExpires <= Date.now())) {
     return {
       youtube: null,
-      userEmail: typeof token?.email === "string" ? token.email : null,
+      userEmail: null,
       authError: token?.error,
     };
   }

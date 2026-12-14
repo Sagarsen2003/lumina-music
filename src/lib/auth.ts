@@ -1,9 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import GoogleProvider from "next-auth/providers/google";
-
-export const GOOGLE_YOUTUBE_SCOPE =
-  "openid email profile https://www.googleapis.com/auth/youtube.readonly";
+import { PROFILE_SCOPE, YOUTUBE_READ_SCOPE } from "./google-permissions";
 
 export function isGoogleAuthConfigured(): boolean {
   const id = process.env.GOOGLE_CLIENT_ID ?? "";
@@ -89,8 +87,8 @@ export const authOptions: NextAuthOptions = {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "unconfigured-secret",
       authorization: {
         params: {
-          scope: GOOGLE_YOUTUBE_SCOPE,
-          access_type: "offline",
+          scope: PROFILE_SCOPE,
+          access_type: "online",
           prompt: "select_account",
         },
       },
@@ -98,14 +96,16 @@ export const authOptions: NextAuthOptions = {
   ],
   callbacks: {
     async jwt({ token, account }) {
-      // Initial Google sign-in
+      // The identity session works without storing Google API credentials.
       if (account) {
+        const youtubeGranted = account.scope?.split(/\s+/).includes(YOUTUBE_READ_SCOPE);
         return {
           ...token,
-          accessToken: account.access_token,
-          refreshToken: account.refresh_token ?? token.refreshToken,
-          accessTokenExpires:
-            (account.expires_at ?? Math.floor(Date.now() / 1000) + 3600) * 1000,
+          accessToken: youtubeGranted ? account.access_token : undefined,
+          refreshToken: youtubeGranted ? account.refresh_token : undefined,
+          accessTokenExpires: youtubeGranted
+            ? (account.expires_at ?? Math.floor(Date.now() / 1000) + 3600) * 1000
+            : undefined,
           error: undefined,
         };
       }
@@ -124,6 +124,9 @@ export const authOptions: NextAuthOptions = {
         return refreshGoogleAccessToken(token);
       }
 
+      if (token.accessToken) {
+        return { ...token, accessToken: undefined, error: "MissingRefreshToken" };
+      }
       return token;
     },
     async session({ session, token }) {

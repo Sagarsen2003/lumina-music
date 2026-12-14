@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { youtubeAuthorization } from "@/lib/google-permissions";
 import { signIn } from "next-auth/react";
 import {
   AudioLines,
@@ -264,7 +265,7 @@ export function AuthControls({
     };
   }, []);
 
-  const handleGoogleSignIn = useCallback(async () => {
+  const handleGoogleSignIn = useCallback(async (connectYouTube = false) => {
     if (signingIn) return;
     setMenuOpen(false);
     setAuthNotice(null);
@@ -284,9 +285,11 @@ export function AuthControls({
       resetTimer = window.setTimeout(() => {
         setSigningIn(false);
       }, 6000);
-      const result = (await signIn("google", {
-        callbackUrl: window.location.href,
-      })) as { error?: string } | undefined;
+      const result = (await signIn(
+        "google",
+        { callbackUrl: window.location.href },
+        connectYouTube ? youtubeAuthorization : undefined
+      )) as { error?: string } | undefined;
       if (result?.error) {
         window.clearTimeout(resetTimer);
         setAuthNotice(`Sign-in error: ${result.error}`);
@@ -301,13 +304,14 @@ export function AuthControls({
 
   useEffect(() => {
     const onTriggerLogin = () => {
-      void handleGoogleSignIn();
+      if (userProfile) setMenuOpen(true);
+      else void handleGoogleSignIn();
     };
     window.addEventListener("trigger-google-oauth", onTriggerLogin);
     return () => {
       window.removeEventListener("trigger-google-oauth", onTriggerLogin);
     };
-  }, [handleGoogleSignIn]);
+  }, [handleGoogleSignIn, userProfile]);
 
   const redirectUri =
     typeof window !== "undefined"
@@ -325,69 +329,29 @@ export function AuthControls({
   const hasActiveCloudSync = ytmConnected || isAuthenticated;
   const syncBusy = isSyncing || isSyncingLive;
 
-  const renderYtSyncStatusCard = () => (
-    <div
-      data-testid="live-sync-badge"
-      className={`px-3 py-2 rounded-xl bg-white/[0.05] border flex items-center justify-between gap-2 text-xs ${
-        hasActiveCloudSync
-          ? "border-emerald-400/25"
-          : "border-amber-400/25"
-      }`}
-    >
+  const syncCard = (
+    <div data-testid="live-sync-badge" className="px-3 py-2 rounded-xl bg-white/5 space-y-2 text-xs">
+      <p className="text-secondary leading-relaxed">
+        {hasActiveCloudSync
+          ? "YouTube library connected"
+          : "Optional read-only access to your YouTube playlists, likes and subscriptions. Google has not verified this permission yet."}
+      </p>
       <button
         type="button"
+        disabled={syncBusy || signingIn}
         onClick={() => {
-          if (hasActiveCloudSync) {
-            setMenuOpen(false);
-            if (onSyncLiveNow) {
-              onSyncLiveNow();
-            } else {
-              void refreshSync();
-            }
-          } else {
-            void handleGoogleSignIn();
+          if (!hasActiveCloudSync) {
+            void handleGoogleSignIn(true);
+            return;
           }
+          setMenuOpen(false);
+          if (onSyncLiveNow) onSyncLiveNow();
+          else void refreshSync();
         }}
-        className="flex items-center gap-2 min-w-0 flex-1 text-left text-ink cursor-pointer"
+        className="liquid-glass-pill flex items-center justify-center gap-2 w-full py-2 rounded-xl text-ink font-medium cursor-pointer"
       >
-        <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-          <span
-            className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-              hasActiveCloudSync ? "bg-emerald-400" : "bg-amber-400"
-            }`}
-          />
-          <span
-            className={`relative inline-flex rounded-full h-2 w-2 ${
-              hasActiveCloudSync
-                ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.95)]"
-                : "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
-            }`}
-          />
-        </span>
-        <span className="font-medium truncate">
-          {hasActiveCloudSync ? "Live Sync Active" : "Connect YT Sync"}
-        </span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => {
-          if (onSyncLiveNow) {
-            onSyncLiveNow();
-          } else if (hasActiveCloudSync) {
-            void refreshSync();
-          }
-        }}
-        disabled={syncBusy}
-        title={
-          hasActiveCloudSync
-            ? "Refresh synced library & live history"
-            : "Refresh local live sync"
-        }
-        aria-label="Refresh live sync now"
-        className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/20 text-ink transition-colors cursor-pointer disabled:opacity-60 shrink-0"
-      >
-        <RefreshCw className={`w-3.5 h-3.5 ${syncBusy ? "animate-spin" : ""}`} />
+        <RefreshCw size={14} className={syncBusy ? "animate-spin" : ""} />
+        {hasActiveCloudSync ? "Sync YouTube Library" : "Connect YouTube library"}
       </button>
     </div>
   );
@@ -472,25 +436,7 @@ export function AuthControls({
                   </div>
                 </div>
 
-                {renderYtSyncStatusCard()}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    if (onSyncLiveNow) {
-                      onSyncLiveNow();
-                    } else {
-                      void refreshSync();
-                    }
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-ink hover:bg-white/12 transition-colors cursor-pointer"
-                >
-                  <RefreshCw
-                    className={`w-3.5 h-3.5 ${syncBusy ? "animate-spin" : ""}`}
-                  />
-                  <span>Sync YouTube Library</span>
-                </button>
+                {syncCard}
 
                 <AppearanceAndPlaybackControls
                   opacityPct={opacityPct}
@@ -576,7 +522,9 @@ export function AuthControls({
                   </span>
                 </button>
 
-                {renderYtSyncStatusCard()}
+                <p className="text-xs text-secondary leading-relaxed px-2">
+                  Uses your name, email and profile picture. YouTube sync is optional after sign-in.
+                </p>
 
                 <AppearanceAndPlaybackControls
                   opacityPct={opacityPct}
@@ -653,7 +601,7 @@ export function AuthControls({
 
             <div className="rounded-2xl bg-white/[0.06] border border-white/10 p-3.5 space-y-2 text-xs text-ink leading-relaxed">
               <p>
-                1. Enable the <strong>YouTube Data API v3</strong> in Google
+                1. For optional library sync, enable <strong>YouTube Data API v3</strong> in Google
                 Cloud Console and create a Web Application OAuth client with scope{" "}
                 <code className="px-1 py-0.5 rounded bg-[var(--wash)] text-rose-800">
                   youtube.readonly

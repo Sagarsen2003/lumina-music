@@ -386,9 +386,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     getServerSyncSnapshot
   );
 
+  // Profile-only sessions have a userProfile but no YouTube API access.
   const isAuthenticated =
     Boolean(session?.user) &&
-    session?.hasAccessToken !== false &&
+    session?.hasAccessToken === true &&
     !session?.error;
   const hasUserSession = Boolean(session?.user);
 
@@ -396,10 +397,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   const syncState = useMemo<SyncState>(
     () => ({
-      ...cachedSyncState,
+      ...(isAuthenticated ? cachedSyncState : DEFAULT_SYNC_STATE),
       isSyncing,
     }),
-    [cachedSyncState, isSyncing]
+    [cachedSyncState, isSyncing, isAuthenticated]
   );
 
   const setSyncState = useCallback(
@@ -418,6 +419,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       targetScope: string,
       assumeAuth = isAuthenticated
     ) => {
+      if (!assumeAuth) return DEFAULT_SYNC_STATE;
       const qs = forceFresh ? "?fresh=1" : "";
       const prev = getScopedSyncSnapshot(targetScope);
       const shouldFetchLikedInitially = assumeAuth || prev.ytmConnected;
@@ -521,7 +523,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   // Automatically sync in background when session settles (cached playlists render at 0ms)
   useEffect(() => {
-    if (status === "loading") return;
+    if (status === "loading" || !isAuthenticated) return;
     let cancelled = false;
 
     fetchAndApplySyncForScope(false, scopeKey)
