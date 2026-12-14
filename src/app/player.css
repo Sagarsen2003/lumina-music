@@ -1,0 +1,243 @@
+/* Full-screen playback keeps white controls over a dimmed artwork layer
+   in both themes. Mini-player and panels follow the page appearance. */
+.now-playing-view {
+  --ink: #fff;
+  --secondary: #ffffffcd;
+  --muted: #ffffffa8;
+  --track: #ffffff38;
+  --edge: max(env(safe-area-inset-bottom), 12px);
+  --head: calc(58px + env(safe-area-inset-top));
+  color: white;
+  isolation: isolate;
+  overscroll-behavior: none;
+  padding: var(--head) max(7vw, 20px) var(--edge);
+}
+.np-background, .np-colors, .np-tint, .np-wash { position: absolute; inset: 0; }
+.np-background { z-index: -1; background: #16151b; overflow: hidden; pointer-events: none; }
+.np-wash {
+  inset: -12%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(50px) saturate(1.28);
+  animation: artwork-drift 24s ease-in-out infinite alternate;
+}
+@keyframes artwork-drift {
+  from { transform: translate3d(-3%, -2%, 0) scale(1.04); }
+  to { transform: translate3d(4%, 3%, 0) scale(1.24) rotate(-7deg); }
+}
+.np-tint {
+  background: linear-gradient(150deg, #0807104a, #100f1829 35%, #09081280 95%),
+    rgb(10 8 16 / calc(.18 + .11 * var(--glass-alpha)));
+}
+.now-playing-view :focus-visible { outline-color: white; }
+.now-playing-view [data-pull] { touch-action: none; cursor: grab; }
+.now-playing-view [data-pull]:active { cursor: grabbing; }
+.np-header {
+  position: absolute;
+  inset: env(safe-area-inset-top) 0 auto;
+  height: 58px;
+  padding-inline: max(20px, 3.2vw);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 2;
+}
+.np-handle {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 94px;
+  height: 44px;
+}
+.np-handle::after { content: ""; width: 42px; height: 5px; border-radius: 8px; background: #ffffff70; }
+.np-round, .np-deck button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  transition: scale .24s var(--spring), color .2s, background-color .2s;
+}
+.np-round {
+  width: 39px;
+  height: 39px;
+  background: linear-gradient(160deg, #ffffff1f, #ffffff09), #ffffff0d;
+  box-shadow: inset 0 1px 1px #ffffff35, inset 0 -1px 1px #ffffff12, 0 3px 8px #100a2312;
+}
+.np-round[aria-pressed=true] { background: white; color: #e72e54; }
+.np-stage {
+  position: relative;
+  height: 100%;
+  max-width: 500px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0,1fr) auto auto;
+  grid-template-areas: "art" "info" "controls";
+  row-gap: clamp(10px, 2dvh, 28px);
+  padding-bottom: clamp(6px, 2dvh, 28px);
+  align-items: center;
+}
+.np-art-slot {
+  grid-area: art;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+.np-art { width: min(100cqw,100cqh); aspect-ratio: 1; }
+.np-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 5.3%;
+  box-shadow: 0 28px 52px -18px #05051280, 0 5px 16px #05041121;
+  transition: transform .48s cubic-bezier(.24,.8,.21,1), box-shadow .48s;
+}
+.np-face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #ffffff22; }
+.np-face img { pointer-events: none; }
+.np-face[data-playing=false] { transform: scale(.86); box-shadow: 0 14px 32px -12px #05051266; }
+.np-info { grid-area: info; min-width: 0; }
+.np-meta { display: flex; gap: 10px; align-items: center; }
+.np-title { display: block; font-size: clamp(21px, 2.25vw, 34px); line-height: 1.16; letter-spacing: -.035em; font-weight: 700; }
+.np-artist { display: flex; color: var(--secondary); font-size: clamp(17px, 1.55vw, 22px); letter-spacing: -.025em; margin-top: 2px; }
+.np-artist > :first-child { flex-shrink: 0; }
+.np-controls { grid-area: controls; min-width: 0; }
+.np-deck { display: grid; gap: clamp(8px, 2.3dvh, 28px); }
+.np-deck .np-retry { display: flex; gap: 7px; align-items: center; padding: 6px 12px; border-radius: 18px; background: #ffffff18; font-size: 12px; min-width: 0; }
+.np-progress { font-size: 12px; font-weight: 530; color: var(--muted); }
+.np-slider { position: relative; height: 28px; display: flex; align-items: center; flex: 1; }
+.np-slider > div { height: 6px; width: 100%; background: var(--track); border-radius: 12px; transition: height .17s; }
+.np-slider span { display: block; height: 100%; border-radius: inherit; background: #ffffffcf; transition: width .18s linear; }
+.np-slider input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+.np-slider:focus-within > div { outline: 1px solid #ffffff82; outline-offset: 3px; }
+.np-slider:active > div { height: 11px; }
+.np-slider:active span { transition: none; background: white; }
+.np-transport, .np-volume, .np-actions { display: flex; align-items: center; justify-content: space-between; }
+.np-transport { margin-inline: -9px; }
+.np-transport button, .np-actions button { width: 44px; height: 44px; }
+.np-transport button:nth-child(even) { width: 50px; height: 50px; }
+.np-transport button[aria-pressed] { color: var(--secondary); }
+.np-transport .np-play { width: 62px; height: 62px; position: relative; }
+.np-play span { display: grid; place-items: center; }
+.np-volume { color: var(--secondary); margin-inline: -10px; }
+.np-volume button { width: 40px; height: 38px; }
+.np-volume .np-slider > div { height: 5px; }
+.np-actions { width: min(88%, 345px); margin: auto; color: #ffffffd6; }
+.np-actions button[aria-pressed=true], .np-transport button[aria-pressed=true] {
+  color: white;
+  background: #ffffff30;
+  box-shadow: inset 0 1px 1px #ffffff38;
+}
+.np-round:active, .np-deck button:active { scale: .87; background: #ffffff22; }
+@media (hover: hover) {
+  .np-round:hover, .np-deck button:hover { background-color: #ffffff1f; scale: 1.05; }
+  .np-slider:hover > div { height: 9px; }
+}
+.np-panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.np-stage:not([data-pane=player]) {
+  grid-template-areas: "art info" "panel panel" "controls controls";
+  grid-template-columns: 54px minmax(0,1fr);
+  grid-template-rows: 54px minmax(0,1fr) auto;
+  column-gap: 12px;
+}
+.np-stage:not([data-pane=player]) .np-title { font-size: 20px; }
+.np-stage:not([data-pane=player]) .np-artist { font-size: 16px; }
+.np-stage:not([data-pane=player]) .np-deck { gap: 6px; }
+.np-stage:not([data-pane=player]) .np-face { border-radius: 10%; }
+.np-panel .lyric-scroll { padding-inline: 4px; }
+.np-panel .lyric-line { font-size: clamp(25px, 2.55vw, 39px); }
+
+/* Art and controls sit alongside each other until lyrics or related tracks
+   take the right column. Short phones can use this layout in landscape too. */
+@media (min-width: 960px), (min-width: 660px) and (min-aspect-ratio: 6/5) {
+  .np-stage {
+    grid-template-columns: minmax(0,1.05fr) minmax(0,1fr);
+    max-width: 1120px;
+    column-gap: min(7vw, 110px);
+    padding-bottom: var(--head);
+  }
+  .np-art { width: min(100cqw,92cqh); }
+  .np-stage[data-pane=player] { grid-template-rows: 1fr auto auto 1fr; grid-template-areas: "art ." "art info" "art controls" "art ."; }
+  .np-stage:not([data-pane=player]) {
+    max-width: 1210px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas: "art panel" "info panel" "controls panel";
+    grid-template-rows: minmax(0,1fr) auto auto;
+    column-gap: 7vw;
+    padding-bottom: 12px;
+  }
+  .np-stage:not([data-pane=player]) .np-face { border-radius: 5.3%; }
+  .np-stage:not([data-pane=player]) .np-deck { gap: min(1.3dvh, 14px); }
+  .np-panel { padding-block: 5dvh; }
+}
+@media (max-height: 730px) {
+  .now-playing-view { --head: calc(48px + env(safe-area-inset-top)); }
+  .np-header { height: 48px; }
+  .np-deck { gap: 7px; }
+  .np-stage { row-gap: 9px; padding-bottom: 0; }
+  .np-transport .np-play { width: 52px; height: 52px; }
+  .np-transport .np-play svg { width: 37px; }
+  .np-volume button { height: 32px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .now-playing-view { padding-inline: 5vw; --edge: 4px; }
+  .np-stage, .np-stage:not([data-pane=player]) { column-gap: 5vw; row-gap: 4px; padding-bottom: 0; }
+  .np-stage[data-pane=player] {
+    max-width: 980px;
+    grid-template-areas: "art ." "art info" "art controls" "art .";
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-columns: minmax(0,1fr) minmax(0,1.25fr);
+  }
+  .np-stage:not([data-pane=player]) {
+    grid-template-areas: "art info panel" "controls controls panel";
+    grid-template-rows: 50px minmax(0,1fr);
+    grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 10px;
+    align-content: center;
+  }
+  .np-stage .np-title { font-size: 18px; }
+  .np-stage .np-artist { font-size: 14px; }
+  .np-deck, .np-stage:not([data-pane=player]) .np-deck { gap: 2px; }
+  .np-volume button, .np-slider { height: 22px; }
+  .np-panel { padding-block: 0; }
+  .np-panel .lyric-line { font-size: 21px; }
+  .np-transport svg { max-width: 27px; }
+  .np-transport .np-play svg { max-width: 34px; }
+}
+@media (max-width: 350px), (max-height: 410px) {
+  .np-meta { gap: 5px; }
+  .np-round { height: 33px; width: 33px; }
+  .np-stage .np-actions button { height: 36px; width: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-wash, .animate-marquee { animation: none; }
+  .now-playing-view *, .player-glass * { transition-duration: 0s !important; }
+}
+
+.queue-panel {
+  -webkit-backdrop-filter: blur(32px) saturate(145%);
+  backdrop-filter: blur(32px) saturate(145%);
+  top: max(12px, env(safe-area-inset-top));
+}
+.music-app:has(.now-playing-view) .queue-panel { bottom: max(12px, env(safe-area-inset-bottom)); }
+@media (max-width: 600px) {
+  .queue-panel { inset-inline: 10px; width: auto; top: max(56px, 9dvh); }
+  .queue-panel > :first-child { padding-inline: 14px; }
+  .queue-panel > :first-child > :first-child > svg { display: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .music-app :is(.queue-panel, .eq-panel) { background: rgb(var(--player-rgb)); }
+  .np-wash { display: none; }
+  .np-tint { background: #090812a6; }
+}

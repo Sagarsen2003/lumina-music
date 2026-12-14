@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
+import "./player.css";
 import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {

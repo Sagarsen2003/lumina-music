@@ -29,7 +29,13 @@ Downloads and imported files are stored in IndexedDB on this device. Anyone usin
 
 ## Explore the player
 
-Switch between light and dark mode, search the catalog, like songs, create playlists, and reorder the queue. Expanded playback shows synchronized lyrics when available. Google sign-in uses your basic profile. To request optional read-only sync, open the account menu and choose **Connect YouTube library**. Google may show an unverified app warning for this permission. You can leave sync disconnected. Catalog availability depends on the provider and your region.
+Select the cover to open Now Playing. On phones, you can also swipe up on the mini-player. Drag the cover or top handle down, tap the chevron, or press Escape to return. The transition follows your device's reduced motion setting.
+
+Use **Lyrics** or **Related** to open a panel alongside the controls. Select the same button again to return to the artwork. Synchronized lyrics are available for some catalog tracks.
+
+[![Lumina Now Playing with artwork and playback controls](./docs/screenshots/02-now-playing.png)](https://lumina-music-seven.vercel.app/downloads)
+
+Switch between light and dark mode, search the catalog, like songs, create playlists, and reorder the queue. Google sign-in uses your basic profile. To request optional read-only sync, open the account menu and choose **Connect YouTube library**. Google may show an unverified app warning for this permission. You can leave sync disconnected. Catalog availability depends on the provider and your region.
 
 [![Lumina Music home screen](./docs/screenshots/01-home-desktop.png)](https://lumina-music-seven.vercel.app/)
 

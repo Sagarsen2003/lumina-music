@@ -174,6 +174,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
     setQueueOpen,
     isQueueOpen,
     isExpandedPlayer,
+    setExpandedPlayer,
   } = useAudio();
   const {
     createPlaylist,
@@ -189,6 +190,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
   const searchRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
 
+  const [playerPane, setPlayerPane] = useState<"player" | "lyrics" | "related">("player");
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>(showDownloads ? "library" : "home");
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
@@ -552,7 +554,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
     <div data-collapsed={collapsed} className="music-app relative h-dvh w-full overflow-hidden flex">
       <AmbientMesh palette={palette} isPlaying={isPlaying} />
 
-      <header className="music-header" data-search={activeTab === "search" && !activeCollection}>
+      <header inert={isExpandedPlayer} className="music-header" data-search={activeTab === "search" && !activeCollection}>
           <Sidebar
             activeTab={activeTab}
             collapsed={collapsed}
@@ -647,7 +649,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
           </div>
       </header>
 
-        <main ref={mainRef} className="music-main relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto glass-scroll">
+        <main inert={isExpandedPlayer} ref={mainRef} className="music-main relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto glass-scroll">
           <div className="music-width">
             {/* Main Routed View (Instant swap with lightweight GPU fade) */}
             {activeCollection ? (
@@ -777,12 +779,15 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
       )}
 
       {/* Bottom Floating Capsule Player & Mobile Dynamic Island */}
-      <CapsulePlayer />
+      <CapsulePlayer onExpand={(lyrics = false) => {
+        setPlayerPane(lyrics ? "lyrics" : "player");
+        setExpandedPlayer(true);
+      }} />
 
       {/* Expandable Full-Screen Now Playing & Time-Synced Lyrics */}
       {currentTrack && (
         <ViewErrorBoundary inline label="Now Playing">
-          <ExpandedPlayer onStartRadio={handleStartRadio} />
+          <ExpandedPlayer pane={playerPane} setPane={setPlayerPane} onStartRadio={handleStartRadio} />
         </ViewErrorBoundary>
       )}
 

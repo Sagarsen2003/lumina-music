@@ -72,7 +72,7 @@ export function QueueDrawer() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setQueueOpen(false)}
-            className="fixed inset-0 z-[55] bg-black/40 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[55] bg-black/30 backdrop-blur-[5px]"
           />
 
           <motion.aside
@@ -83,7 +83,7 @@ export function QueueDrawer() {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: "100%", opacity: 0.4 }}
             transition={APPLE_SPRING}
-            className="fixed top-3 right-3 bottom-3 md:bottom-[114px] w-[min(92vw,390px)] z-[60] liquid-glass-elevated specular-shine rounded-[30px] flex flex-col overflow-hidden"
+            className="queue-panel fixed top-3 right-3 bottom-3 md:bottom-[114px] w-[min(92vw,390px)] z-[60] liquid-glass-elevated specular-shine rounded-[30px] flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="px-5 py-4 border-b border-white/12 flex items-center justify-between shrink-0">
@@ -94,7 +94,7 @@ export function QueueDrawer() {
                     Playing Next
                   </h2>
                   <p className="text-[11px] text-muted">
-                    Drag handles to reorder queue
+                    Drag to reorder
                   </p>
                 </div>
               </div>
@@ -241,7 +241,7 @@ export function QueueDrawer() {
                           boxShadow: "0 18px 36px rgba(0,0,0,0.65)",
                         }}
                         transition={APPLE_SPRING}
-                        className="group flex items-center gap-2.5 p-2 rounded-2xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 transition-colors"
+                        className="group flex items-center gap-2.5 p-2 rounded-2xl hover:bg-[var(--selected)] transition-colors"
                       >
                         <div
                           className="p-1 text-muted group-hover:text-secondary cursor-grab active:cursor-grabbing shrink-0"

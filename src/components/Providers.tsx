@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
 import React from "react";
 import { SessionProvider } from "next-auth/react";
 import { LibraryProvider } from "@/context/LibraryContext";
@@ -11,7 +12,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <SessionProvider>
       <LibraryProvider>
         <OfflineProvider>
-          <AudioProvider>{children}</AudioProvider>
+          <MotionConfig reducedMotion="user">
+            <AudioProvider>{children}</AudioProvider>
+          </MotionConfig>
         </OfflineProvider>
       </LibraryProvider>
     </SessionProvider>

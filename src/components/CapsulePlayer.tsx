@@ -1,6 +1,7 @@
 "use client";
 
 import { inCollection, isNativeTrack } from "@/lib/collection";
+import { motion } from "framer-motion";
 import React, { useEffect } from "react";
 import {
   AlertCircle,
@@ -34,7 +35,7 @@ import {
 import { ArtworkImage, MarqueeText } from "@/components/ui/LiquidGlass";
 import { ArtistLinks } from "@/components/ArtistLinks";
 
-export function CapsulePlayer() {
+export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => void }) {
   const {
     currentTrack,
     isPlaying,
@@ -46,7 +47,7 @@ export function CapsulePlayer() {
     repeatMode,
     isQueueOpen,
     isEqOpen,
-    setExpandedPlayer,
+    isExpandedPlayer,
     setQueueOpen,
     setEqOpen,
     togglePlayPause,
@@ -87,24 +88,29 @@ export function CapsulePlayer() {
       {/* =======================================================
           MOBILE: Dynamic Island-style Compact Mini-Player
           ======================================================= */}
-      <div className="compact-player fixed inset-x-3 z-40">
-        <div
-          onClick={() => setExpandedPlayer(true)}
+      <div aria-hidden={isExpandedPlayer} inert={isExpandedPlayer} className="compact-player fixed inset-x-3 z-40">
+        <motion.div
+          onPanEnd={(_, { offset }) => {
+            if (offset.y < -36 && Math.abs(offset.x) < -offset.y) onExpand();
+          }}
+          onClick={() => onExpand()}
           className="relative player-glass rounded-full px-2.5 py-2 flex items-center gap-2.5 overflow-hidden cursor-pointer tab-fade-in"
         >
-          <ArtworkImage
-            src={currentTrack.thumbnail}
-            alt={currentTrack.title}
-            className="w-10 h-10 shrink-0 shadow-lg"
-            roundedClass="rounded-[9px]"
-          />
+          <button data-mini-art type="button" className="shrink-0" aria-label="Expand Now Playing">
+            <ArtworkImage
+              src={currentTrack.thumbnail}
+              alt={currentTrack.title}
+              className="w-10 h-10 shrink-0 shadow-lg"
+              roundedClass="rounded-[9px]"
+            />
+          </button>
 
           <div className="min-w-0 flex-1">
             <MarqueeText
               text={currentTrack.title}
-              className="text-[13px] font-semibold text-ink leading-tight"
+              className="text-[14px] font-semibold text-ink leading-tight"
             />
-            <div className="text-[11px] text-muted truncate">
+            <div className="text-xs text-secondary truncate">
               <ArtistLinks track={currentTrack} />
             </div>
           </div>
@@ -128,28 +134,28 @@ export function CapsulePlayer() {
               type="button"
               onClick={togglePlayPause}
               aria-label={isPlaying ? "Pause" : "Play"}
-              className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center shadow-md active:scale-90 transition-transform duration-150 cursor-pointer"
+              className="size-10 rounded-full text-ink flex items-center justify-center active:scale-90 transition-transform duration-150 cursor-pointer"
             >
               {isBuffering ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : isPlaying ? (
-                <Pause className="w-4 h-4 fill-black" />
+                <Pause className="size-6 fill-current" />
               ) : (
-                <Play className="w-4 h-4 fill-black ml-0.5" />
+                <Play className="size-6 fill-current ml-0.5" />
               )}
             </button>
             <button
               type="button"
               onClick={nextTrack}
               aria-label="Next Track"
-              className="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-ink active:scale-90 transition-transform duration-150 cursor-pointer"
+              className="size-10 rounded-full hover:bg-white/15 flex items-center justify-center text-ink active:scale-90 transition-transform duration-150 cursor-pointer"
             >
-              <SkipForward className="w-4 h-4 fill-current" />
+              <SkipForward className="size-5 fill-current" />
             </button>
           </div>
 
           {/* Playback progress */}
-          <div className="absolute bottom-0 left-4 right-4 h-[2px] bg-black/10 rounded-full overflow-hidden">
+          <div className="absolute bottom-1 left-7 right-7 h-[2px] bg-[var(--track)] rounded-full overflow-hidden">
             <div
               className="h-full rounded-full transition-[width] duration-150"
               style={{
@@ -158,13 +164,14 @@ export function CapsulePlayer() {
               }}
             />
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* =======================================================
           DESKTOP: Detached Liquid Glass Floating Capsule Player
           ======================================================= */}
       <div
+        aria-hidden={isExpandedPlayer} inert={isExpandedPlayer}
         className="desktop-player justify-center fixed z-30 pointer-events-none"
       >
         <div
@@ -243,7 +250,8 @@ export function CapsulePlayer() {
             <div className="player-info">
               <button
                 type="button"
-                onClick={() => setExpandedPlayer(true)}
+                onClick={() => onExpand()}
+                data-mini-art
                 aria-label="Expand Now Playing"
                 title="Expand Now Playing"
                 className="relative group shrink-0 transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer"
@@ -261,7 +269,7 @@ export function CapsulePlayer() {
 
               <div className="min-w-0 flex-1">
                 <div
-                  onClick={() => setExpandedPlayer(true)}
+                  onClick={() => onExpand()}
                   className="cursor-pointer"
                 >
                   <MarqueeText
@@ -399,7 +407,7 @@ export function CapsulePlayer() {
               {/* Lyrics / Now Playing Toggle */}
               <button
                 type="button"
-                onClick={() => setExpandedPlayer(true)}
+                onClick={() => onExpand(true)}
                 aria-label="Lyrics and Full Screen Player"
                 title="Lyrics & Full Screen Player"
                 className="p-2 rounded-full text-secondary hover:text-ink hover:bg-white/12 transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer"

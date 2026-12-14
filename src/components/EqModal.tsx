@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import React, { useEffect } from "react";
 import { Activity, Infinity as InfinityIcon, RotateCcw, Sliders, X } from "lucide-react";
 import { useAudio } from "@/context/AudioContext";
@@ -34,50 +35,58 @@ export function EqModal() {
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [isEqOpen, setEqOpen]);
 
-  if (!isEqOpen) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Audio Engine and 10-Band EQ"
-      onClick={() => setEqOpen(false)}
-      className="fixed inset-0 z-[65] bg-black/35 flex items-center justify-center p-4 tab-fade-in"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="eq-panel liquid-glass-elevated specular-shine rounded-[32px] w-full max-w-2xl max-h-[90dvh] overflow-y-auto glass-scroll p-4 sm:p-6 space-y-5 sm:space-y-6"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="w-9 h-9 rounded-2xl flex items-center justify-center border border-white/25"
-              style={{
-                background: `linear-gradient(135deg, ${palette.vibrant}, ${palette.accent})`,
-              }}
-            >
-              <Sliders className="w-4.5 h-4.5 text-ink" />
-            </span>
-            <div>
-              <h2 className="text-lg font-bold text-ink leading-tight">
-                Audio Engine &amp; 10-Band EQ
-              </h2>
-              <p className="text-xs text-muted">
-                {activeEngine === "youtube" ? "EQ applies to Lumina Originals and imports" : "Adjust your sound and playback preferences"}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setEqOpen(false)}
-            aria-label="Close Equalizer"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+    <AnimatePresence>
+      {isEqOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: .2 }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Audio Engine and 10-Band EQ"
+          onClick={() => setEqOpen(false)}
+          className="fixed inset-0 z-[65] bg-black/35 flex items-center justify-center p-4"
+        >
+          <motion.div
+            initial={{ y: 24, scale: .96 }}
+            animate={{ y: 0, scale: 1 }}
+            exit={{ y: 16, scale: .98 }}
+            transition={{ type: "spring", damping: 29, stiffness: 364 }}
+            onClick={(e) => e.stopPropagation()}
+            className="eq-panel liquid-glass-elevated specular-shine rounded-[32px] w-full max-w-2xl max-h-[90dvh] overflow-y-auto glass-scroll p-4 sm:p-6 space-y-5 sm:space-y-6"
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+            {/* Header */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="w-9 h-9 rounded-2xl flex items-center justify-center border border-white/25"
+                  style={{
+                    background: `linear-gradient(135deg, ${palette.vibrant}, ${palette.accent})`,
+                  }}
+                >
+                  <Sliders className="w-4.5 h-4.5 text-ink" />
+                </span>
+                <div>
+                  <h2 className="text-lg font-bold text-ink leading-tight">
+                    Equalizer
+                  </h2>
+                  <p className="text-xs text-muted">
+                    {activeEngine === "youtube" ? "EQ applies to Lumina Originals and imports" : "10 bands & playback preferences"}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setEqOpen(false)}
+                aria-label="Close Equalizer"
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-ink transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
             {/* DSP Switches */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -169,14 +178,14 @@ export function EqModal() {
             </div>
 
             {/* 10-Band Vertical Sliders */}
-            <div className="liquid-glass rounded-[24px] px-3 sm:px-5 py-5 overflow-x-auto glass-scroll">
-              <div className="grid grid-cols-10 gap-2 sm:gap-3 items-end min-w-[460px] sm:min-w-0">
+            <div className="liquid-glass rounded-[24px] px-1 sm:px-5 py-5 overflow-x-auto glass-scroll">
+              <div className="grid grid-cols-10 gap-0.5 sm:gap-3 items-end">
                 {EQ_LABELS.map((label, idx) => {
                   const db = eqBands[idx] ?? 0;
                   return (
                     <div
                       key={label}
-                      className="flex flex-col items-center gap-2"
+                      className="flex min-w-0 flex-col items-center gap-2"
                     >
                       <span className="text-[10px] font-mono tabular-nums text-secondary">
                         {db > 0 ? `+${db}` : db}
@@ -203,7 +212,9 @@ export function EqModal() {
                 })}
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
