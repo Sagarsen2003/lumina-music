@@ -303,10 +303,7 @@ export function ExpandedPlayer({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: "100%", scale: 0.97 }}
           transition={APPLE_SPRING}
-          style={{
-            backgroundColor: "rgb(var(--player-rgb) / calc(.82 * var(--glass-alpha, 1)))",
-          }}
-          className="fixed inset-0 z-50 flex flex-col overflow-hidden backdrop-blur-md"
+          className="now-playing-view fixed inset-0 z-50 flex flex-col overflow-hidden"
         >
           {/* GPU-Composited Dynamic Artwork Color Backdrop */}
           <div

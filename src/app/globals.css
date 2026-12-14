@@ -482,6 +482,12 @@ button:not(:disabled) { cursor: pointer; }
 .lyric-line[data-distance="1"] { opacity: .6; }
 .lyric-line[data-distance="2"] { opacity: .42; }
 .lyric-line:is(:focus-visible, :hover) { opacity: 1; }
+/* Keep text behind the artwork and modal from showing through on devices
+   where backdrop filters are disabled by the compositor. */
+.now-playing-view { background-color: rgb(var(--player-rgb)); }
+.music-app:has(.eq-panel) > :is(.now-playing-view, .music-main, .desktop-player, .compact-player) {
+  filter: blur(9px);
+}
 .eq-panel { -webkit-backdrop-filter: blur(34px) saturate(140%); backdrop-filter: blur(34px) saturate(140%); }
 .desktop-player {
   display: flex;

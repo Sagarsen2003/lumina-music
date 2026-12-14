@@ -42,7 +42,7 @@ export function EqModal() {
       aria-modal="true"
       aria-label="Audio Engine and 10-Band EQ"
       onClick={() => setEqOpen(false)}
-      className="fixed inset-0 z-[65] bg-black/30 backdrop-blur-sm flex items-center justify-center p-4 tab-fade-in"
+      className="fixed inset-0 z-[65] bg-black/35 flex items-center justify-center p-4 tab-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
