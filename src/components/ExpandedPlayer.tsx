@@ -316,7 +316,7 @@ export function ExpandedPlayer({
           >
             {highArt && (
               <div
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[220px] h-[220px] scale-[4.2] opacity-25 blur-xl transition-opacity duration-700 transform-gpu"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[220px] h-[220px] scale-[4.2] opacity-45 blur-xl transition-opacity duration-700 transform-gpu"
                 style={{
                   backgroundImage: `url(${highArt})`,
                   backgroundSize: "cover",
@@ -526,10 +526,10 @@ export function ExpandedPlayer({
                 <button
                   type="button"
                   onClick={refreshCurrentStream}
-                  className="w-full mb-3 px-3.5 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-amber-800 text-xs flex items-center justify-between gap-2 hover:bg-amber-500/20 transition-colors cursor-pointer"
+                  className="w-full mb-3 px-3.5 py-2 rounded-2xl bg-white/10 border border-current/15 text-secondary text-xs flex items-center justify-between gap-2 hover:bg-white/15 transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2 truncate">
-                    <AlertCircle className="w-4 h-4 text-amber-800 shrink-0" />
+                    <AlertCircle className="w-4 h-4 text-secondary shrink-0" />
                     <span className="truncate">{streamError}</span>
                   </span>
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink shrink-0">
@@ -547,8 +547,7 @@ export function ExpandedPlayer({
                       className="h-full rounded-full transition-[width] duration-100"
                       style={{
                         width: `${progress}%`,
-                        background: `linear-gradient(90deg, ${palette.vibrant}, var(--ink))`,
-                        boxShadow: `0 0 18px ${palette.vibrant}`,
+                        background: "var(--ink)",
                       }}
                     />
                   </div>
@@ -770,7 +769,7 @@ export function ExpandedPlayer({
                     onTouchMove={() => {
                       userScrollingUntilRef.current = Date.now() + 3200;
                     }}
-                    className="relative flex-1 overflow-y-auto glass-scroll px-4 sm:px-8 py-12 pb-20 space-y-5 [mask-image:linear-gradient(to_bottom,transparent_0%,black_8%,black_88%,transparent_100%)]"
+                    className="lyric-scroll relative flex-1 overflow-y-auto no-scrollbar px-4 sm:px-8 py-12 pb-20 space-y-5 [mask-image:linear-gradient(to_bottom,transparent_0%,black_8%,black_88%,transparent_100%)]"
                   >
                     {lyricsLoading ? (
                       <div className="h-full flex flex-col items-center justify-center gap-3 text-muted">
@@ -805,10 +804,6 @@ export function ExpandedPlayer({
                           activeLineIndex >= 0
                             ? Math.abs(i - activeLineIndex)
                             : 2;
-                        const isPast =
-                          lyricsData.synced &&
-                          activeLineIndex >= 0 &&
-                          i < activeLineIndex;
 
                         return (
                           <motion.button
@@ -816,38 +811,15 @@ export function ExpandedPlayer({
                             ref={(el) => {
                               lineRefs.current[i] = el;
                             }}
-                            whileHover={
-                              lyricsData.synced
-                                ? { scale: 1.015, x: 4 }
-                                : undefined
-                            }
-                            transition={APPLE_SPRING}
                             onClick={() => {
                               if (lyricsData.synced) {
                                 seek(line.timeSeconds);
                               }
                             }}
-                            className={`block w-full text-left font-bold tracking-tight transition-all duration-500 origin-left ${
-                              lyricsData.synced
-                                ? "cursor-pointer"
-                                : "cursor-default"
-                            } ${
-                              isActive
-                                ? "text-2xl sm:text-[32px] leading-snug text-ink scale-[1.03] drop-shadow-[0_0_26px_rgba(255,255,255,0.65)]"
-                                : !lyricsData.synced
-                                  ? "text-xl sm:text-2xl leading-relaxed text-ink"
-                                  : distance === 1
-                                    ? `text-xl sm:text-[26px] leading-snug ${
-                                        isPast
-                                          ? "text-muted"
-                                          : "text-muted"
-                                      } blur-[0.45px]`
-                                    : `text-xl sm:text-[25px] leading-snug ${
-                                        isPast
-                                          ? "text-muted"
-                                          : "text-muted"
-                                      } blur-[1.4px]`
-                            }`}
+                            className="lyric-line"
+                            aria-current={isActive || undefined}
+                            data-distance={lyricsData.synced ? Math.min(distance, 2) : undefined}
+                            disabled={!lyricsData.synced}
                           >
                             {line.text}
                           </motion.button>

@@ -135,7 +135,7 @@ function SectionArrowHeader({
   );
 }
 
-function MoodStripeButton({
+function GenreButton({
   mood,
   onClick,
   fullWidth = false,
@@ -148,16 +148,11 @@ function MoodStripeButton({
     <button
       type="button"
       onClick={onClick}
-      className={`group relative liquid-glass-card rounded-[12px] h-[48px] flex items-center pl-4 pr-3 overflow-hidden text-left cursor-pointer snap-start ${
-        fullWidth ? "w-full" : ""
-      }`}
+      className={fullWidth ? "genre-tile w-full" : "genre-tile snap-start"}
+      title={mood.title}
+      style={{ "--genre-color": mood.colorHex } as React.CSSProperties}
     >
-      <span
-        aria-hidden="true"
-        className="absolute left-0 top-0 bottom-0 w-[6px]"
-        style={{ backgroundColor: mood.colorHex }}
-      />
-      <span className="text-[13px] font-semibold text-ink group-hover:text-ink truncate">
+      <span>
         {mood.title}
       </span>
     </button>
@@ -381,7 +376,7 @@ export function ExploreView({
             className={`w-full h-full shadow-[0_18px_36px_-10px_rgba(0,0,0,0.7)] ${
               isArtist ? "border border-white/20" : ""
             }`}
-            roundedClass={isArtist ? "rounded-full" : "rounded-[16px]"}
+            roundedClass={isArtist ? "rounded-full" : "rounded-[9px]"}
           />
           <button
             type="button"
@@ -688,7 +683,7 @@ export function ExploreView({
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
                     {group.items.map((mood) => (
-                      <MoodStripeButton
+                      <GenreButton
                         key={`${group.title}-${mood.params}`}
                         mood={mood}
                         fullWidth
@@ -701,7 +696,7 @@ export function ExploreView({
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
                 {data.moodsAndGenres.map((mood) => (
-                  <MoodStripeButton
+                  <GenreButton
                     key={mood.params}
                     mood={mood}
                     fullWidth
@@ -922,7 +917,7 @@ export function ExploreView({
         </section>
       )}
 
-      {/* 3. Moods and genres (4-row color-striped YT Music pills) */}
+      {/* 3. Moods and genres (four-row shelf) */}
       {data.moodsAndGenres.length > 0 && (
         <section className="carousel-section space-y-3.5">
           <SectionArrowHeader
@@ -934,10 +929,10 @@ export function ExploreView({
 
           <div
             ref={moodsScrollerRef}
-            className="grid grid-rows-4 grid-flow-col auto-cols-[176px] sm:auto-cols-[208px] gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory"
+            className="genre-shelf no-scrollbar"
           >
             {data.moodsAndGenres.map((mood) => (
-              <MoodStripeButton
+              <GenreButton
                 key={mood.params}
                 mood={mood}
                 onClick={() => handleOpenMood(mood)}

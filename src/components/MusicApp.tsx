@@ -14,8 +14,7 @@ import { QueueDrawer } from "@/components/QueueDrawer";
 import { EqModal } from "@/components/EqModal";
 import { LibraryView } from "@/components/LibraryView";
 import dynamic from "next/dynamic";
-import Image from "next/image";
-import { Moon, Sun, Compass, Home, Library, ListMusic, Radio, Search, Sparkles, X } from "lucide-react";
+import { Moon, Sun, ListMusic, Radio, Search, Sparkles, X } from "lucide-react";
 import type {
   AlbumSummary,
   ArtistSummary,
@@ -57,13 +56,6 @@ const CollectionView = dynamic(
 );
 
 type FeedTab = Extract<NavTab, "home" | "radio">;
-
-const navigation = [
-  { id: "home", label: "Home", icon: Home },
-  { id: "new", label: "Explore", icon: Compass },
-  { id: "radio", label: "Radio", icon: Radio },
-  { id: "library", label: "Library", icon: Library },
-] as const;
 
 function ThemeToggle() {
   const dark = useSyncExternalStore(
@@ -197,6 +189,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
   const searchRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
 
+  const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>(showDownloads ? "library" : "home");
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
     showDownloads ? "offline" : null
@@ -215,6 +208,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
       if (event.target instanceof HTMLElement &&
         (event.target.matches("input, textarea, select") || event.target.isContentEditable)) return;
       event.preventDefault();
+      setCollapsed(false);
       setActiveTab("search");
       setCollectionStack([]);
       setSelectedPlaylistId(null);
@@ -431,8 +425,8 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
     ]);
   };
 
-  const handleQuickCreatePlaylist = () => {
-    const created = createPlaylist("New Spatial Mix");
+  const handleQuickCreatePlaylist = (name: string) => {
+    const created = createPlaylist(name);
     setActiveTab("library");
     setSelectedPlaylistId(created.id);
     setCollectionStack([]);
@@ -555,40 +549,27 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
 
   return (
     <ArtistNavigationProvider value={artistNavValue}>
-    <div className="music-app relative h-dvh w-full overflow-hidden flex">
+    <div data-collapsed={collapsed} className="music-app relative h-dvh w-full overflow-hidden flex">
       <AmbientMesh palette={palette} isPlaying={isPlaying} />
 
       <header className="music-header" data-search={activeTab === "search" && !activeCollection}>
           <Sidebar
+            activeTab={activeTab}
+            collapsed={collapsed}
+            onToggle={() => setCollapsed(value => !value)}
+            onSelectTab={tab => {
+              handleSelectTab(tab);
+              if (tab === "search") {
+                setCollapsed(false);
+                requestAnimationFrame(() => searchRef.current?.focus());
+              }
+            }}
             selectedPlaylistId={selectedPlaylistId}
             selectedSyncedPlaylistId={selectedSyncedPlaylistId}
             onSelectPlaylist={handleSelectPlaylist}
             onSelectSyncedPlaylist={handleSelectSyncedPlaylist}
             onQuickCreatePlaylist={handleQuickCreatePlaylist}
           />
-          <button type="button" className="music-brand" onClick={() => handleSelectTab("home")} aria-label="Lumina Music home">
-            <Image src="/lumina-logo.png" alt="" width={36} height={36} unoptimized />
-            <span>Lumina Music</span>
-          </button>
-
-        <nav aria-label="Main navigation" className="music-nav">
-          {navigation.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={activeTab === id && !selectedPlaylistId && !selectedSyncedPlaylistId ? "page" : undefined}
-              onClick={() => handleSelectTab(id)}
-            >
-              <Icon size={18} aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-          <button type="button" className="mobile-search" aria-current={activeTab === "search" ? "page" : undefined}
-            onClick={() => { handleSelectTab("search"); requestAnimationFrame(() => searchRef.current?.focus()); }}>
-            <Search size={18} aria-hidden="true" />
-            Search
-          </button>
-        </nav>
 
           <form
             role="search"

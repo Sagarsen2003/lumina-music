@@ -1474,7 +1474,7 @@ export function HomeView({
                             src={upgradeArtworkUrl(entry.track?.thumbnailHigh || entry.thumbnail, 480)}
                             eager={index < 3}
                             alt={entry.title}
-                            roundedClass={entry.kind === "artist" ? "rounded-full" : "rounded-[14px]"}
+                            roundedClass={entry.kind === "artist" ? "rounded-full" : "rounded-[9px]"}
                           />
                           {pinned && <Pin className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-white" size={26} />}
                           <span className={active || busyPlayKey === entry.key ? "dial-play" : "dial-play hover-reveal"}>

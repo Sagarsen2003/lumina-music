@@ -701,7 +701,7 @@ export function LibraryView({
       {savedAlbums.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center gap-2 text-lg font-bold text-ink">
-            <Disc className="w-4.5 h-4.5 text-amber-800" />
+            <Disc className="w-4.5 h-4.5 text-secondary" />
             <h2>Saved Albums</h2>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -750,9 +750,9 @@ export function LibraryView({
                 onClick={() =>
                   window.dispatchEvent(new Event("trigger-google-oauth"))
                 }
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-[11px] font-medium text-amber-800 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-current/15 text-[11px] font-medium text-secondary transition-colors cursor-pointer"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                <span className="w-1.5 h-1.5 rounded-full bg-current" />
                 {userProfile ? "Set up YouTube sync" : "Sign in with Google"}
               </button>
             )}

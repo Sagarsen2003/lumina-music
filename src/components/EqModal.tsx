@@ -42,11 +42,11 @@ export function EqModal() {
       aria-modal="true"
       aria-label="Audio Engine and 10-Band EQ"
       onClick={() => setEqOpen(false)}
-      className="fixed inset-0 z-[65] bg-black/55 backdrop-blur-md flex items-center justify-center p-4 tab-fade-in"
+      className="fixed inset-0 z-[65] bg-black/30 backdrop-blur-sm flex items-center justify-center p-4 tab-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="liquid-glass-elevated specular-shine rounded-[32px] w-full max-w-2xl max-h-[90dvh] overflow-y-auto glass-scroll p-4 sm:p-6 space-y-5 sm:space-y-6"
+        className="eq-panel liquid-glass-elevated specular-shine rounded-[32px] w-full max-w-2xl max-h-[90dvh] overflow-y-auto glass-scroll p-4 sm:p-6 space-y-5 sm:space-y-6"
       >
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -64,7 +64,7 @@ export function EqModal() {
                 Audio Engine &amp; 10-Band EQ
               </h2>
               <p className="text-xs text-muted">
-                Adjust your sound and playback preferences
+                {activeEngine === "youtube" ? "EQ applies to Lumina Originals and imports" : "Adjust your sound and playback preferences"}
               </p>
             </div>
           </div>
@@ -78,12 +78,6 @@ export function EqModal() {
             <X className="w-4 h-4" />
           </button>
         </div>
-
-        {activeEngine === "youtube" && (
-          <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800/90">
-            YouTube playback is streaming only. Open <a className="underline" href="/downloads">Downloads</a> to use EQ and Sound Check with Lumina tracks or your own files.
-          </div>
-        )}
 
             {/* DSP Switches */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
