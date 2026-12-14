@@ -1,5 +1,6 @@
 "use client";
 
+import { readMusicHistory } from "./takeout-history";
 import { isNativeTrack } from "@/lib/collection";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type {
@@ -171,6 +172,20 @@ function writeScopedLiveStore(scopeKey: string, next: StoredLiveHistory): void {
   for (const listener of storeListeners) {
     listener();
   }
+}
+
+export function importMusicHistory(scopeKey: string, json: string) {
+  const plays = readMusicHistory(json, MAX_LIVE_ENTRIES);
+  if (!plays.length) return null;
+  const previous = getScopedStoreSnapshot(scopeKey);
+  const imported = plays.map(({ track, timestamp }) =>
+    activityInputToEntry({ kind: "song", track }, timestamp)
+  );
+  writeScopedLiveStore(scopeKey, { ...previous, entries: [...imported, ...previous.entries] });
+  const visible = getScopedStoreSnapshot(scopeKey).entries;
+  return imported.filter(entry => visible.some(item =>
+    item.key === entry.key && item.timestamp === entry.timestamp
+  )).length;
 }
 
 export function activityInputToEntry(

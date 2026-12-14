@@ -30,7 +30,7 @@ import type {
 import { useAudio } from "@/context/AudioContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
-import { useLiveHistory } from "@/lib/live-history";
+import { useLiveHistory, importMusicHistory } from "@/lib/live-history";
 import { ArtworkImage, GlassButton, GlassCard } from "@/components/ui/LiquidGlass";
 import { TrackRow } from "@/components/TrackRow";
 import { VirtualizedTrackList } from "@/components/VirtualizedTrackList";
@@ -78,7 +78,7 @@ export function LibraryView({
     savedAlbums,
     subscribedArtists,
     isAuthenticated,
-    userProfile,
+    userEmail,
     isSyncing,
     ytmConnected,
     refreshSync,
@@ -88,7 +88,24 @@ export function LibraryView({
     removeFromPlaylist,
     reorderPlaylistTrack,
   } = useLibrary();
-  const { liveTracks } = useLiveHistory();
+  const [historyNotice, setHistoryNotice] = useState("");
+  const historyFile = React.useRef<HTMLInputElement>(null);
+  async function readHistory(file: File) {
+    if (file.size > 50 * 1024 * 1024) {
+      setHistoryNotice("Choose a watch-history.json file under 50 MB.");
+      return;
+    }
+    setHistoryNotice("Reading your history on this device...");
+    try {
+      const count = importMusicHistory(userEmail?.toLowerCase() || "guest", await file.text());
+      setHistoryNotice(count === null ? "No YouTube Music plays found. Choose your Takeout watch-history.json file."
+        : count === 0 ? "Your current recent plays are newer than this export."
+        : count + (count === 1 ? " track" : " tracks") + " from Takeout in Recently Played.");
+    } catch {
+      setHistoryNotice("Choose the extracted watch-history.json file from Google Takeout.");
+    }
+  }
+  const { liveTracks } = useLiveHistory(userEmail?.toLowerCase() || "guest");
   const { offlineTracks, totalOfflineBytes, importFiles } =
     useOffline();
 
@@ -494,6 +511,30 @@ export function LibraryView({
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {!isAuthenticated && (
+          <button className="liquid-glass-pill px-4 py-2 rounded-full text-xs font-semibold"
+            onClick={() => window.dispatchEvent(new Event("trigger-google-oauth"))}>
+            Connect YouTube library
+          </button>
+        )}
+        <button onClick={() => historyFile.current?.click()}
+          className="liquid-glass-pill flex gap-2 items-center px-4 py-2 rounded-full text-xs font-semibold">
+          <History size={15} /> Import YouTube Music history
+        </button>
+        <input ref={historyFile} hidden type="file" accept=".json,application/json" aria-label="Choose watch-history.json"
+          onChange={event => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void readHistory(file);
+          }} />
+        <p className="text-xs text-muted leading-relaxed">
+          Choose watch-history.json from <a href="https://takeout.google.com/" target="_blank" rel="noreferrer" className="underline">Google Takeout</a>.
+          {" "}Up to 36 recent music plays stay in this browser.
+        </p>
+        {historyNotice && <p role="status" className="w-full text-sm">{historyNotice}</p>}
+      </div>
+
       {showCreate && (
         <form
           onSubmit={handleCreatePlaylist}
@@ -739,23 +780,7 @@ export function LibraryView({
               <History className="w-4.5 h-4.5 text-secondary" />
               <h2>Recently Played</h2>
             </div>
-            {ytmConnected || isAuthenticated ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-[11px] font-medium text-emerald-800">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Synced with YouTube Music
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() =>
-                  window.dispatchEvent(new Event("trigger-google-oauth"))
-                }
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-current/15 text-[11px] font-medium text-secondary transition-colors cursor-pointer"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                {userProfile ? "Set up YouTube sync" : "Sign in with Google"}
-              </button>
-            )}
+            <span className="text-xs text-muted">On this device</span>
           </div>
           <div className="liquid-glass rounded-[26px] p-2.5">
             {combinedRecents.slice(0, 12).map((track, idx) => (

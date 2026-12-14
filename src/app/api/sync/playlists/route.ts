@@ -28,10 +28,11 @@ async function loadPlaylistsSync(
 ): Promise<{ payload: CachedPlaylistsSyncPayload; authError?: string }> {
   const { youtube, authError } = await getYoutubeOAuthClient(request);
   let resolvedAuthError = authError;
+  let partial = false;
 
   const playlists: PlaylistSummary[] = [];
   const personalMixes: PlaylistSummary[] = [];
-  const listenAgain: Track[] = [];
+  const playlistSeeds: Track[] = [];
   const savedAlbums: AlbumSummary[] = [];
   const subscribedArtists: ArtistSummary[] = [];
 
@@ -95,17 +96,17 @@ async function loadPlaylistsSync(
                 }
               }
             }
-            const seenSeedIds = new Set(listenAgain.map((t) => t.videoId));
+            const seenSeedIds = new Set(playlistSeeds.map((t) => t.videoId));
             for (const rawIt of rawPlaylistItems) {
               const tr = mapPlaylistItemToTrack(rawIt, durMap);
               if (tr && !seenSeedIds.has(tr.videoId)) {
                 seenSeedIds.add(tr.videoId);
-                listenAgain.push(tr);
+                playlistSeeds.push(tr);
               }
             }
           }
         } catch (err) {
-          console.error("[/api/sync/playlists] YouTube API error:", err);
+          partial = true;
           if (isGoogleAuthInvalidError(err)) {
             resolvedAuthError = "InvalidCredentials";
           }
@@ -116,29 +117,35 @@ async function loadPlaylistsSync(
     tasks.push(
       (async () => {
         try {
-          const subRes = await youtube.subscriptions.list({
-            part: ["snippet"],
-            mine: true,
-            maxResults: 50,
-          });
-          for (const sub of subRes.data.items ?? []) {
-            const channelId = sub.snippet?.resourceId?.channelId;
-            if (!channelId) continue;
-            subscribedArtists.push({
-              browseId: channelId,
-              name: sub.snippet?.title || "Artist",
-              thumbnail:
-                sub.snippet?.thumbnails?.high?.url ||
-                sub.snippet?.thumbnails?.medium?.url ||
-                sub.snippet?.thumbnails?.default?.url ||
-                "",
+          let pageToken: string | undefined;
+          for (let page = 0; page < 5; page++) {
+            const subRes = await youtube.subscriptions.list({
+              part: ["snippet"],
+              mine: true,
+              pageToken,
+              maxResults: 50,
             });
+            for (const sub of subRes.data.items ?? []) {
+              const channelId = sub.snippet?.resourceId?.channelId;
+              if (!channelId) continue;
+              subscribedArtists.push({
+                browseId: channelId,
+                name: sub.snippet?.title || "Artist",
+                thumbnail:
+                  sub.snippet?.thumbnails?.high?.url ||
+                  sub.snippet?.thumbnails?.medium?.url ||
+                  sub.snippet?.thumbnails?.default?.url ||
+                  "",
+              });
+            }
+            pageToken = subRes.data.nextPageToken ?? undefined;
+            if (!pageToken) break;
           }
         } catch (err) {
           if (isGoogleAuthInvalidError(err)) {
             resolvedAuthError = "InvalidCredentials";
           }
-          // Subscriptions fetch optional
+          partial = true;
         }
       })()
     );
@@ -148,11 +155,12 @@ async function loadPlaylistsSync(
 
   return {
     payload: {
+      partial,
       authenticated: Boolean(youtube) && !resolvedAuthError,
       ytmConnected: false,
       playlists,
       personalMixes,
-      listenAgain,
+      playlistSeeds,
       savedAlbums,
       subscribedArtists,
     },
@@ -172,7 +180,7 @@ export async function GET(request: NextRequest) {
         authError: authError ?? null,
         playlists: [],
         personalMixes: [],
-        listenAgain: [],
+        playlistSeeds: [],
         savedAlbums: [],
         subscribedArtists: [],
       });
@@ -187,7 +195,7 @@ export async function GET(request: NextRequest) {
           REVALIDATING_PLAYLISTS.add(cacheKey);
           loadPlaylistsSync(request)
             .then(({ payload, authError: bgAuthError }) => {
-              if (payload.authenticated && !bgAuthError) {
+              if (payload.authenticated && !payload.partial && !bgAuthError) {
                 PLAYLISTS_SYNC_CACHE.set(cacheKey, payload);
               }
             })
@@ -203,7 +211,7 @@ export async function GET(request: NextRequest) {
     }
 
     const { payload, authError: freshAuthError } = await loadPlaylistsSync(request);
-    if (payload.authenticated && !freshAuthError) {
+    if (payload.authenticated && !payload.partial && !freshAuthError) {
       PLAYLISTS_SYNC_CACHE.set(cacheKey, payload);
     }
     return NextResponse.json({
@@ -211,8 +219,8 @@ export async function GET(request: NextRequest) {
       authError: freshAuthError ?? null,
       cached: false,
     });
-  } catch (err) {
-    console.error("[GET /api/sync/playlists] error:", err);
+  } catch {
+    console.error("[GET /api/sync/playlists] request failed");
     return NextResponse.json(
       {
         authenticated: false,
@@ -220,7 +228,7 @@ export async function GET(request: NextRequest) {
         authError: "SyncError",
         playlists: [],
         personalMixes: [],
-        listenAgain: [],
+        playlistSeeds: [],
         savedAlbums: [],
         subscribedArtists: [],
       },

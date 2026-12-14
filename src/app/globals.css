@@ -360,8 +360,6 @@ button:not(:disabled) { cursor: pointer; }
   line-height: 1.16;
   letter-spacing: -.05em;
   font-weight: 750;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
 }
 .mood-grid { display: flex; gap: 9px; overflow-x: auto; padding: 17px 2px 5px; }
 .mood-card {
@@ -593,7 +591,6 @@ button:not(:disabled) { cursor: pointer; }
   .music-header > .music-nav svg { color: inherit; width: 19px; height: 19px; }
   .music-header > .music-nav button[aria-current] { color: var(--accent); }
   .music-width { padding-top: 16px; padding-bottom: calc(188px + env(safe-area-inset-bottom)); }
-  .music-intro h1 { padding-bottom: 12px; }
   .desktop-player { display: none; }
   .compact-player { display: block; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: 600px; margin-inline: auto; }
 }

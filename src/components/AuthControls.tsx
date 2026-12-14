@@ -198,6 +198,11 @@ export function AuthControls({
     isAuthenticated,
     ytmConnected,
     isSyncing,
+    syncIncomplete,
+    lastSyncedAt,
+    subscribedArtists,
+    syncedLikedSongs,
+    syncedPlaylists,
     refreshSync,
     signOutAccount,
   } = useLibrary();
@@ -303,15 +308,12 @@ export function AuthControls({
   }, [checkAuthStatus, signingIn]);
 
   useEffect(() => {
-    const onTriggerLogin = () => {
-      if (userProfile) setMenuOpen(true);
-      else void handleGoogleSignIn();
-    };
+    const onTriggerLogin = () => setMenuOpen(true);
     window.addEventListener("trigger-google-oauth", onTriggerLogin);
     return () => {
       window.removeEventListener("trigger-google-oauth", onTriggerLogin);
     };
-  }, [handleGoogleSignIn, userProfile]);
+  }, []);
 
   const redirectUri =
     typeof window !== "undefined"
@@ -329,11 +331,21 @@ export function AuthControls({
   const hasActiveCloudSync = ytmConnected || isAuthenticated;
   const syncBusy = isSyncing || isSyncingLive;
 
+  const totals = [
+    [syncedLikedSongs.length, "like"],
+    [syncedPlaylists.length, "playlist"],
+    [subscribedArtists.length, "subscription"],
+  ].map(([count, name]) => `${count} ${name}${count === 1 ? "" : "s"}`).join(" / ");
+
   const syncCard = (
     <div data-testid="live-sync-badge" className="px-3 py-2 rounded-xl bg-white/5 space-y-2 text-xs">
       <p className="text-secondary leading-relaxed">
         {hasActiveCloudSync
-          ? "YouTube library connected"
+          ? syncIncomplete
+            ? "Some YouTube data could not refresh. Try syncing again or reconnect your account."
+            : syncBusy || !lastSyncedAt
+              ? "Syncing your YouTube library..."
+              : totals
           : "Optional read-only access to your YouTube playlists, likes and subscriptions. Google has not verified this permission yet."}
       </p>
       <button
@@ -344,7 +356,6 @@ export function AuthControls({
             void handleGoogleSignIn(true);
             return;
           }
-          setMenuOpen(false);
           if (onSyncLiveNow) onSyncLiveNow();
           else void refreshSync();
         }}
@@ -353,6 +364,10 @@ export function AuthControls({
         <RefreshCw size={14} className={syncBusy ? "animate-spin" : ""} />
         {hasActiveCloudSync ? "Sync YouTube Library" : "Connect YouTube library"}
       </button>
+      {hasActiveCloudSync && syncIncomplete && (
+        <button type="button" onClick={() => void handleGoogleSignIn(true)}
+          className="w-full text-center text-xs font-semibold hover:underline">Reconnect YouTube</button>
+      )}
     </div>
   );
 
@@ -506,6 +521,18 @@ export function AuthControls({
                 onClick={(e) => e.stopPropagation()}
                 className="account-menu fixed z-40 w-[min(calc(100vw-1.5rem),18.5rem)] max-h-[min(78dvh,480px)] overflow-y-auto glass-scroll liquid-glass-menu rounded-2xl p-2.5 shadow-2xl space-y-2 tab-fade-in"
               >
+                <div className="px-2 pt-1">
+                  <h2 className="font-semibold text-base tracking-tight">Your music on Lumina</h2>
+                  <p className="text-xs text-secondary leading-relaxed mt-1">
+                    Bring your YouTube likes, playlists and subscriptions into Home with read-only access.
+                    Google may show an unverified app warning.
+                  </p>
+                </div>
+                <button type="button" onClick={() => void handleGoogleSignIn(true)}
+                  disabled={signingIn}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--ink)] text-[var(--page)] py-3 px-2 text-xs font-semibold">
+                  <RefreshCw size={15} /> Sign in with Google &amp; sync YouTube
+                </button>
                 <button
                   type="button"
                   onClick={() => void handleGoogleSignIn()}
@@ -523,7 +550,7 @@ export function AuthControls({
                 </button>
 
                 <p className="text-xs text-secondary leading-relaxed px-2">
-                  Uses your name, email and profile picture. YouTube sync is optional after sign-in.
+                  Basic sign-in uses only your name, email and profile photo. Import past plays separately in Library.
                 </p>
 
                 <AppearanceAndPlaybackControls

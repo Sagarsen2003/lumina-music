@@ -325,7 +325,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
   const lastOAuthSyncRef = useRef(0);
 
   const handleExternalPlaysDetected = useCallback(() => {
-    showToast("Synced new plays from YouTube Music");
+    showToast("Updated your recent plays");
     if (ytmConnected) {
       void fetchFeed("home", true);
     }
@@ -337,10 +337,11 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
   // Automatically keep Google OAuth Likes, Playlists & Subscriptions fresh on tab return
   useEffect(() => {
     if (!isAuthenticated) return;
+    lastOAuthSyncRef.current = Date.now();
     const syncGoogleAccountOnReturn = () => {
       if (document.visibilityState === "hidden") return;
       const now = Date.now();
-      if (now - lastOAuthSyncRef.current < 25_000) return;
+      if (now - lastOAuthSyncRef.current < 180_000) return;
       lastOAuthSyncRef.current = now;
       void refreshSync();
     };
@@ -633,17 +634,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
                 if (ytmConnected || isAuthenticated) {
                   void refreshSync();
                 }
-                void syncLiveHistoryNow({ manual: true }).then((res) => {
-                  if (res.newExternalCount === 0) {
-                    showToast(
-                      ytmConnected
-                        ? "Synced with YouTube Music"
-                        : isAuthenticated
-                          ? "Synced Google Library & Recents"
-                          : "Local live sync refreshed"
-                    );
-                  }
-                });
+                void syncLiveHistoryNow({ manual: true });
               }}
             />
           </div>
@@ -707,7 +698,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
             ) : activeTab === "home" ? (
               <div key="tab-home" className="tab-fade-in">
                 <ViewErrorBoundary label="Home">
-                  <HomeView
+                  <HomeView key={scopeKey}
                     sections={effectiveFeedCache.home ?? []}
                     loading={!effectiveFeedCache.home && !feedErrors.home}
                     onRetry={() => {

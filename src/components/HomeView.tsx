@@ -463,7 +463,7 @@ export function HomeView({
     syncedLikedSongs,
     playlists,
     mergedRecentlyPlayed,
-    listenAgain,
+    playlistSeeds,
     syncedPlaylists,
     personalMixes,
     savedAlbums,
@@ -475,9 +475,8 @@ export function HomeView({
     toggleLike,
   } = useLibrary();
 
-  const { entries: liveHistory, liveTracks, latestTrack: latestLiveTrack } =
-    useLiveHistory();
   const speedDialScope = userEmail ? userEmail.toLowerCase() : "guest";
+  const { entries: liveHistory, liveTracks } = useLiveHistory(speedDialScope);
   const { pinnedEntries, pinnedKeySet, togglePin } =
     useSpeedDialPins(speedDialScope);
 
@@ -494,10 +493,10 @@ export function HomeView({
     return out;
   }, [liveTracks, mergedRecentlyPlayed]);
 
-  const latestSeedTrack = useMemo(
-    () => latestLiveTrack ?? mergedRecentlyPlayed[0] ?? null,
-    [latestLiveTrack, mergedRecentlyPlayed]
-  );
+  const latestSeedTrack = [...effectiveRecentTracks, ...likedSongs, ...playlistSeeds]
+    .find(track => !isNativeTrack(track.videoId)) ?? null;
+  const hasPersonalFeed = Boolean(effectiveRecentTracks.length || subscribedArtists.length ||
+    likedSongs.length || syncedPlaylists.length);
 
   // Mood filter state
   const [activeMood, setActiveMood] = useState<MoodChip>("All");
@@ -540,12 +539,9 @@ export function HomeView({
     reSeedSnapshotRef.current = { effectiveRecentTracks, likedSongs };
   }, [effectiveRecentTracks, likedSongs]);
 
-  const lastSeededVideoRef = useRef<string | null>(null);
   useEffect(() => {
     const seed = latestSeedTrack;
-    if (!seed?.videoId || isNativeTrack(seed.videoId)) return;
-    if (lastSeededVideoRef.current === seed.videoId) return;
-    lastSeededVideoRef.current = seed.videoId;
+    if (!seed) return;
 
     let cancelled = false;
     const radioQuery = `${seed.title} ${seed.artist}`.trim();
@@ -671,10 +667,8 @@ export function HomeView({
       buildListenAgainEntries({
         liveHistory,
         mergedRecentlyPlayed: effectiveRecentTracks,
-        listenAgain,
-        sections,
       }),
-    [liveHistory, effectiveRecentTracks, listenAgain, sections]
+    [liveHistory, effectiveRecentTracks]
   );
 
   const listenAgainCarouselItems = useMemo<HomeSectionItem[]>(
@@ -705,15 +699,17 @@ export function HomeView({
     [liveHistory, personalMixes, syncedPlaylists]
   );
 
+  const radioSeed = seededQuickPicks?.seedVideoId === latestSeedTrack?.videoId ? seededQuickPicks : null;
   const quickPickTracks = useMemo(
     () =>
       buildQuickPickTracks({
         sections,
         mergedRecentlyPlayed: effectiveRecentTracks,
         likedSongs,
-        seededRadioTracks: seededQuickPicks?.tracks,
+        playlistSeeds,
+        seededRadioTracks: radioSeed?.tracks,
       }),
-    [sections, effectiveRecentTracks, likedSongs, seededQuickPicks]
+    [sections, effectiveRecentTracks, likedSongs, playlistSeeds, radioSeed]
   );
 
   const forgottenFavorites = useMemo(
@@ -1018,6 +1014,8 @@ export function HomeView({
           }
           playQueue(payload.tracks, 0);
           onShowToast?.(`Playing ${item.title}`);
+        } else if (item.kind === "artist" && item.artist) {
+          onOpenArtist(item.artist);
         } else if (item.kind === "album" && item.album) {
           onOpenAlbum(item.album);
         } else if (item.kind === "playlist" && item.playlist) {
@@ -1032,7 +1030,7 @@ export function HomeView({
         void idx;
       }
     },
-    [onOpenAlbum, onOpenPlaylist, onOpenSyncedPlaylist, onShowToast, playQueue, syncedPlaylistIdSet]
+    [onOpenAlbum, onOpenArtist, onOpenPlaylist, onOpenSyncedPlaylist, onShowToast, playQueue, syncedPlaylistIdSet]
   );
 
   const handleSelectCarouselItem = useCallback(
@@ -1366,7 +1364,7 @@ export function HomeView({
               </>
             )}
           </div>
-        ) : loading && sections.length === 0 ? (
+        ) : loading && sections.length === 0 && !hasPersonalFeed ? (
           /* Skeleton Shimmer Loading View */
           <div
             key="home-skeleton"
@@ -1414,7 +1412,7 @@ export function HomeView({
               </div>
             </div>
           </div>
-        ) : !loading && sections.length === 0 ? (
+        ) : !loading && sections.length === 0 && !hasPersonalFeed ? (
           <div className="liquid-glass rounded-[28px] p-10 text-center space-y-4">
             <Sparkles className="w-10 h-10 text-muted mx-auto" />
             <h2 className="text-xl font-semibold text-ink">
@@ -1538,9 +1536,9 @@ export function HomeView({
             <QuickPicksGrid
               title="Quick picks"
               subtitle={
-                seededQuickPicks?.seedTitle
-                  ? `Inspired by "${seededQuickPicks.seedTitle}" · ${seededQuickPicks.seedArtist}`
-                  : "Start radio based on a song"
+                radioSeed?.seedTitle
+                  ? `Inspired by "${radioSeed.seedTitle}" · ${radioSeed.seedArtist}`
+                  : hasPersonalFeed ? "Based on your plays and library" : "Start radio based on a song"
               }
               tracks={quickPickTracks}
               currentTrackId={currentTrack?.videoId ?? null}
@@ -1553,7 +1551,22 @@ export function HomeView({
               onPlayAll={() => playQueue(quickPickTracks, 0)}
             />
 
-            {/* 3B. Live Personalized YouTube Music Home Shelves (placed up top when signed in) */}
+            {subscribedArtists.length > 0 && renderExtraSection({
+              id: "youtube-subscriptions",
+              title: "Your subscriptions",
+              items: subscribedArtists.map(artist => ({
+                kind: "artist", id: artist.browseId, title: artist.name,
+                subtitle: "Subscribed", thumbnail: artist.thumbnail, artist,
+              })),
+            })}
+            {syncedLikedSongs.length > 0 && renderExtraSection({
+              id: "youtube-likes",
+              title: "Liked on YouTube",
+              items: syncedLikedSongs.slice(0, 20).map(track => ({
+                kind: "song", id: track.videoId, title: track.title,
+                subtitle: track.artist, thumbnail: track.thumbnail, track,
+              })),
+            })}
             {(ytmConnected || isAuthenticated) &&
               extraSections.map(renderExtraSection)}
 

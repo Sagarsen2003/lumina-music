@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   Bell,
   Check,
-  Loader2,
   Play,
   Radio,
   Shuffle,
@@ -59,11 +58,9 @@ export function CollectionView({
   onOpenPlaylist,
   onOpenArtist,
   onStartRadio,
-  onShowToast,
 }: CollectionViewProps) {
   const { playQueue } = useAudio();
-  const { isAuthenticated, isSubscribedArtist, toggleSubscribeArtist } =
-    useLibrary();
+  const { isSubscribedArtist } = useLibrary();
 
   const currentKey = `${target.type}:${target.id}`;
   const cachedSync = getCachedCollection(target.type, target.id);
@@ -73,12 +70,6 @@ export function CollectionView({
   } | null>(null);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const showAllSongs = expandedKey === currentKey;
-  const [subBusy, setSubBusy] = useState(false);
-  const [subOverride, setSubOverride] = useState<{
-    artistId: string;
-    subscribed: boolean;
-    subscriptionId: string | null;
-  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,56 +133,7 @@ export function CollectionView({
   const resolvedArtistId =
     data?.id || (target.id.startsWith("lookup:") ? "" : target.id);
 
-  const isSubscribed =
-    subOverride?.artistId === resolvedArtistId
-      ? subOverride.subscribed
-      : Boolean(
-          data?.isSubscribed ||
-            (resolvedArtistId ? isSubscribedArtist(resolvedArtistId) : false)
-        );
-  const subscriptionId =
-    subOverride?.artistId === resolvedArtistId
-      ? subOverride.subscriptionId
-      : (data?.subscriptionId ?? null);
-
-  const handleToggleSubscribe = async () => {
-    if (!resolvedArtistId || subBusy) return;
-    if (!isAuthenticated) {
-      onShowToast?.("Sign in with Google to subscribe to artists on YouTube Music");
-      return;
-    }
-
-    setSubBusy(true);
-    const result = await toggleSubscribeArtist(
-      {
-        browseId: resolvedArtistId,
-        name: title,
-        thumbnail,
-      },
-      subscriptionId
-    );
-    setSubBusy(false);
-
-    if (result.requiresAuth) {
-      onShowToast?.("Sign in with Google to subscribe to artists");
-      return;
-    }
-
-    if (result.ok) {
-      setSubOverride({
-        artistId: resolvedArtistId,
-        subscribed: result.subscribed,
-        subscriptionId: result.subscriptionId,
-      });
-      onShowToast?.(
-        result.subscribed
-          ? `Subscribed to ${title}`
-          : `Unsubscribed from ${title}`
-      );
-    } else {
-      onShowToast?.("Could not update subscription right now");
-    }
-  };
+  const isSubscribed = Boolean(resolvedArtistId && isSubscribedArtist(resolvedArtistId));
 
   const isArtistView = target.type === "artist";
   const displayedTracks =
@@ -284,31 +226,14 @@ export function CollectionView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
-              {/* Direct YouTube Subscribe / Subscribed Pill */}
-              <button
-                type="button"
-                disabled={!resolvedArtistId || subBusy}
-                onClick={() => void handleToggleSubscribe()}
-                className={`px-5 py-2.5 rounded-full text-sm font-semibold inline-flex items-center gap-2 transition-[transform,colors] duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer disabled:opacity-50 ${
-                  isSubscribed
-                    ? "bg-white/14 hover:bg-white/22 text-ink border border-white/30"
-                    : "bg-white/10 hover:bg-white/18 text-ink border border-white/40"
-                }`}
-              >
-                {subBusy ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : isSubscribed ? (
-                  <Check className="w-4 h-4 text-emerald-800" />
-                ) : (
-                  <Bell className="w-4 h-4" />
-                )}
-                <span>
-                  {isSubscribed ? "Subscribed" : "Subscribe"}
-                  {data?.subscriberCountLabel
-                    ? ` ${data.subscriberCountLabel}`
-                    : ""}
-                </span>
-              </button>
+              {resolvedArtistId && (
+                <a href={`https://www.youtube.com/channel/${encodeURIComponent(resolvedArtistId)}`}
+                  target="_blank" rel="noreferrer"
+                  className="px-5 py-2.5 rounded-full text-sm font-semibold inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-ink border border-white/30">
+                  {isSubscribed ? <Check size={16} /> : <Bell size={16} />}
+                  {isSubscribed ? "Manage on YouTube" : "Subscribe on YouTube"}
+                </a>
+              )}
 
               <GlassButton
                 variant="accent"

@@ -1,6 +1,6 @@
 "use client";
 
-import { isNativeTrack } from "@/lib/collection";
+import type { CachedPlaylistsSyncPayload, CachedLikedSyncPayload } from "@/lib/server/sync-cache";
 import React, {
   createContext,
   useCallback,
@@ -31,6 +31,7 @@ const LEGACY_V1_KEY = "liquid-glass-music:library:v1";
 const STORAGE_PREFIX = "liquid-glass-music:library:v2:";
 
 interface StoredLibraryState {
+  hiddenLikes?: string[];
   likedSongs: Track[];
   playlists: UserPlaylist[];
   recentlyPlayed: Track[];
@@ -55,19 +56,20 @@ interface SyncState {
   syncedPlaylists: PlaylistSummary[];
   syncedLikedSongs: Track[];
   personalMixes: PlaylistSummary[];
-  listenAgain: Track[];
+  playlistSeeds: Track[];
   savedAlbums: AlbumSummary[];
   subscribedArtists: ArtistSummary[];
   ytmConnected: boolean;
   isSyncing: boolean;
   lastSyncedAt: number | null;
+  syncIncomplete?: boolean;
 }
 
 const DEFAULT_SYNC_STATE: SyncState = {
   syncedPlaylists: [],
   syncedLikedSongs: [],
   personalMixes: [],
-  listenAgain: [],
+  playlistSeeds: [],
   savedAlbums: [],
   subscribedArtists: [],
   ytmConnected: false,
@@ -83,12 +85,13 @@ interface LibraryContextValue {
   syncedPlaylists: PlaylistSummary[];
   syncedLikedSongs: Track[];
   personalMixes: PlaylistSummary[];
-  listenAgain: Track[];
+  playlistSeeds: Track[];
   savedAlbums: AlbumSummary[];
   subscribedArtists: ArtistSummary[];
   ytmConnected: boolean;
   isSyncing: boolean;
   lastSyncedAt: number | null;
+  syncIncomplete?: boolean;
   isAuthenticated: boolean;
   userEmail: string | null;
   userProfile: AccountUserProfile | null;
@@ -110,7 +113,6 @@ interface LibraryContextValue {
   ) => void;
   deletePlaylist: (playlistId: string) => void;
   addToPlaylist: (playlistId: string, track: Track) => void;
-  addToSyncedPlaylist: (playlistId: string, track: Track) => Promise<boolean>;
   removeFromPlaylist: (playlistId: string, videoId: string) => void;
   reorderPlaylistTrack: (
     playlistId: string,
@@ -118,15 +120,6 @@ interface LibraryContextValue {
     toIndex: number
   ) => void;
   isSubscribedArtist: (artistId: string) => boolean;
-  toggleSubscribeArtist: (
-    artist: ArtistSummary,
-    currentSubscriptionId?: string | null
-  ) => Promise<{
-    ok: boolean;
-    subscribed: boolean;
-    subscriptionId: string | null;
-    requiresAuth?: boolean;
-  }>;
   refreshSync: () => Promise<void>;
   signOutAccount: () => Promise<void>;
   exportLibrary: () => LibraryExportPayload;
@@ -174,6 +167,7 @@ function parseStoredLibrary(raw: string | null): StoredLibraryState {
   try {
     const parsed = JSON.parse(raw) as Partial<StoredLibraryState>;
     return {
+      hiddenLikes: Array.isArray(parsed.hiddenLikes) ? parsed.hiddenLikes.filter(id => typeof id === "string") : [],
       likedSongs: Array.isArray(parsed.likedSongs)
         ? parsed.likedSongs.filter(isValidTrack).map(sanitizeTrack)
         : [],
@@ -304,8 +298,8 @@ function getScopedSyncSnapshot(scopeKey: string): SyncState {
       personalMixes: Array.isArray(parsed.personalMixes)
         ? parsed.personalMixes
         : [],
-      listenAgain: Array.isArray(parsed.listenAgain)
-        ? parsed.listenAgain.filter(isValidTrack)
+      playlistSeeds: Array.isArray(parsed.playlistSeeds)
+        ? parsed.playlistSeeds.filter(isValidTrack)
         : [],
       savedAlbums: Array.isArray(parsed.savedAlbums) ? parsed.savedAlbums : [],
       subscribedArtists: Array.isArray(parsed.subscribedArtists)
@@ -313,6 +307,7 @@ function getScopedSyncSnapshot(scopeKey: string): SyncState {
         : [],
       ytmConnected: Boolean(parsed.ytmConnected),
       isSyncing: false,
+      syncIncomplete: Boolean(parsed.syncIncomplete),
       lastSyncedAt:
         typeof parsed.lastSyncedAt === "number" ? parsed.lastSyncedAt : null,
     };
@@ -391,7 +386,6 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     Boolean(session?.user) &&
     session?.hasAccessToken === true &&
     !session?.error;
-  const hasUserSession = Boolean(session?.user);
 
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -403,96 +397,38 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [cachedSyncState, isSyncing, isAuthenticated]
   );
 
-  const setSyncState = useCallback(
-    (updater: SyncState | ((prev: SyncState) => SyncState)) => {
-      const prev = getScopedSyncSnapshot(scopeKey);
-      const next =
-        typeof updater === "function" ? updater(prev) : updater;
-      writeScopedSyncStore(scopeKey, next);
-    },
-    [scopeKey]
-  );
-
   const fetchAndApplySyncForScope = useCallback(
     async (
       forceFresh: boolean,
-      targetScope: string,
-      assumeAuth = isAuthenticated
+      targetScope: string
     ) => {
-      if (!assumeAuth) return DEFAULT_SYNC_STATE;
+      if (!isAuthenticated) return DEFAULT_SYNC_STATE;
       const qs = forceFresh ? "?fresh=1" : "";
       const prev = getScopedSyncSnapshot(targetScope);
-      const shouldFetchLikedInitially = assumeAuth || prev.ytmConnected;
-
-      const [playlistsRes, likedRes] = await Promise.allSettled([
-        fetch(`/api/sync/playlists${qs}`, { cache: "no-store" }),
-        shouldFetchLikedInitially
-          ? fetch(`/api/sync/liked${qs}`, { cache: "no-store" })
-          : Promise.resolve(null),
+      const [library, likes]: [(CachedPlaylistsSyncPayload & { authError?: string }) | null, CachedLikedSyncPayload | null] = await Promise.all([
+        fetch(`/api/sync/playlists${qs}`, { cache: "no-store" })
+          .then(res => res.ok ? res.json() : null).catch(() => null),
+        fetch(`/api/sync/liked${qs}`, { cache: "no-store" })
+          .then(res => res.ok ? res.json() : null).catch(() => null),
       ]);
-
-      let nextPlaylists = prev.syncedPlaylists;
-      let nextMixes = prev.personalMixes;
-      let nextListenAgain = prev.listenAgain;
-      let nextAlbums = prev.savedAlbums;
-      let nextArtists = prev.subscribedArtists;
-      let ytmConnected = prev.ytmConnected;
-
-      if (playlistsRes.status === "fulfilled" && playlistsRes.value.ok) {
-        const data = (await playlistsRes.value.json()) as {
-          authenticated?: boolean;
-          authError?: string | null;
-          playlists?: PlaylistSummary[];
-          personalMixes?: PlaylistSummary[];
-          listenAgain?: Track[];
-          savedAlbums?: AlbumSummary[];
-          subscribedArtists?: ArtistSummary[];
-          ytmConnected?: boolean;
-        };
-        const shouldPreserveExistingOnAuthDrop =
-          hasUserSession && !data.authenticated && Boolean(data.authError);
-        if (!shouldPreserveExistingOnAuthDrop) {
-          nextPlaylists = data.playlists ?? [];
-          nextMixes = data.personalMixes ?? [];
-          nextListenAgain = data.listenAgain ?? [];
-          nextAlbums = data.savedAlbums ?? [];
-          nextArtists = data.subscribedArtists ?? [];
-          ytmConnected = Boolean(data.ytmConnected);
-        }
-      }
-
-      let nextLiked =
-        assumeAuth || ytmConnected ? prev.syncedLikedSongs : [];
-      if (
-        likedRes.status === "fulfilled" &&
-        likedRes.value &&
-        likedRes.value.ok
-      ) {
-        const likedData = (await likedRes.value.json()) as { tracks?: Track[] };
-        nextLiked = likedData.tracks ?? [];
-      } else if (!shouldFetchLikedInitially && ytmConnected) {
-        const fallbackLiked = await fetch(`/api/sync/liked${qs}`, {
-          cache: "no-store",
-        }).catch(() => null);
-        if (fallbackLiked?.ok) {
-          const likedData = (await fallbackLiked.json()) as { tracks?: Track[] };
-          nextLiked = likedData.tracks ?? [];
-        }
-      }
-
+      const libraryOk = library?.authenticated && !library.partial && !library.authError;
+      const likesOk = likes?.authenticated && !likes.partial;
+      const complete = libraryOk && likesOk;
+      // A failed API call must not erase the last successful library snapshot.
       return {
-        syncedPlaylists: nextPlaylists,
-        syncedLikedSongs: nextLiked,
-        personalMixes: nextMixes,
-        listenAgain: nextListenAgain,
-        savedAlbums: nextAlbums,
-        subscribedArtists: nextArtists,
-        ytmConnected,
+        ...prev,
+        syncedPlaylists: libraryOk ? library.playlists ?? [] : prev.syncedPlaylists,
+        syncedLikedSongs: likesOk ? likes.tracks ?? [] : prev.syncedLikedSongs,
+        playlistSeeds: libraryOk ? library.playlistSeeds ?? [] : prev.playlistSeeds,
+        subscribedArtists: libraryOk ? library.subscribedArtists ?? [] : prev.subscribedArtists,
+        personalMixes: libraryOk ? library.personalMixes ?? [] : prev.personalMixes,
+        savedAlbums: libraryOk ? library.savedAlbums ?? [] : prev.savedAlbums,
+        syncIncomplete: !complete,
         isSyncing: false,
-        lastSyncedAt: Date.now(),
+        lastSyncedAt: complete ? Date.now() : prev.lastSyncedAt,
       } satisfies SyncState;
     },
-    [hasUserSession, isAuthenticated]
+    [isAuthenticated]
   );
 
   const refreshSync = useCallback(async () => {
@@ -543,12 +479,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     if (syncState.syncedLikedSongs.length === 0) {
       return state.likedSongs;
     }
+    const hidden = new Set(state.hiddenLikes);
     const seen = new Set(syncState.syncedLikedSongs.map((t) => t.videoId));
     return [
-      ...syncState.syncedLikedSongs,
+      ...syncState.syncedLikedSongs.filter(t => !hidden.has(t.videoId)),
       ...state.likedSongs.filter((t) => !seen.has(t.videoId)),
     ];
-  }, [state.likedSongs, syncState.syncedLikedSongs]);
+  }, [state.likedSongs, state.hiddenLikes, syncState.syncedLikedSongs]);
 
   const likedIds = useMemo(
     () => new Set(effectiveLikedSongs.map((t) => t.videoId)),
@@ -567,8 +504,16 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       updateScopedLibraryStore(scopeKey, (prev) => {
         const exists = prev.likedSongs.some((t) => t.videoId === clean.videoId);
+        // Read-only sync: removing a YouTube like hides it in Lumina only.
+        const hidden = new Set(prev.hiddenLikes);
+        if (currentlyLiked && syncState.syncedLikedSongs.some(t => t.videoId === clean.videoId)) {
+          hidden.add(clean.videoId);
+        } else {
+          hidden.delete(clean.videoId);
+        }
         return {
           ...prev,
+          hiddenLikes: [...hidden],
           likedSongs: currentlyLiked
             ? prev.likedSongs.filter((t) => t.videoId !== clean.videoId)
             : exists
@@ -577,30 +522,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
-      if (isAuthenticated && !isNativeTrack(clean.videoId)) {
-        setSyncState((prev) => ({
-          ...prev,
-          syncedLikedSongs: currentlyLiked
-            ? prev.syncedLikedSongs.filter((t) => t.videoId !== clean.videoId)
-            : [
-                clean,
-                ...prev.syncedLikedSongs.filter(
-                  (t) => t.videoId !== clean.videoId
-                ),
-              ],
-        }));
-
-        fetch("/api/sync/mutate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: currentlyLiked ? "unlike" : "like",
-            videoId: clean.videoId,
-          }),
-        }).catch(() => {});
-      }
     },
-    [isAuthenticated, likedIds, scopeKey, setSyncState]
+    [likedIds, scopeKey, syncState.syncedLikedSongs]
   );
 
   const recordPlay = useCallback(
@@ -624,20 +547,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     }));
   }, [scopeKey]);
 
-  // Merge user-scoped Recently Played with YouTube Music Listen Again when connected
-  const mergedRecentlyPlayed = useMemo(() => {
-    const seen = new Set<string>();
-    const combined: Track[] = [];
-    for (const track of [...state.recentlyPlayed, ...syncState.listenAgain]) {
-      if (!track?.videoId) continue;
-      if (!seen.has(track.videoId)) {
-        seen.add(track.videoId);
-        combined.push(track);
-      }
-      if (combined.length >= 25) break;
-    }
-    return combined;
-  }, [state.recentlyPlayed, syncState.listenAgain]);
+  const mergedRecentlyPlayed = state.recentlyPlayed;
 
   const createPlaylist = useCallback(
     (name: string, description = "", initialTrack?: Track): UserPlaylist => {
@@ -661,31 +571,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         playlists: [created, ...prev.playlists],
       }));
 
-      if (isAuthenticated) {
-        fetch("/api/sync/mutate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "createPlaylist",
-            title: created.name,
-            description: created.description,
-          }),
-        })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((data: { playlist?: PlaylistSummary | null } | null) => {
-            if (data?.playlist) {
-              setSyncState((prev) => ({
-                ...prev,
-                syncedPlaylists: [data.playlist!, ...prev.syncedPlaylists],
-              }));
-            }
-          })
-          .catch(() => {});
-      }
-
       return created;
     },
-    [isAuthenticated, scopeKey, setSyncState]
+    [scopeKey]
   );
 
   const renamePlaylist = useCallback(
@@ -739,38 +627,6 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [scopeKey]
   );
 
-  const addToSyncedPlaylist = useCallback(
-    async (playlistId: string, track: Track): Promise<boolean> => {
-      if (!isAuthenticated || isNativeTrack(track.videoId)) return false;
-      try {
-        const res = await fetch("/api/sync/mutate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "addToPlaylist",
-            playlistId,
-            videoId: track.videoId,
-          }),
-        });
-        if (res.ok) {
-          setSyncState((prev) => ({
-            ...prev,
-            syncedPlaylists: prev.syncedPlaylists.map((pl) =>
-              pl.playlistId === playlistId
-                ? { ...pl, trackCount: (pl.trackCount ?? 0) + 1 }
-                : pl
-            ),
-          }));
-          return true;
-        }
-        return false;
-      } catch {
-        return false;
-      }
-    },
-    [isAuthenticated, setSyncState]
-  );
-
   const removeFromPlaylist = useCallback(
     (playlistId: string, videoId: string) => {
       updateScopedLibraryStore(scopeKey, (prev) => ({
@@ -822,103 +678,6 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     (artistId: string) =>
       syncState.subscribedArtists.some((a) => a.browseId === artistId),
     [syncState.subscribedArtists]
-  );
-
-  const toggleSubscribeArtist = useCallback(
-    async (
-      artist: ArtistSummary,
-      currentSubscriptionId?: string | null
-    ): Promise<{
-      ok: boolean;
-      subscribed: boolean;
-      subscriptionId: string | null;
-      requiresAuth?: boolean;
-    }> => {
-      if (!isAuthenticated) {
-        return {
-          ok: false,
-          subscribed: false,
-          subscriptionId: null,
-          requiresAuth: true,
-        };
-      }
-
-      const prevArtists = getScopedSyncSnapshot(scopeKey).subscribedArtists;
-      const wasSubscribed =
-        Boolean(currentSubscriptionId) ||
-        prevArtists.some((a) => a.browseId === artist.browseId);
-
-      // Optimistic update
-      setSyncState((prev) => ({
-        ...prev,
-        subscribedArtists: wasSubscribed
-          ? prev.subscribedArtists.filter((a) => a.browseId !== artist.browseId)
-          : [
-              artist,
-              ...prev.subscribedArtists.filter(
-                (a) => a.browseId !== artist.browseId
-              ),
-            ],
-      }));
-
-      try {
-        const res = wasSubscribed
-          ? await fetch(
-              `/api/sync/subscribe?channelId=${encodeURIComponent(
-                artist.browseId
-              )}${
-                currentSubscriptionId
-                  ? `&subscriptionId=${encodeURIComponent(
-                      currentSubscriptionId
-                    )}`
-                  : ""
-              }`,
-              { method: "DELETE" }
-            )
-          : await fetch("/api/sync/subscribe", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ channelId: artist.browseId }),
-            });
-
-        const data = (await res.json()) as {
-          ok?: boolean;
-          subscribed?: boolean;
-          subscriptionId?: string | null;
-          readonlyScope?: boolean;
-        };
-
-        if (res.status === 403 && data.readonlyScope) {
-          return {
-            ok: true,
-            subscribed: !wasSubscribed,
-            subscriptionId: currentSubscriptionId ?? null,
-          };
-        }
-
-        if (!res.ok || !data.ok) {
-          throw new Error("Subscription request failed");
-        }
-
-        return {
-          ok: true,
-          subscribed: Boolean(data.subscribed),
-          subscriptionId: data.subscriptionId ?? null,
-        };
-      } catch {
-        // Rollback optimistic update on failure
-        setSyncState((prev) => ({
-          ...prev,
-          subscribedArtists: prevArtists,
-        }));
-        return {
-          ok: false,
-          subscribed: wasSubscribed,
-          subscriptionId: currentSubscriptionId ?? null,
-        };
-      }
-    },
-    [isAuthenticated, scopeKey, setSyncState]
   );
 
   const exportLibrary = useCallback((): LibraryExportPayload => {
@@ -1035,12 +794,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       syncedPlaylists: syncState.syncedPlaylists,
       syncedLikedSongs: syncState.syncedLikedSongs,
       personalMixes: syncState.personalMixes,
-      listenAgain: syncState.listenAgain,
+      playlistSeeds: syncState.playlistSeeds,
       savedAlbums: syncState.savedAlbums,
       subscribedArtists: syncState.subscribedArtists,
       ytmConnected: syncState.ytmConnected,
       isSyncing: syncState.isSyncing,
       lastSyncedAt: syncState.lastSyncedAt,
+      syncIncomplete: syncState.syncIncomplete,
       isAuthenticated,
       userEmail,
       userProfile,
@@ -1054,11 +814,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       renamePlaylist,
       deletePlaylist,
       addToPlaylist,
-      addToSyncedPlaylist,
       removeFromPlaylist,
       reorderPlaylistTrack,
       isSubscribedArtist,
-      toggleSubscribeArtist,
       refreshSync,
       signOutAccount,
       exportLibrary,
@@ -1084,11 +842,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       renamePlaylist,
       deletePlaylist,
       addToPlaylist,
-      addToSyncedPlaylist,
       removeFromPlaylist,
       reorderPlaylistTrack,
       isSubscribedArtist,
-      toggleSubscribeArtist,
       refreshSync,
       signOutAccount,
       exportLibrary,

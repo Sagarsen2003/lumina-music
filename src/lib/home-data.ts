@@ -280,8 +280,7 @@ export function buildSpeedDialPages(params: {
 export function buildListenAgainEntries(params: {
   liveHistory: LiveHistoryEntry[];
   mergedRecentlyPlayed: Track[];
-  listenAgain: Track[];
-  sections: HomeSection[];
+
 }): LiveHistoryEntry[] {
   const seen = new Set<string>();
   const out: LiveHistoryEntry[] = [];
@@ -299,9 +298,9 @@ export function buildListenAgainEntries(params: {
     pushUnique(entry);
   }
 
-  // 2. Fallback recently played & YouTube Music Listen Again tracks
+  // Only actual plays belong here, never playlist recommendations.
   const fallbackBase = Date.now() - 120_000;
-  [...params.mergedRecentlyPlayed, ...params.listenAgain].forEach(
+  params.mergedRecentlyPlayed.forEach(
     (track, idx) => {
       pushUnique({
         key: normalizeLiveHistoryKey("song", track.videoId),
@@ -318,52 +317,6 @@ export function buildListenAgainEntries(params: {
     }
   );
 
-  // 3. Any explicit Listen Again / Replay shelf from YT Music Home feed
-  for (const sec of params.sections) {
-    if (!/listen\s*again|history|replay/i.test(sec.title)) continue;
-    sec.items.forEach((item, idx) => {
-      if (item.kind === "song" && item.track) {
-        pushUnique({
-          key: normalizeLiveHistoryKey("song", item.track.videoId),
-          kind: "song",
-          id: item.track.videoId,
-          title: item.track.title,
-          subtitle: item.track.artist,
-          thumbnail: item.track.thumbnail,
-          explicit: item.track.explicit,
-          timestamp: fallbackBase - 60_000 - idx * 1000,
-          source: "ytmusic",
-          track: item.track,
-        });
-      } else if (item.kind === "album" && item.album) {
-        pushUnique({
-          key: normalizeLiveHistoryKey("album", item.album.browseId),
-          kind: "album",
-          id: item.album.browseId,
-          title: item.album.title,
-          subtitle: item.album.artist,
-          thumbnail: item.album.thumbnail,
-          explicit: item.album.explicit,
-          timestamp: fallbackBase - 60_000 - idx * 1000,
-          source: "ytmusic",
-          album: item.album,
-        });
-      } else if (item.kind === "playlist" && item.playlist) {
-        pushUnique({
-          key: normalizeLiveHistoryKey("playlist", item.playlist.playlistId),
-          kind: "playlist",
-          id: item.playlist.playlistId,
-          title: item.playlist.title,
-          subtitle: item.playlist.author || "Playlist",
-          thumbnail: item.playlist.thumbnail,
-          timestamp: fallbackBase - 60_000 - idx * 1000,
-          source: "ytmusic",
-          playlist: item.playlist,
-        });
-      }
-    });
-  }
-
   return out;
 }
 
@@ -372,6 +325,7 @@ export function buildQuickPickTracks(params: {
   mergedRecentlyPlayed: Track[];
   likedSongs: Track[];
   seededRadioTracks?: Track[];
+  playlistSeeds?: Track[];
 }): Track[] {
   const quickSectionTracks: Track[] = [];
   const otherSectionTracks: Track[] = [];
@@ -397,10 +351,14 @@ export function buildQuickPickTracks(params: {
   );
 
   const blended = dedupeTracks([
-    ...validSeeded,
+    ...params.mergedRecentlyPlayed.slice(0, 2),
+    ...params.likedSongs.slice(0, 3),
+    ...validSeeded.slice(0, 6),
+    ...(params.playlistSeeds ?? []).slice(0, 3),
+    ...validSeeded.slice(6),
+    ...params.likedSongs.slice(3, 10),
+    ...params.mergedRecentlyPlayed.slice(2, 6),
     ...quickSectionTracks,
-    ...params.mergedRecentlyPlayed.slice(0, 6),
-    ...params.likedSongs.slice(0, 6),
     ...otherSectionTracks,
   ]);
 

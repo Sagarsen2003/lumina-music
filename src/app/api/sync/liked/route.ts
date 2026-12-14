@@ -24,6 +24,7 @@ async function loadLikedSync(
   const tracks: Track[] = [];
   const seen = new Set<string>();
   let authFailed = false;
+  let partial = false;
 
   if (youtube) {
     try {
@@ -63,12 +64,13 @@ async function loadLikedSync(
       if (isGoogleAuthInvalidError(err)) {
         authFailed = true;
       } else {
-        console.error("[/api/sync/liked] YouTube API error:", err);
+        partial = true;
       }
     }
   }
 
   return {
+    partial,
     authenticated: Boolean(youtube) && !authFailed,
     tracks,
   };
@@ -95,7 +97,7 @@ export async function GET(request: NextRequest) {
           REVALIDATING_LIKED.add(cacheKey);
           loadLikedSync(request)
             .then((payload) => {
-              if (payload.authenticated) {
+              if (payload.authenticated && !payload.partial) {
                 LIKED_SYNC_CACHE.set(cacheKey, payload);
               }
             })
@@ -116,14 +118,14 @@ export async function GET(request: NextRequest) {
         { status: 401 }
       );
     }
-    LIKED_SYNC_CACHE.set(cacheKey, payload);
+    if (!payload.partial) LIKED_SYNC_CACHE.set(cacheKey, payload);
 
     return NextResponse.json({
       ...payload,
       cached: false,
     });
-  } catch (err) {
-    console.error("[GET /api/sync/liked] error:", err);
+  } catch {
+    console.error("[GET /api/sync/liked] request failed");
     return NextResponse.json(
       { authenticated: false, tracks: [] },
       { status: 500 }

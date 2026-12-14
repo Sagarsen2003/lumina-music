@@ -5,5 +5,5 @@ export const YOUTUBE_READ_SCOPE = "https://www.googleapis.com/auth/youtube.reado
 export const youtubeAuthorization = {
   scope: PROFILE_SCOPE + " " + YOUTUBE_READ_SCOPE,
   access_type: "offline",
-  prompt: "consent",
+  prompt: "select_account consent",
 };

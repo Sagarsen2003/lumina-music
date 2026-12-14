@@ -11,12 +11,14 @@ export interface CachedPlaylistsSyncPayload {
   ytmConnected: boolean;
   playlists: PlaylistSummary[];
   personalMixes: PlaylistSummary[];
-  listenAgain: Track[];
+  playlistSeeds: Track[];
+  partial?: boolean;
   savedAlbums: AlbumSummary[];
   subscribedArtists: ArtistSummary[];
 }
 
 export interface CachedLikedSyncPayload {
+  partial?: boolean;
   authenticated: boolean;
   tracks: Track[];
 }

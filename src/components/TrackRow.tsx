@@ -51,10 +51,7 @@ export const TrackRow = React.memo(function TrackRow({
     isLiked,
     toggleLike,
     playlists,
-    syncedPlaylists,
     addToPlaylist,
-    addToSyncedPlaylist,
-    isAuthenticated,
   } = useLibrary();
   const { isOffline, isDownloading, downloadTrack, removeOfflineTrack } =
     useOffline();
@@ -365,7 +362,7 @@ export const TrackRow = React.memo(function TrackRow({
                   <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
                     Add to Playlist
                   </div>
-                  {playlists.length === 0 && syncedPlaylists.length === 0 ? (
+                  {playlists.length === 0 ? (
                     <div className="px-2.5 py-2 text-xs text-muted">
                       No playlists yet
                     </div>
@@ -392,25 +389,6 @@ export const TrackRow = React.memo(function TrackRow({
                         );
                       })}
 
-                      {isAuthenticated && !isNativeTrack(track.videoId) && syncedPlaylists.length > 0 && (
-                        <>
-                          <div className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted border-t border-white/10 mt-1">
-                            YouTube Sync
-                          </div>
-                          {syncedPlaylists.slice(0, 8).map((pl) => (
-                            <button
-                              key={pl.playlistId}
-                              onClick={() => {
-                                void addToSyncedPlaylist(pl.playlistId, track);
-                                setPlaylistMenuAnchor(null);
-                              }}
-                              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-left text-ink hover:bg-white/15 transition-colors cursor-pointer"
-                            >
-                              <span className="truncate">{pl.title}</span>
-                            </button>
-                          ))}
-                        </>
-                      )}
                     </>
                   )}
                 </div>
