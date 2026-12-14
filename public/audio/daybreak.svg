@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e6654b"/><stop offset=".8" stop-color="#ffd367"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#ffd367"/><stop offset="1" stop-color="#035f68"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h400v400H0z"/>
+<circle cx="200" cy="187" r="130" fill="#fffddd"/>
+<path transform="translate(0 0)" fill="url(#sea)" stroke="#fffddd" stroke-opacity=".36" d="M0 150 Q154 60 207 189 T400 194 V410H0Z"/>
+<path transform="translate(0 21)" fill="url(#sea)" stroke="#fffddd" stroke-opacity=".36" d="M0 154 Q154 99 207 193 T400 175 V410H0Z"/>
+<path transform="translate(0 42)" fill="url(#sea)" stroke="#fffddd" stroke-opacity=".36" d="M0 158 Q154 138 207 197 T400 148 V410H0Z"/>
+<path transform="translate(0 63)" fill="url(#sea)" stroke="#fffddd" stroke-opacity=".36" d="M0 162 Q154 177 207 201 T400 118 V410H0Z"/>
+<path transform="translate(0 84)" fill="url(#sea)" stroke="#fffddd" stroke-opacity=".36" d="M0 166 Q154 216 207 205 T400 94 V410H0Z"/>
+<path transform="translate(0 105)" fill="url(#sea)" stroke="#fffddd" stroke-opacity=".36" d="M0 170 Q154 95 207 209 T400 81 V410H0Z"/>
+<path transform="translate(0 126)" fill="url(#sea)" stroke="#fffddd" stroke-opacity=".36" d="M0 174 Q154 134 207 213 T400 82 V410H0Z"/>
+<path transform="translate(0 147)" fill="url(#sea)" stroke="#fffddd" stroke-opacity=".36" d="M0 178 Q154 173 207 217 T400 97 V410H0Z"/>
+<path transform="translate(0 168)" fill="url(#sea)" stroke="#fffddd" stroke-opacity=".36" d="M0 182 Q154 212 207 221 T400 123 V410H0Z"/>
+</svg>

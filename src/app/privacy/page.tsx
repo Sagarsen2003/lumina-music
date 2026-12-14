@@ -25,7 +25,8 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     heading: "3. How Data Is Stored",
     paragraphs: [
       "Authentication tokens are stored inside an encrypted HttpOnly session cookie managed by NextAuth so your browser stays signed in across requests. Lumina Music does not store your Google OAuth library data in an external database or sell user data to third parties.",
-      "Personal listening state—such as Recently Played tracks, Speed Dial items, custom playlists created in the app, visual settings, and optional offline downloads—is stored locally in your own browser via localStorage and IndexedDB, isolated by your signed-in account email.",
+      "Listening history and playlists are stored in your browser under your current account or guest profile. Settings, downloaded Lumina tracks and imported audio are shared across profiles in this browser. Imported audio files stay on the device.",
+      "The browser caches a public copy of the Downloads page for offline access. Remove individual files in Downloads or clear site data to remove all saved files and settings.",
     ],
   },
   {

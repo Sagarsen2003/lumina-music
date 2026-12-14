@@ -1,5 +1,6 @@
 "use client";
 
+import { isNativeTrack } from "@/lib/collection";
 import React, {
   createContext,
   useCallback,
@@ -574,7 +575,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
-      if (isAuthenticated) {
+      if (isAuthenticated && !isNativeTrack(clean.videoId)) {
         setSyncState((prev) => ({
           ...prev,
           syncedLikedSongs: currentlyLiked
@@ -738,7 +739,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   const addToSyncedPlaylist = useCallback(
     async (playlistId: string, track: Track): Promise<boolean> => {
-      if (!isAuthenticated) return false;
+      if (!isAuthenticated || isNativeTrack(track.videoId)) return false;
       try {
         const res = await fetch("/api/sync/mutate", {
           method: "POST",

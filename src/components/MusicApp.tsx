@@ -1,5 +1,6 @@
 "use client";
 
+import { isNativeTrack } from "@/lib/collection";
 import React, {
   useCallback,
   useEffect,
@@ -8,6 +9,10 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
+import { ExpandedPlayer } from "@/components/ExpandedPlayer";
+import { QueueDrawer } from "@/components/QueueDrawer";
+import { EqModal } from "@/components/EqModal";
+import { LibraryView } from "@/components/LibraryView";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Moon, Sun, Compass, Home, Library, ListMusic, Radio, Search, Sparkles, X } from "lucide-react";
@@ -42,28 +47,12 @@ const ExploreView = dynamic(
   { ssr: false }
 );
 
-const ExpandedPlayer = dynamic(
-  () => import("@/components/ExpandedPlayer").then((m) => m.ExpandedPlayer),
-  { ssr: false }
-);
-const QueueDrawer = dynamic(
-  () => import("@/components/QueueDrawer").then((m) => m.QueueDrawer),
-  { ssr: false }
-);
-const EqModal = dynamic(
-  () => import("@/components/EqModal").then((m) => m.EqModal),
-  { ssr: false }
-);
 const SearchView = dynamic(
   () => import("@/components/SearchView").then((m) => m.SearchView),
   { ssr: false }
 );
 const CollectionView = dynamic(
   () => import("@/components/CollectionView").then((m) => m.CollectionView),
-  { ssr: false }
-);
-const LibraryView = dynamic(
-  () => import("@/components/LibraryView").then((m) => m.LibraryView),
   { ssr: false }
 );
 
@@ -184,7 +173,7 @@ function clearHomeCacheSnapshot(scopeKey: string) {
   }
 }
 
-export function MusicApp() {
+export function MusicApp({ showDownloads = false }: { showDownloads?: boolean }) {
   const {
     currentTrack,
     isPlaying,
@@ -208,9 +197,9 @@ export function MusicApp() {
   const searchRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
 
-  const [activeTab, setActiveTab] = useState<NavTab>("home");
+  const [activeTab, setActiveTab] = useState<NavTab>(showDownloads ? "library" : "home");
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
-    null
+    showDownloads ? "offline" : null
   );
   const [collectionStack, setCollectionStack] = useState<CollectionTarget[]>(
     []
@@ -544,6 +533,10 @@ export function MusicApp() {
   );
 
   const handleStartRadio = (track: Track) => {
+    if (isNativeTrack(track.videoId)) {
+      showToast("Radio is only available for online music.");
+      return;
+    }
     playRadio(track);
     showToast(`Starting station from "${track.title}"…`);
   };
@@ -631,7 +624,7 @@ export function MusicApp() {
 
           <div className="music-actions">
             <ThemeToggle />
-            {currentTrack && (
+            {currentTrack && !isNativeTrack(currentTrack.videoId) && (
               <button
                 type="button"
                 onClick={() => handleStartRadio(currentTrack)}

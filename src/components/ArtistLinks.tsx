@@ -1,5 +1,6 @@
 "use client";
 
+import { isNativeTrack } from "@/lib/collection";
 import React from "react";
 import type { ArtistRef, Track } from "@/types/music";
 import { prefetchCollection } from "@/lib/collection-cache";
@@ -41,6 +42,7 @@ export function ArtistLinks({
 }: ArtistLinksProps) {
   const { openArtistByName } = useArtistNavigation();
 
+  if (track && isNativeTrack(track.videoId)) return <span className={className}>{track.artist}</span>;
   const thumb = thumbnail || track?.thumbnail || "";
 
   // Build normalized clickable artist entries

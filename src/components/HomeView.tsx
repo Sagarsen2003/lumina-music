@@ -1,5 +1,6 @@
 "use client";
 
+import { isNativeTrack } from "@/lib/collection";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LayoutGroup, LazyMotion, domMax, m } from "framer-motion";
@@ -542,7 +543,7 @@ export function HomeView({
   const lastSeededVideoRef = useRef<string | null>(null);
   useEffect(() => {
     const seed = latestSeedTrack;
-    if (!seed?.videoId) return;
+    if (!seed?.videoId || isNativeTrack(seed.videoId)) return;
     if (lastSeededVideoRef.current === seed.videoId) return;
     lastSeededVideoRef.current = seed.videoId;
 

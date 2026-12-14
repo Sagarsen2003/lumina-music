@@ -9,8 +9,8 @@ import React, {
   useState,
 } from "react";
 import type { Track } from "@/types/music";
-import { getStreamCapabilities } from "@/lib/stream-prefetch";
 import {
+  importAudio,
   deleteOfflineTrack,
   listOfflineRecords,
   saveTrackOffline,
@@ -25,6 +25,7 @@ interface OfflineContextValue {
   clearOfflineError: () => void;
   isOffline: (videoId: string) => boolean;
   isDownloading: (videoId: string) => boolean;
+  importFiles: (files: File[]) => Promise<void>;
   downloadTrack: (track: Track) => Promise<void>;
   removeOfflineTrack: (videoId: string) => Promise<void>;
 }
@@ -37,6 +38,19 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
   );
   const [downloadingIds, setDownloadingIds] = useState<string[]>([]);
   const [offlineError, setOfflineError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    // A new Next build has different script names. Install its complete offline
+    // shell before retiring the previous one.
+    const scripts = Array.from(document.scripts, script => script.src)
+      .filter(src => src.startsWith(location.origin + "/_next/static/"));
+    const version = scripts.join("").split("").reduce((hash, char) =>
+      (Math.imul(31, hash) + char.charCodeAt(0)) >>> 0, 0);
+    navigator.serviceWorker.register("/sw.js?v=" + version).catch(() => {
+      setOfflineError("Offline reopening is unavailable in this browser.");
+    });
+  }, []);
 
   const clearOfflineError = useCallback(() => setOfflineError(null), []);
 
@@ -78,13 +92,6 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       prev.includes(track.videoId) ? prev : [...prev, track.videoId]
     );
     try {
-      const caps = await getStreamCapabilities();
-      if (!caps.directStreamAvailable) {
-        setOfflineError(
-          "Offline downloads require a stream backend (local server or STREAM_BACKEND_URL)."
-        );
-        return;
-      }
       const saved = await saveTrackOffline(track);
       setOfflineRecords((prev) => [
         saved,
@@ -99,6 +106,18 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       );
     } finally {
       setDownloadingIds((prev) => prev.filter((id) => id !== track.videoId));
+    }
+  }, []);
+
+  const importFiles = useCallback(async (files: File[]) => {
+    setOfflineError(null);
+    for (const file of files) {
+      try {
+        const record = await importAudio(file);
+        setOfflineRecords(prev => [record, ...prev]);
+      } catch (error) {
+        setOfflineError(error instanceof Error ? error.message : "Could not save the file.");
+      }
     }
   }, []);
 
@@ -132,6 +151,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       clearOfflineError,
       isOffline,
       isDownloading,
+      importFiles,
       downloadTrack,
       removeOfflineTrack,
     }),
@@ -143,6 +163,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       clearOfflineError,
       isOffline,
       isDownloading,
+      importFiles,
       downloadTrack,
       removeOfflineTrack,
     ]

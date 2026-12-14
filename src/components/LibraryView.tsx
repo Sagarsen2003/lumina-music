@@ -1,5 +1,6 @@
 "use client";
 
+import { collection } from "@/lib/collection";
 import React, { useState } from "react";
 import {
   ArrowDown,
@@ -15,6 +16,7 @@ import {
   Plus,
   RefreshCw,
   Shuffle,
+  SlidersHorizontal,
   Trash2,
   Users,
 } from "lucide-react";
@@ -42,6 +44,15 @@ interface LibraryViewProps {
   onOpenAlbum?: (album: AlbumSummary) => void;
 }
 
+function subscribeNetwork(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
 function formatBytes(bytes: number): string {
   if (!bytes) return "0 MB";
   const mb = bytes / (1024 * 1024);
@@ -56,7 +67,7 @@ export function LibraryView({
   onOpenArtist,
   onOpenAlbum,
 }: LibraryViewProps) {
-  const { playQueue } = useAudio();
+  const { playQueue, setEqOpen } = useAudio();
   const {
     likedSongs,
     playlists,
@@ -77,7 +88,7 @@ export function LibraryView({
     reorderPlaylistTrack,
   } = useLibrary();
   const { liveTracks } = useLiveHistory();
-  const { offlineTracks, totalOfflineBytes, removeOfflineTrack } =
+  const { offlineTracks, totalOfflineBytes, importFiles } =
     useOffline();
 
   const combinedRecents = React.useMemo(() => {
@@ -112,81 +123,106 @@ export function LibraryView({
     onSelectPlaylist(created.id);
   };
 
-  // Detail view for Offline Downloads (IndexedDB)
+  const online = React.useSyncExternalStore(subscribeNetwork, () => navigator.onLine, () => true);
+  const [importing, setImporting] = useState(false);
+  const filePicker = React.useRef<HTMLInputElement>(null);
+
   if (selectedPlaylistId === "offline") {
     return (
-      <div className="space-y-6">
-        <button
-          onClick={() => onSelectPlaylist(null)}
-          className="liquid-glass-pill px-4 py-1.5 rounded-full text-xs font-medium text-ink cursor-pointer"
-        >
-          ← All Library
-        </button>
-
-        <div className="liquid-glass-elevated specular-shine rounded-[32px] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-end gap-6">
-          <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-[26px] bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 flex items-center justify-center shadow-[0_24px_55px_-12px_rgba(16,185,129,0.55)] border border-white/30 shrink-0">
-            <HardDrive className="w-16 h-16 text-white" />
-          </div>
-          <div className="w-full sm:w-auto sm:flex-1 min-w-0 space-y-3">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-              IndexedDB Offline Cache
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-bold text-ink">
-              Offline Downloads
-            </h1>
-            <p className="text-sm text-secondary">
-              {offlineTracks.length} cached tracks · {formatBytes(totalOfflineBytes)} on device
+      <div className="space-y-7">
+        <section className="flex items-center gap-5 rounded-3xl p-5 sm:p-8 relative overflow-hidden text-white bg-gradient-to-br from-[#32152e] via-[#842544] to-[#ec6550]">
+          <div className="flex-1 min-w-0 space-y-3 relative z-10">
+            <button
+              onClick={() => onSelectPlaylist(null)}
+              className="text-xs font-medium cursor-pointer hover:underline"
+            >
+              ← Library
+            </button>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Downloads</h1>
+            <p className="text-sm max-w-md text-white/90">
+              Save a Lumina original or import audio up to 100 MB per file.
+              Listen offline with the 10-band EQ and Sound Check.
             </p>
-            <div className="flex items-center gap-3 pt-1">
-              <GlassButton
-                variant="accent"
-                disabled={offlineTracks.length === 0}
-                onClick={() => playQueue(offlineTracks, 0)}
-                className="px-5 py-2.5 rounded-full text-sm font-semibold gap-2"
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                onClick={() => filePicker.current?.click()}
+                disabled={importing}
+                className="inline-flex items-center rounded-full bg-white text-black px-4 py-2 text-sm font-semibold gap-2 cursor-pointer"
               >
-                <Play className="w-4 h-4 fill-black" />
-                <span>Play Offline</span>
-              </GlassButton>
-              <GlassButton
-                variant="pill"
-                disabled={offlineTracks.length === 0}
-                onClick={() =>
-                  playQueue(
-                    offlineTracks,
-                    Math.floor(Math.random() * offlineTracks.length)
-                  )
-                }
-                className="px-5 py-2.5 rounded-full text-sm font-medium text-ink gap-2"
+                <Plus size={17} />{importing ? "Importing…" : "Import audio"}
+              </button>
+              <input
+                ref={filePicker}
+                aria-label="Select audio files"
+                className="hidden"
+                type="file"
+                multiple
+                accept="audio/*"
+                onChange={async e => {
+                  const files = Array.from(e.currentTarget.files ?? []);
+                  e.currentTarget.value = "";
+                  setImporting(true);
+                  try { await importFiles(files); }
+                  finally { setImporting(false); }
+                }}
+              />
+              <button
+                onClick={() => setEqOpen(true)}
+                className="inline-flex items-center rounded-full bg-white/15 px-4 py-2 text-sm font-semibold gap-2 cursor-pointer"
               >
-                <Shuffle className="w-4 h-4" />
-                <span>Shuffle</span>
-              </GlassButton>
+                <SlidersHorizontal size={16} />Audio effects
+              </button>
             </div>
           </div>
-        </div>
-
-        <div className="liquid-glass rounded-[28px] p-3">
-          {offlineTracks.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted">
-              Tap the Download icon on any song or the bottom player bar to cache
-              audio offline in IndexedDB.
+          <div aria-hidden className="hidden md:flex items-center justify-center w-[36%] h-40 pr-6">
+            {collection.map((track, index) => (
+              <div key={track.videoId} className="w-[55%] -ml-[24%] first:ml-0 shrink-0"
+                style={{transform: "rotate(" + ((index - 1) * 14) + "deg) translateY(" + (index === 1 ? -8 : 8) + "px)"}}>
+                <ArtworkImage src={track.thumbnail} alt="" className="w-full aspect-square max-w-44 shadow-2xl" />
+              </div>
+            ))}
+          </div>
+        </section>
+        <section>
+          <div className="flex items-center justify-between mb-3 gap-2">
+            <div>
+              <h2 className="text-xl font-bold text-ink">On this device</h2>
+              <p className="text-xs text-muted mt-1" role="status">
+                {offlineTracks.length ? offlineTracks.length + (offlineTracks.length === 1 ? " track" : " tracks") + " · " + formatBytes(totalOfflineBytes) : "Your downloads and imports will appear here."}
+              </p>
             </div>
-          ) : (
-            <VirtualizedTrackList
-              tracks={offlineTracks}
-              onStartRadio={onStartRadio}
-              renderRightSlot={(track) => (
-                <button
-                  onClick={() => void removeOfflineTrack(track.videoId)}
-                  title="Remove offline download"
-                  className="p-1 rounded-full text-muted hover:text-rose-800 cursor-pointer mr-1"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            />
+            {offlineTracks.length > 0 && (
+              <GlassButton onClick={() => playQueue(offlineTracks, 0)} className="rounded-full text-sm text-ink font-medium px-4 py-2 gap-2">
+                <Play size={14} fill="currentColor" /> Play offline
+              </GlassButton>
+            )}
+          </div>
+          {offlineTracks.length > 0 && (
+            <div className="liquid-glass rounded-3xl p-1.5">
+              <VirtualizedTrackList tracks={offlineTracks} />
+            </div>
           )}
-        </div>
+        </section>
+        {online ? (
+          <section>
+            <div className="flex items-center justify-between mb-3 gap-2">
+              <h2 className="text-xl font-bold text-ink">Lumina Originals</h2>
+              <GlassButton onClick={() => playQueue(collection, 0)} className="rounded-full text-sm text-ink font-medium px-4 py-2 gap-2">
+                <Play size={14} fill="currentColor" /> Play all
+              </GlassButton>
+            </div>
+            <div className="liquid-glass rounded-3xl p-1.5">
+              <VirtualizedTrackList tracks={collection} />
+            </div>
+            <p className="text-xs text-muted mt-3">
+              Files stay in this browser. Clearing site data removes them. YouTube tracks require an internet connection.
+            </p>
+          </section>
+        ) : (
+          <p role="status" className="text-sm text-secondary">
+            You are offline. Play your saved tracks or import audio from this device.
+          </p>
+        )}
       </div>
     );
   }
@@ -541,10 +577,10 @@ export function LibraryView({
           </div>
           <div>
             <div className="text-sm font-semibold text-ink">
-              Offline Downloads
+              Downloads & Imports
             </div>
             <div className="text-xs text-muted mt-0.5">
-              {offlineTracks.length} cached · {formatBytes(totalOfflineBytes)}
+              {offlineTracks.length} saved · {formatBytes(totalOfflineBytes)}
             </div>
           </div>
         </GlassCard>

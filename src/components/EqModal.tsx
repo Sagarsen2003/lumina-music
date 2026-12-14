@@ -64,7 +64,7 @@ export function EqModal() {
                 Audio Engine &amp; 10-Band EQ
               </h2>
               <p className="text-xs text-muted">
-                Real-time Web Audio DSP, Sound Check normalization &amp; autoplay
+                Adjust your sound and playback preferences
               </p>
             </div>
           </div>
@@ -81,7 +81,7 @@ export function EqModal() {
 
         {activeEngine === "youtube" && (
           <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800/90">
-            Playing via YouTube Embed fallback — 10-band EQ and Sound Check apply automatically when using cached offline songs, local server, or <code className="text-ink">STREAM_BACKEND_URL</code>.
+            YouTube playback is streaming only. Open <a className="underline" href="/downloads">Downloads</a> to use EQ and Sound Check with Lumina tracks or your own files.
           </div>
         )}
 
@@ -100,7 +100,7 @@ export function EqModal() {
                       Loudness Normalization
                     </div>
                     <div className="text-[11px] text-muted">
-                      DynamicsCompressorNode (Sound Check)
+                      Sound Check
                     </div>
                   </div>
                 </div>

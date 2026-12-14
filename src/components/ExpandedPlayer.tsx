@@ -1,5 +1,6 @@
 "use client";
 
+import { isNativeTrack } from "@/lib/collection";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -126,7 +127,7 @@ export function ExpandedPlayer({
   const lineRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const userScrollingUntilRef = useRef(0);
 
-  const trackVideoId = currentTrack?.videoId ?? "";
+  const trackVideoId = currentTrack && !isNativeTrack(currentTrack.videoId) ? currentTrack.videoId : "";
   const trackTitle = currentTrack?.title ?? "";
   const trackArtist = currentTrack?.artist ?? "";
   const trackAlbum = currentTrack?.album?.name ?? "";
@@ -490,7 +491,7 @@ export function ExpandedPlayer({
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {onStartRadio && (
+                  {trackVideoId && onStartRadio && (
                     <motion.button
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}

@@ -1,3 +1,5 @@
+import { isNativeTrack } from "./collection";
+
 const warmedIds = new Set<string>();
 
 export interface StreamCapabilities {
@@ -48,7 +50,7 @@ export function getStreamCapabilities(): Promise<StreamCapabilities> {
  * on hover / pointerdown so clicking plays instantaneously.
  */
 export function warmStreamUrl(videoId: string): void {
-  if (!videoId || warmedIds.has(videoId)) return;
+  if (!videoId || isNativeTrack(videoId) || warmedIds.has(videoId)) return;
   if (cachedCapabilities && !cachedCapabilities.directStreamAvailable) return;
   warmedIds.add(videoId);
   if (warmedIds.size > 400) warmedIds.clear();
@@ -69,7 +71,7 @@ export function warmStreamUrl(videoId: string): void {
 export function warmStreamBatch(videoIds: string[]): void {
   if (cachedCapabilities && !cachedCapabilities.directStreamAvailable) return;
   const uncached = Array.from(new Set(videoIds))
-    .filter((id) => Boolean(id) && !warmedIds.has(id))
+    .filter((id) => Boolean(id) && !isNativeTrack(id) && !warmedIds.has(id))
     .slice(0, 2);
 
   if (uncached.length === 0) return;

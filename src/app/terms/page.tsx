@@ -24,7 +24,7 @@ const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: "3. Third-Party Media & Availability",
     paragraphs: [
-      "Audio metadata, artwork, lyrics, and streams originate from third-party public services and user-authorized YouTube APIs. Availability and playback depend on third-party upstream services and network conditions.",
+      "You can save Lumina Originals for offline playback and import audio you have the right to use. Other music, metadata, artwork and lyrics come from third-party services and user-authorized YouTube APIs. Availability and playback depend on third-party upstream services and network conditions.",
     ],
   },
   {

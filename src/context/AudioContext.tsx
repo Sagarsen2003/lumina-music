@@ -1,5 +1,6 @@
 "use client";
 
+import { isNativeTrack, isImport, inCollection } from "@/lib/collection";
 import React, {
   createContext,
   useCallback,
@@ -688,6 +689,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   // Append recommendations only to the exact queue that requested them.
   const fetchRadioTracks = useCallback(async (track: Track, list: Track[], limit: number) => {
+    if (isNativeTrack(track.videoId)) return;
     const params = new URLSearchParams({ videoId: track.videoId, q: track.artist + " " + track.title });
     try {
       const res = await fetch("/api/radio?" + params, { signal: AbortSignal.timeout(12000) });
@@ -785,7 +787,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Skip server extraction pre-warming when running in serverless fallback mode
-    if (directStreamAvailableRef.current === false) {
+    if (isImport(next.videoId) || (!inCollection(next.videoId) && directStreamAvailableRef.current === false)) {
       return;
     }
 
@@ -928,8 +930,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      const offlineAvailable = !refresh && isOfflineRef.current(track.videoId);
-      if (!offlineAvailable && directStreamAvailableRef.current === false) {
+      const offlineAvailable = isImport(track.videoId) || isOfflineRef.current(track.videoId);
+      if (!offlineAvailable && !inCollection(track.videoId) && directStreamAvailableRef.current === false) {
         activateYouTubeFallback(track, {
           autoPlay,
           seekTo,
@@ -1031,6 +1033,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
             return;
           }
           revokeDeckBlob(activeIdx);
+          if (!offlineUrl && isImport(track.videoId)) {
+            setIsBuffering(false);
+            setIsPlaying(false);
+            setStreamError("File missing. Import it again in Downloads.");
+            return;
+          }
           if (offlineUrl) {
             blobUrlRef.current[activeIdx] = offlineUrl;
           }
@@ -2021,7 +2029,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         }
 
         // Seamless automatic failover to client-side YouTube IFrame Player if direct stream failed
-        if (!isOfflineRef.current(track.videoId)) {
+        if (!isNativeTrack(track.videoId) && !isOfflineRef.current(track.videoId)) {
           warmYtFallbackPlayer();
           engineHandlersRef.current?.activateYouTubeFallback(track, {
             autoPlay: true,
@@ -2147,7 +2155,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   // Extract vibrant album cover colors dynamically via /api/colors
   const currentThumb = currentTrack?.thumbnailHigh || currentTrack?.thumbnail;
   useEffect(() => {
-    if (!currentThumb) return;
+    if (!currentThumb || currentThumb.startsWith("/")) return;
 
     let cancelled = false;
     const high = upgradeArtworkUrl(currentThumb, 512);
@@ -2165,7 +2173,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     };
   }, [currentTrack?.videoId, currentThumb]);
 
-  const activePalette = currentThumb ? palette : DEFAULT_PALETTE;
+  const activePalette = currentThumb && !currentThumb.startsWith("/") ? palette : DEFAULT_PALETTE;
 
   // Navigator MediaSession API for lock-screen / hardware media keys
   useEffect(() => {

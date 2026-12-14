@@ -1,5 +1,6 @@
 "use client";
 
+import { isNativeTrack } from "@/lib/collection";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type {
   AlbumSummary,
@@ -492,6 +493,7 @@ export function useLiveHistorySyncEngine(options: {
     const onPlaybackActivity = (e: Event) => {
       const detail = (e as CustomEvent<LiveHistoryEntry>).detail;
       if (!detail || detail.source !== "local") return;
+      if (detail.track && isNativeTrack(detail.track.videoId)) return;
       if (!ytmConnected && !isAuthenticated) return;
 
       fetch("/api/sync/record-play", {

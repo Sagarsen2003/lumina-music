@@ -1,3 +1,4 @@
+import { inCollection } from "@/lib/collection";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getCachedHeadChunk,
@@ -49,6 +50,7 @@ async function handleStreamRequest(
   if (mode === "capabilities") {
     return NextResponse.json(
       {
+        collectionStreamAvailable: true,
         directStreamAvailable: Boolean(
           streamBackendUrl || hasDirectExtractorCapabilities()
         ),
@@ -62,7 +64,14 @@ async function handleStreamRequest(
     );
   }
 
-  if (!isValidVideoId(videoId)) {
+  // Only manifest entries can resolve to a same-origin file. Let the CDN handle
+  // byte ranges, HEAD, and full downloads without buffering audio in a function.
+  if (inCollection(videoId)) {
+    const path = "/audio/" + videoId.slice("lumina-".length) + ".mp3";
+    return new NextResponse(null, { status: 307, headers: { Location: path } });
+  }
+
+  if ((videoId.startsWith("lumina-") && videoId.length !== 11) || !isValidVideoId(videoId)) {
     return NextResponse.json(
       { error: "Missing or invalid videoId parameter" },
       { status: 400 }

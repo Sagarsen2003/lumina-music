@@ -1,5 +1,6 @@
 "use client";
 
+import { isNativeTrack, inCollection } from "@/lib/collection";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -59,6 +60,7 @@ export const TrackRow = React.memo(function TrackRow({
     useOffline();
 
   const offline = isOffline(track.videoId);
+  const canSave = offline || inCollection(track.videoId);
   const downloading = isDownloading(track.videoId);
 
   const [playlistMenuAnchor, setPlaylistMenuAnchor] = useState<{
@@ -130,14 +132,14 @@ export const TrackRow = React.memo(function TrackRow({
       }`}
     >
       {/* Track index or cover artwork */}
-      <div className="relative w-11 h-11 shrink-0">
+      <button type="button" aria-label={(isCurrent && isPlaying ? "Pause " : "Play ") + track.title} className="relative w-11 h-11 shrink-0 cursor-pointer">
         <ArtworkImage
           src={track.thumbnail}
           alt={track.title}
           className="w-11 h-11 shadow-md"
           roundedClass="rounded-xl"
         />
-        <div
+        <span
           className={`absolute inset-0 rounded-xl bg-black/50 flex items-center justify-center transition-opacity ${
             isCurrent ? "opacity-100" : "opacity-0 group-hover:opacity-100"
           }`}
@@ -147,8 +149,8 @@ export const TrackRow = React.memo(function TrackRow({
           ) : (
             <Play className="w-4 h-4 text-white fill-white ml-0.5" />
           )}
-        </div>
-      </div>
+        </span>
+      </button>
 
       {/* Title & Artist */}
       <div className="min-w-0 flex-1">
@@ -167,7 +169,7 @@ export const TrackRow = React.memo(function TrackRow({
           )}
         </div>
         <div className="text-[12px] text-muted truncate mt-0.5 flex items-center gap-1">
-          <ArtistLinks track={track} />
+          {isNativeTrack(track.videoId) ? track.artist : <ArtistLinks track={track} />}
           {track.album?.name && (
             <span className="truncate">· {track.album.name}</span>
           )}
@@ -207,7 +209,7 @@ export const TrackRow = React.memo(function TrackRow({
           )}
         </button>
 
-        {onStartRadio && (
+        {onStartRadio && !isNativeTrack(track.videoId) && (
           <button
             type="button"
             onClick={() => onStartRadio(track)}
@@ -219,8 +221,9 @@ export const TrackRow = React.memo(function TrackRow({
           </button>
         )}
 
-        <button
+        {canSave && <button
           type="button"
+          disabled={downloading}
           onClick={() => {
             if (downloading) return;
             if (offline) {
@@ -233,7 +236,7 @@ export const TrackRow = React.memo(function TrackRow({
             downloading
               ? "Caching audio offline"
               : offline
-                ? "Remove offline cache"
+                ? "Remove download"
                 : "Download for offline playback"
           }
           title={
@@ -243,12 +246,12 @@ export const TrackRow = React.memo(function TrackRow({
                 ? "Saved offline (click to remove)"
                 : "Download for offline playback"
           }
-          className={`hidden sm:inline-flex p-1.5 rounded-full transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
+          className={`inline-flex p-1.5 rounded-full transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
             offline
               ? "text-emerald-800 opacity-100"
               : downloading
                 ? "text-sky-800 opacity-100"
-                : "text-muted hover-reveal hover:text-ink hover:bg-white/10"
+                : "text-secondary hover:text-ink hover:bg-white/10"
           }`}
         >
           {downloading ? (
@@ -258,7 +261,7 @@ export const TrackRow = React.memo(function TrackRow({
           ) : (
             <Download className="w-4 h-4" />
           )}
-        </button>
+        </button>}
 
         {/* Quick add to playlist & mobile actions dropdown */}
         <div className="relative">
@@ -321,7 +324,7 @@ export const TrackRow = React.memo(function TrackRow({
                       <ListPlus className="w-3.5 h-3.5 text-sky-800 shrink-0" />
                       <span>Play Next</span>
                     </button>
-                    {onStartRadio && (
+                    {onStartRadio && !isNativeTrack(track.videoId) && (
                       <button
                         type="button"
                         onClick={() => {
@@ -334,7 +337,7 @@ export const TrackRow = React.memo(function TrackRow({
                         <span>Start Station</span>
                       </button>
                     )}
-                    <button
+                    {canSave && <button
                       type="button"
                       onClick={() => {
                         if (!downloading) {
@@ -354,9 +357,9 @@ export const TrackRow = React.memo(function TrackRow({
                         <Download className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
                       )}
                       <span>
-                        {offline ? "Remove Offline Cache" : "Download Offline"}
+                        {offline ? "Remove download" : "Download offline"}
                       </span>
-                    </button>
+                    </button>}
                   </div>
 
                   <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
@@ -389,7 +392,7 @@ export const TrackRow = React.memo(function TrackRow({
                         );
                       })}
 
-                      {isAuthenticated && syncedPlaylists.length > 0 && (
+                      {isAuthenticated && !isNativeTrack(track.videoId) && syncedPlaylists.length > 0 && (
                         <>
                           <div className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted border-t border-white/10 mt-1">
                             YouTube Sync

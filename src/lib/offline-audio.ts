@@ -1,3 +1,4 @@
+import { formatTime, inCollection } from "./collection";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { Track } from "@/types/music";
 
@@ -72,19 +73,60 @@ export async function getOfflineBlobUrl(
 export async function saveTrackOffline(
   track: Track
 ): Promise<OfflineTrackRecord> {
+  if (!inCollection(track.videoId)) throw new Error("This track is streaming only.");
   const res = await fetch(
     `/api/stream?videoId=${encodeURIComponent(track.videoId)}`
   );
-  if (!res.ok) {
+  if (res.status !== 200 || !res.headers.get("content-type")?.startsWith("audio/")) {
     throw new Error(`Download failed (HTTP ${res.status})`);
   }
 
   const blob = await res.blob();
-  if (!blob || blob.size === 0) {
-    throw new Error("Downloaded audio stream was empty");
+  const size = Number(res.headers.get("content-length"));
+  if (!blob.size || (size && blob.size !== size)) {
+    throw new Error("Incomplete audio download. Try again.");
   }
-  const mimeType =
-    res.headers.get("content-type") || blob.type || "audio/mp4";
+  return storeAudio(track, blob);
+}
+
+export async function importAudio(file: File): Promise<OfflineTrackRecord> {
+  if (!file.size || file.size > 100 * 1024 * 1024 || (file.type && !file.type.startsWith("audio/"))) {
+    throw new Error("Choose an audio file up to 100 MB.");
+  }
+  const url = URL.createObjectURL(file);
+  const audio = new Audio();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const fail = () => reject(new Error("Cannot play this file. Try an MP3 instead."));
+      const timer = setTimeout(fail, 15000);
+      audio.onloadedmetadata = () => {
+        clearTimeout(timer);
+        if (Number.isFinite(audio.duration) && audio.duration > 0) resolve();
+        else fail();
+      };
+      audio.onerror = () => { clearTimeout(timer); fail(); };
+      audio.preload = "metadata";
+      audio.src = url;
+    });
+    const durationSeconds = Math.round(audio.duration);
+    return storeAudio({
+      videoId: "local-" + crypto.randomUUID(),
+      title: file.name.replace(/\.[^.]+$/, "") || file.name,
+      artist: "On this device",
+      durationSeconds,
+      durationLabel: formatTime(durationSeconds),
+      thumbnail: "/lumina-logo.png",
+    }, file.slice(0, file.size, file.type));
+  } finally {
+    audio.onerror = audio.onloadedmetadata = null;
+    audio.removeAttribute("src");
+    audio.load();
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function storeAudio(track: Track, blob: Blob): Promise<OfflineTrackRecord> {
+  const mimeType = blob.type;
   const record: OfflineTrackRecord = {
     track,
     savedAt: Date.now(),

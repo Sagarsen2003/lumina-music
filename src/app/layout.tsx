@@ -4,9 +4,8 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {
-  title: "Lumina Music — Spatial YouTube Music Player",
-  description:
-    "Lumina Music: Apple Liquid Glass 27 spatial music experience with ad-free audio streaming, Google YouTube Music sync, dynamic artwork refraction, and time-synced lyrics.",
+  title: "Lumina Music",
+  description: "Discover music, listen to Lumina Originals and bring your own tracks for offline playback with a 10-band equalizer.",
 };
 
 export const viewport: Viewport = {

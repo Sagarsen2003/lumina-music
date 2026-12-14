@@ -1,5 +1,6 @@
 "use client";
 
+import { inCollection } from "@/lib/collection";
 import React, { useEffect } from "react";
 import {
   AlertCircle,
@@ -344,7 +345,7 @@ export function CapsulePlayer() {
                 </div>
               </div>
 
-              {/* Offline Cache Download Toggle */}
+              {(offline || inCollection(currentTrack.videoId)) && (
               <button
                 type="button"
                 onClick={() => {
@@ -366,7 +367,7 @@ export function CapsulePlayer() {
                   downloading
                     ? "Downloading for offline playback…"
                     : offline
-                      ? "Cached offline in IndexedDB (click to remove)"
+                      ? "Saved on this device (click to remove)"
                       : "Download for offline playback"
                 }
                 className={`hidden lg:inline-flex p-2 rounded-full transition-[transform,colors] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
@@ -385,6 +386,7 @@ export function CapsulePlayer() {
                   <Download className="w-4 h-4" />
                 )}
               </button>
+              )}
 
               {/* EQ & Audio Engine Toggle */}
               <button
