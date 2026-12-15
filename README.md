@@ -4,17 +4,21 @@
 
 # Lumina Music
 
-**[Open the live player](https://lumina-music-seven.vercel.app/) · [Try downloads and audio effects](https://lumina-music-seven.vercel.app/downloads)**
+**[Explore Home](https://lumina-music-seven.vercel.app/) · [Play the live demo](https://lumina-music-seven.vercel.app/downloads)**
 
-Browse music, build a queue, and take your own tracks offline.
+Discover music in Top Picks, build a queue, and take your tracks offline.
 
-[![Lumina Music demo showing playback, the equalizer and offline downloads](./docs/demo/lumina-music-demo.gif)](https://lumina-music-seven.vercel.app/downloads)
+[![Lumina Originals in the web player, with Now Playing, the equalizer and Up Next](./docs/demo/lumina-music-demo.gif)](https://lumina-music-seven.vercel.app/downloads)
+
+*Captured on the live site while signed in with Google. The account sidebar is cropped out. Select the animation to open the same collection in your browser.*
 
 </div>
 
-## Try it without an account
+## Try the live player
 
-1. Open [Downloads](https://lumina-music-seven.vercel.app/downloads) and choose **Play all** to hear *Afterglow*, *Blue Hour*, and *Daybreak*.
+The demo uses the three built-in Lumina Originals. You can try every step as a guest.
+
+1. Open [Downloads](https://lumina-music-seven.vercel.app/downloads) and choose **Play all** or **Shuffle** to hear *Afterglow*, *Blue Hour*, and *Daybreak*.
 2. Open **Audio effects** and switch between **Flat** and **Bass Boost**. Adjust any of the ten bands or try loudness normalization. Song crossfade is in the account menu.
 3. Click the download arrow beside a track. After it appears under **On this device**, disconnect, reopen the same page in the same browser, and choose **Play offline**.
 4. Choose **Import audio** to add music from your device. Start with an MP3. The browser must support the file format, and each file can be up to 100 MB.
@@ -29,11 +33,24 @@ Downloads and imported files are stored in IndexedDB on this device. Anyone usin
 
 ## Explore the player
 
-Select the cover to open Now Playing. On phones, you can also swipe up on the mini-player. Drag the cover or top handle down, tap the chevron, or press Escape to return. The transition follows your device's reduced motion setting.
+On [Home](https://lumina-music-seven.vercel.app/), select a cover in **Top Picks** to open a collection or start a song. The round play button starts playback directly. Swipe across the shelf on a phone or tablet. **Recently Played** appears once you have listening history.
+
+[![Home with Top Picks and Speed Dial](./docs/screenshots/01-home-desktop.png)](https://lumina-music-seven.vercel.app/)
+
+[See Home on mobile](./docs/screenshots/09-mobile-home.png). The Home screenshots use a guest session. Recommendations vary by listener and region.
+
+Select the cover in the mini-player to open Now Playing. On phones, you can also swipe up on the mini-player. Drag the cover or top handle down, tap the chevron, or press Escape to return. The transition follows your device's reduced motion setting.
 
 Use **Lyrics** or **Related** to open a panel alongside the controls. Select the same button again to return to the artwork. Synchronized lyrics are available for some catalog tracks.
 
 [![Lumina Now Playing with artwork and playback controls](./docs/screenshots/02-now-playing.png)](https://lumina-music-seven.vercel.app/downloads)
+
+<p align="center">
+  <a href="https://lumina-music-seven.vercel.app/downloads"><img src="./docs/screenshots/10-mobile-expanded-player.png" height="355" alt="Daybreak playing in the phone layout" /></a>
+  <a href="https://lumina-music-seven.vercel.app/downloads"><img src="./docs/screenshots/11-tablet-expanded-player.png" height="355" alt="Daybreak playing in the tablet layout" /></a>
+</p>
+
+[View the equalizer](./docs/screenshots/05-audio-eq-modal.png) · [See the queue](./docs/screenshots/04-queue-drawer-layered.png) · [Browse Downloads](./docs/screenshots/08-library-downloads.png)
 
 ## Connect a YouTube library
 
@@ -56,8 +73,6 @@ A change to the YouTube avatar path pauses sync as a precaution. This check cann
 ### Optional history file
 
 For past plays, export YouTube and YouTube Music history in JSON from [Google Takeout](https://takeout.google.com/). Extract the archive and choose **Library > Import YouTube Music history**. Select **watch-history.json** (up to 50 MB). Lumina keeps the latest 36 entries across your local plays and recognized music in the export. The file is parsed in your browser. Reimport a newer export to update past plays.
-
-[![Lumina Music home screen](./docs/screenshots/01-home-desktop.png)](https://lumina-music-seven.vercel.app/)
 
 ## Run locally
 
