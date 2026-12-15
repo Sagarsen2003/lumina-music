@@ -26,20 +26,28 @@ Developed by **[Sagar Sengupta](https://github.com/Sagarsen2003)**
 
 **[https://lumina-music-seven.vercel.app/](https://lumina-music-seven.vercel.app/)** · [Open Downloads](https://lumina-music-seven.vercel.app/downloads) · [See the interface in motion](#the-interface-in-motion)
 
-[![A tour of Lumina Music from Home and Explore to search, playback, the queue and Downloads](./docs/demo/lumina-tour.gif)](https://lumina-music-seven.vercel.app/)
+### Charlie Puth · Signed-in playback
 
-*This preview is silent. Select it to open the live player and listen as a guest.*
+**[Open Charlie Puth in Lumina](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ)** and select **We Don't Talk Anymore (feat. Selena Gomez)** under **Top songs** to listen.
+
+[![Charlie Puth’s artist page, We Don't Talk Anymore playing in Now Playing, Related and Playing Next](./docs/demo/charlie-puth.gif)](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ)
+
+*This silent 12-second preview shows highlights from a Google-signed-in session on the live site. The account sidebar is cropped out. You can also listen as a guest.*
 
 ### Try it yourself
 
-1. Open [Lumina](https://lumina-music-seven.vercel.app/) and search for `Blinding Lights The Weeknd`. Under **YT Music → Songs**, choose **Blinding Lights** by **The Weeknd**.
-2. Select the mini-player cover to open **Now Playing**. Try **Lyrics** or **Related**. In the recorded session, **Save Your Tears (Remix)** by The Weeknd and Ariana Grande appeared under Related. Results vary by region.
+1. Select an artist’s name in search results or the player. Choose **More** to read the biography, **Shuffle** to play songs in random order or **Mix** to start a station.
+2. Select the mini-player cover to open **Now Playing**. Try **Related** or **Playing Next**. During the demo, **Attention** by Charlie Puth was next in the queue. Track availability and recommendations vary by region.
 3. Open [Downloads](https://lumina-music-seven.vercel.app/downloads) and choose **Play all** to hear **Afterglow**, **Blue Hour** and **Daybreak**. Open **Audio effects** and compare **Flat** with **Bass Boost**.
 4. Save a track with the download arrow. Once it appears under **On this device**, disconnect and choose **Play offline**. You can also use **Import audio** with a browser-supported file up to 100 MB.
 
 ---
 
 ## Visual Showcase
+
+### Full site tour
+
+[![A guest tour of Lumina Music from Home and Explore to search, playback, the queue and Downloads](./docs/demo/lumina-tour.gif)](https://lumina-music-seven.vercel.app/)
 
 ### The interface in motion
 
@@ -57,13 +65,15 @@ Watch **Afterglow** keep playing while you open the Library, start a playlist, c
 | --- | --- |
 | ![Explore](./docs/screenshots/explore.webp) | ![Radio](./docs/screenshots/radio.webp) |
 
-### 2. Search, stream and discover related tracks
+### 2. Artist pages and streaming
 
-| [Search for a song](./docs/screenshots/07-search-results.png) and open Now Playing | Pick the next song from Related |
+[Charlie Puth’s artist page](./docs/screenshots/charlie-artist.jpg) shows a wide banner, monthly audience, biography and top songs. Open **Artist options** to play the full list or copy a link to the artist. **Subscribe** opens the artist’s channel on YouTube.
+
+| We Don't Talk Anymore in Now Playing | Discover the next song in Related |
 | --- | --- |
-| ![Blinding Lights playing in Lumina](./docs/screenshots/song.webp) | ![Related tracks for Blinding Lights](./docs/screenshots/related.webp) |
+| ![Charlie Puth playing in Lumina](./docs/screenshots/charlie-player.webp) | ![Related music including Attention](./docs/screenshots/charlie-related.webp) |
 
-[Watch the signed-in streaming demo](./docs/demo/online-streaming.gif) · [Open the live player](https://lumina-music-seven.vercel.app/)
+[Listen on Lumina](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ) · [See the earlier Blinding Lights demo](./docs/demo/online-streaming.gif)
 
 ### 3. Library and Google sign-in
 
@@ -94,7 +104,7 @@ Use Lumina as a guest or choose **Sign in with Google** in the account menu. Goo
   <a href="https://lumina-music-seven.vercel.app/downloads"><img src="./docs/screenshots/11-tablet-expanded-player.png" alt="Expanded tablet player" width="29%" /></a>
 </p>
 
-Swipe up on the phone mini-player to expand it. Drag the artwork or top handle down to collapse it. The tour and gallery use a guest session on the live Vercel site, with desktop, phone and tablet viewports. The separate streaming and audio controls clips were recorded while signed in, with the account sidebar cropped out.
+Swipe up on the phone mini-player to expand it. Drag the artwork or top handle down to collapse it. The full site tour and responsive screenshots use guest sessions. The streaming and audio controls clips were captured while signed in, with the account sidebar cropped out.
 
 ---
 
