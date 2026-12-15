@@ -134,6 +134,10 @@
     transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
-  .liquid-glass-card:hover, .liquid-glass-interactive:hover { transform: none; }
+  /* Suppress initial inline transforms even before Motion starts its first frame. */
+  .music-main > main, .nav-selection, .account-menu, .music-app > [role="status"],
+  .eq-panel, .queue-panel, .liquid-glass-card:hover, .liquid-glass-interactive:hover {
+    transform: none !important;
+  }
   button, [role="button"], [data-track-row] { scale: none !important; }
 }
