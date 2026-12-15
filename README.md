@@ -4,19 +4,29 @@
 
 # Lumina Music
 
-**[Explore Home](https://lumina-music-seven.vercel.app/) · [Play the live demo](https://lumina-music-seven.vercel.app/downloads)**
+**[Open the live player](https://lumina-music-seven.vercel.app/) · [Try offline playback](https://lumina-music-seven.vercel.app/downloads)**
 
-Discover music in Top Picks, build a queue, and take your tracks offline.
+Stream songs from YouTube, discover related artists, and take your own music offline.
 
-[![Lumina Originals in the web player, with Now Playing, the equalizer and Up Next](./docs/demo/lumina-music-demo.gif)](https://lumina-music-seven.vercel.app/downloads)
+[![Searching for Blinding Lights by The Weeknd, playing the song in Lumina and opening Related](./docs/demo/online-streaming.gif)](https://lumina-music-seven.vercel.app/)
 
-*Captured on the live site while signed in with Google. The account sidebar is cropped out. Select the animation to open the same collection in your browser.*
+*Blinding Lights · The Weeknd — silent preview captured on the live site while signed in with Google. Select the preview to open Lumina.*
 
 </div>
 
-## Try the live player
+## Stream Blinding Lights by The Weeknd
 
-The demo uses the three built-in Lumina Originals. You can try every step as a guest.
+1. Open [Lumina Music](https://lumina-music-seven.vercel.app/) and search for `Blinding Lights The Weeknd`.
+2. Under **YT Music**, select **Songs** and play **Blinding Lights** by **The Weeknd**. The recording in the demo is listed at 3:22.
+3. Select the cover in the mini-player to expand **Now Playing**. Open **Related** to pick another song. In the live session, we played **Save Your Tears (Remix)** by **The Weeknd and Ariana Grande** next.
+
+Catalog songs stream through YouTube’s embedded player and require an internet connection. Availability and recommendations can vary by region. For downloads, EQ and crossfade, try the collection below or import your own audio.
+
+## Try offline playback and audio effects
+
+[![Lumina Originals in the web player, with Now Playing, the equalizer and Up Next](./docs/demo/lumina-music-demo.gif)](https://lumina-music-seven.vercel.app/downloads)
+
+You can try all three Lumina Originals as a guest.
 
 1. Open [Downloads](https://lumina-music-seven.vercel.app/downloads) and choose **Play all** or **Shuffle** to hear *Afterglow*, *Blue Hour*, and *Daybreak*.
 2. Open **Audio effects** and switch between **Flat** and **Bass Boost**. Adjust any of the ten bands or try loudness normalization. Song crossfade is in the account menu.
