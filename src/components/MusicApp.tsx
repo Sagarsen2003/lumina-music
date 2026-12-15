@@ -168,7 +168,10 @@ function persistHomeCacheSnapshot(scopeKey: string, sections: HomeSection[]) {
   }
 }
 
-export function MusicApp({ showDownloads = false }: { showDownloads?: boolean }) {
+export function MusicApp({ showDownloads = false, initialArtistId }: {
+  showDownloads?: boolean;
+  initialArtistId?: string;
+}) {
   const {
     currentTrack,
     isPlaying,
@@ -196,8 +199,13 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
     showDownloads ? "offline" : null
   );
   const [collectionStack, setCollectionStack] = useState<CollectionTarget[]>(
-    []
+    initialArtistId ? [{ type: "artist", id: initialArtistId, title: "Artist" }] : []
   );
+  useEffect(() => {
+    if (initialArtistId && !collectionStack.length && location.pathname.startsWith("/artist/")) {
+      window.history.replaceState(null, "", "/");
+    }
+  }, [initialArtistId, collectionStack.length]);
   const [quickSearchInput, setQuickSearchInput] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 

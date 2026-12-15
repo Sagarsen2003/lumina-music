@@ -6,6 +6,8 @@ import type {
   Track,
 } from "@/types/music";
 import { TtlLruCache } from "@/lib/server/lru-cache";
+import { readArtistHeader } from "@/lib/server/ytmusic-live";
+import type { CollectionPayload } from "@/lib/collection-cache";
 import {
   getYtMusic,
   normalizeAlbum,
@@ -18,14 +20,9 @@ import {
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-interface PublicArtistCatalog {
+interface PublicArtistCatalog extends CollectionPayload {
   type: "artist";
-  id: string;
-  title: string;
-  subtitle: string;
-  thumbnail: string;
   bannerUrl: string;
-  tracks: Track[];
   albums: AlbumSummary[];
   singles: AlbumSummary[];
   similarArtists: ArtistSummary[];
@@ -139,42 +136,17 @@ export async function GET(
       return NextResponse.json(cachedCatalog);
     }
 
-    const [
-      artistRes,
-      songsRes,
-      albumsRes,
-    ] = await Promise.all([
-      yt.getArtist(resolvedId).then(
-        (v) => ({ ok: true as const, value: v }),
-        () => ({ ok: false as const, value: null })
-      ),
-      withTimeout(
-        yt.getArtistSongs(resolvedId).then(
-          (v) => ({ ok: true as const, value: v }),
-          () => ({ ok: false as const, value: [] })
-        ),
-        1600,
-        { ok: false as const, value: [] }
-      ),
-      withTimeout(
-        yt.getArtistAlbums(resolvedId).then(
-          (v) => ({ ok: true as const, value: v }),
-          () => ({ ok: false as const, value: [] })
-        ),
-        1600,
-        { ok: false as const, value: [] }
-      ),
+    // The client caches browse responses, but does not coalesce concurrent
+    // requests. Load the common artist page once before following shelf links.
+    const artist = await yt.getArtist(resolvedId).catch(() => null);
+    const [header, songs, artistAlbums] = await Promise.all([
+      artist ? readArtistHeader(yt, resolvedId).catch(() => null) : null,
+      withTimeout(yt.getArtistSongs(resolvedId), 3500, []),
+      withTimeout(yt.getArtistAlbums(resolvedId), 2500, []),
     ]);
 
-    const artist = artistRes.ok ? artistRes.value : null;
-    const songsRaw =
-      songsRes.ok && songsRes.value.length > 0
-        ? songsRes.value
-        : artist?.topSongs ?? [];
-    const albumsRaw =
-      albumsRes.ok && albumsRes.value.length > 0
-        ? albumsRes.value
-        : artist?.topAlbums ?? [];
+    const songsRaw = songs.length ? songs : artist?.topSongs ?? [];
+    const albumsRaw = artistAlbums.length ? artistAlbums : artist?.topAlbums ?? [];
 
     const tracks: Track[] = songsRaw
       .map((s) => normalizeSong(s))
@@ -204,6 +176,7 @@ export async function GET(
       id: resolvedId,
       title: artist?.name ?? "Artist",
       subtitle: "YouTube Music Artist",
+      ...header,
       thumbnail: squareThumb,
       bannerUrl,
       tracks,

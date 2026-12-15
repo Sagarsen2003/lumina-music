@@ -8,6 +8,9 @@ export interface CollectionPayload {
   year?: number | null;
   thumbnail: string;
   bannerUrl?: string;
+  biography?: string;
+  audience?: string;
+  subscribers?: string;
   tracks: Track[];
   albums?: AlbumSummary[];
   singles?: AlbumSummary[];

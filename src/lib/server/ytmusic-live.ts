@@ -45,6 +45,24 @@ function collectRunsText(node: any): string {
   return "";
 }
 
+// getArtist normalizes the shelves but omits the public header. Read the
+// same browse response from the client's request cache after it has loaded.
+export async function readArtistHeader(yt: YTMusic, browseId: string) {
+  type Header = {
+    description?: unknown;
+    monthlyListenerCount?: unknown;
+    subscriptionButton?: { subscribeButtonRenderer?: { subscriberCountText?: unknown } };
+  };
+  const response = await invokeYtmRequest(yt, "browse", { browseId });
+  const headers = response.header as Record<string, Header> | undefined;
+  const header = headers?.musicImmersiveHeaderRenderer ?? headers?.musicVisualHeaderRenderer;
+  return {
+    biography: collectRunsText(header?.description) || undefined,
+    audience: collectRunsText(header?.monthlyListenerCount) || undefined,
+    subscribers: collectRunsText(header?.subscriptionButton?.subscribeButtonRenderer?.subscriberCountText) || undefined,
+  };
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function extractBestThumbUrl(renderer: any): string {
   const lists = [

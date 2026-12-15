@@ -71,7 +71,6 @@
 [data-theme="dark"] .ytm-shimmer { background-image: linear-gradient(110deg, #ffffff0a 8%, #ffffff21 18%, #ffffff0a 33%); }
 [data-theme="dark"] .mood-art svg { filter: brightness(1.32); }
 [data-theme="dark"] .glass-scroll::-webkit-scrollbar-thumb { background: #fff4; }
-.artist-tint { background: linear-gradient(90deg, rgb(var(--player-rgb) / .92), rgb(var(--player-rgb) / .62), transparent); }
 
 .on-art {
   --ink: white;

@@ -1,12 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
+import { ArtistHeader } from "./ArtistHeader";
 import {
   ArrowLeft,
-  ExternalLink,
   Play,
-  Radio,
   Shuffle,
 } from "lucide-react";
 import type {
@@ -56,6 +54,7 @@ export function CollectionView({
   onOpenPlaylist,
   onOpenArtist,
   onStartRadio,
+  onShowToast,
 }: CollectionViewProps) {
   const { playQueue } = useAudio();
 
@@ -101,42 +100,12 @@ export function CollectionView({
   const subtitle = data?.subtitle || target.subtitle || "";
   const thumbnail = data?.thumbnail || target.thumbnail || "";
   const tracks = data?.tracks ?? [];
-  const baseThumbnail =
-    target.thumbnail ||
-    data?.thumbnail ||
-    tracks[0]?.thumbnailHigh ||
-    tracks[0]?.thumbnail ||
-    "";
-
-  const bannerCandidates = Array.from(
-    new Set(
-      [
-        data?.bannerUrl,
-        data?.thumbnail,
-        tracks[0]?.thumbnailHigh,
-        tracks[0]?.thumbnail,
-        target.thumbnail,
-      ].filter((u): u is string => Boolean(u && u.trim()))
-    )
-  );
-  const [bannerFallbackState, setBannerFallbackState] = useState<{
-    key: string;
-    index: number;
-  }>({ key: currentKey, index: 0 });
-  const bannerIdx =
-    bannerFallbackState.key === currentKey ? bannerFallbackState.index : 0;
-  const bannerUrl = bannerCandidates[bannerIdx] || "";
-
-  const resolvedArtistId =
-    data?.id || (target.id.startsWith("lookup:") ? "" : target.id);
-
-
   const isArtistView = target.type === "artist";
   const displayedTracks =
     isArtistView && !showAllSongs ? tracks.slice(0, 5) : tracks;
 
   return (
-    <div className="space-y-7">
+    <div className={isArtistView ? "artist-page space-y-7" : "space-y-7"}>
       {!isArtistView && (
         <button
           type="button"
@@ -148,123 +117,9 @@ export function CollectionView({
         </button>
       )}
 
-      {/* Hero Header: Unboxed Feather-Masked Artist Backdrop vs Album/Playlist Card */}
       {isArtistView ? (
-        <div className="relative -mx-4 sm:-mx-8 -mt-2 min-h-[320px] sm:min-h-[380px] flex flex-col justify-between overflow-hidden">
-          <div className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_right,transparent_0%,black_14%,black_86%,transparent_100%)]">
-            <div className="relative h-full w-full [mask-image:linear-gradient(to_bottom,transparent_0%,black_16%,black_58%,transparent_100%)]">
-              {loading && !bannerUrl && !baseThumbnail && (
-                <div className="absolute inset-0 ytm-shimmer opacity-60" />
-              )}
-              {baseThumbnail && baseThumbnail !== bannerUrl && (
-                <Image
-                  src={baseThumbnail}
-                  alt=""
-                  fill
-                  unoptimized
-                  priority
-                  referrerPolicy="no-referrer"
-                  className="object-cover object-center opacity-70 scale-[1.02]"
-                />
-              )}
-              {bannerUrl && (
-                <Image
-                  key={bannerUrl}
-                  src={bannerUrl}
-                  alt={title}
-                  fill
-                  unoptimized
-                  priority
-                  referrerPolicy="no-referrer"
-                  onError={() => {
-                    if (bannerIdx + 1 < bannerCandidates.length) {
-                      setBannerFallbackState({
-                        key: currentKey,
-                        index: bannerIdx + 1,
-                      });
-                    }
-                  }}
-                  className="object-cover object-center opacity-90 scale-[1.02]"
-                />
-              )}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 artist-tint"
-              />
-            </div>
-          </div>
-
-          <div className="relative z-10 px-4 sm:px-8 pt-3">
-            <button
-              type="button"
-              onClick={onBack}
-              className="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-medium text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back</span>
-            </button>
-          </div>
-
-          <div className="relative z-10 px-5 sm:px-9 pb-5 pt-10 w-full space-y-4">
-            <div className="space-y-1.5 max-w-2xl">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-                Artist
-              </div>
-              <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-ink">
-                {title}
-              </h1>
-              <p className="text-sm sm:text-base text-secondary">
-                {subtitle || "YouTube Music Artist"}
-                {tracks.length > 0 ? ` · ${tracks.length} top songs` : ""}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
-              {resolvedArtistId && (
-                <a href={`https://www.youtube.com/channel/${encodeURIComponent(resolvedArtistId)}`}
-                  target="_blank" rel="noreferrer"
-                  className="px-5 py-2.5 rounded-full text-sm font-semibold inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-ink border border-white/30">
-                  <ExternalLink size={16} /> View on YouTube
-                </a>
-              )}
-
-              <GlassButton
-                variant="accent"
-                disabled={tracks.length === 0}
-                onClick={() => {
-                  const start = Math.floor(Math.random() * tracks.length);
-                  playQueue(tracks, start);
-                }}
-                className="px-5 py-2.5 rounded-full text-sm font-semibold gap-2"
-              >
-                <Shuffle className="w-4 h-4" />
-                <span>Shuffle</span>
-              </GlassButton>
-
-              <GlassButton
-                variant="accent"
-                disabled={tracks.length === 0}
-                onClick={() => {
-                  if (tracks[0]) onStartRadio(tracks[0]);
-                }}
-                className="px-5 py-2.5 rounded-full text-sm font-semibold gap-2"
-              >
-                <Radio className="w-4 h-4" />
-                <span>Mix</span>
-              </GlassButton>
-
-              <GlassButton
-                variant="pill"
-                disabled={tracks.length === 0}
-                onClick={() => playQueue(tracks, 0)}
-                className="px-5 py-2.5 rounded-full text-sm font-medium text-ink gap-2"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Play</span>
-              </GlassButton>
-            </div>
-          </div>
-        </div>
+        <ArtistHeader key={currentKey} target={target} data={data} loading={loading}
+          onBack={onBack} onStartRadio={onStartRadio} onShowToast={onShowToast} />
       ) : (
         <div className="liquid-glass-elevated specular-shine rounded-[32px] p-5 sm:p-8 flex flex-col sm:flex-row items-start sm:items-end gap-6">
           <ArtworkImage
@@ -330,6 +185,7 @@ export function CollectionView({
             {tracks.length > 5 && (
               <button
                 type="button"
+                aria-expanded={showAllSongs}
                 onClick={() =>
                   setExpandedKey((prev) =>
                     prev === currentKey ? null : currentKey
@@ -343,7 +199,7 @@ export function CollectionView({
           </div>
         )}
 
-        <div className="liquid-glass rounded-[28px] p-3">
+        <div className={isArtistView ? "artist-songs" : "liquid-glass rounded-[28px] p-3"}>
           {loading ? (
             <div className="space-y-1.5 p-1">
               {Array.from({ length: 5 }).map((_, idx) => (

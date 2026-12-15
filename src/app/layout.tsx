@@ -3,6 +3,7 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 import "./player.css";
 import "./motion.css";
+import "./artist.css";
 import { REVEAL_CURVE } from "@/lib/motion";
 import { Providers } from "@/components/Providers";
 
