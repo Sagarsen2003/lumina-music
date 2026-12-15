@@ -117,6 +117,7 @@ export const TrackRow = React.memo(function TrackRow({
     <div
       onPointerEnter={() => warmStreamUrl(track.videoId)}
       onPointerDown={() => warmStreamUrl(track.videoId)}
+      data-current={isCurrent || undefined}
       onClick={handleRowPlay}
       className={`group relative flex items-center gap-3 ${
         playlistMenuOpen ? "z-30" : ""

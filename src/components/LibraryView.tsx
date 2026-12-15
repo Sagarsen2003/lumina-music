@@ -1,11 +1,12 @@
 "use client";
 
-import { collection } from "@/lib/collection";
+import { collection, formatTime } from "@/lib/collection";
 import React, { useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronLeft,
   Disc,
   HardDrive,
   Heart,
@@ -68,7 +69,7 @@ export function LibraryView({
   onOpenArtist,
   onOpenAlbum,
 }: LibraryViewProps) {
-  const { playQueue, setEqOpen } = useAudio();
+  const { playQueue, setEqOpen, isShuffled, toggleShuffle } = useAudio();
   const {
     likedSongs,
     playlists,
@@ -149,61 +150,80 @@ export function LibraryView({
   const filePicker = React.useRef<HTMLInputElement>(null);
 
   if (selectedPlaylistId === "offline") {
+    const firstTrack = collection[0];
+    const length = collection.reduce((seconds, song) => seconds + (song.durationSeconds ?? 0), 0);
+    function playOriginals(shuffle: boolean) {
+      if (isShuffled !== shuffle) toggleShuffle();
+      playQueue(collection, shuffle ? Math.floor(Math.random() * collection.length) : 0);
+    }
+
     return (
-      <div className="space-y-7">
-        <section className="flex items-center gap-5 rounded-3xl p-5 sm:p-8 relative overflow-hidden text-white bg-gradient-to-br from-[#32152e] via-[#842544] to-[#ec6550]">
-          <div className="flex-1 min-w-0 space-y-3 relative z-10">
-            <button
-              onClick={() => onSelectPlaylist(null)}
-              className="text-xs font-medium cursor-pointer hover:underline"
-            >
-              ← Library
+      <div className="downloads space-y-6">
+        <header className="flex flex-wrap gap-3 justify-between items-center">
+          <div>
+            <button className="flex items-center text-sm font-semibold text-[var(--accent)]" onClick={() => onSelectPlaylist(null)}>
+              <ChevronLeft size={16} /> Library
             </button>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Downloads</h1>
-            <p className="text-sm max-w-md text-white/90">
-              Save a Lumina original or import audio up to 100 MB per file.
-              Listen offline with the 10-band EQ and Sound Check.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button
-                onClick={() => filePicker.current?.click()}
-                disabled={importing}
-                className="inline-flex items-center rounded-full bg-white text-black px-4 py-2 text-sm font-semibold gap-2 cursor-pointer"
-              >
-                <Plus size={17} />{importing ? "Importing…" : "Import audio"}
-              </button>
-              <input
-                ref={filePicker}
-                aria-label="Select audio files"
-                className="hidden"
-                type="file"
-                multiple
-                accept="audio/*"
-                onChange={async e => {
-                  const files = Array.from(e.currentTarget.files ?? []);
-                  e.currentTarget.value = "";
-                  setImporting(true);
-                  try { await importFiles(files); }
-                  finally { setImporting(false); }
-                }}
-              />
-              <button
-                onClick={() => setEqOpen(true)}
-                className="inline-flex items-center rounded-full bg-white/15 px-4 py-2 text-sm font-semibold gap-2 cursor-pointer"
-              >
-                <SlidersHorizontal size={16} />Audio effects
-              </button>
-            </div>
           </div>
-          <div aria-hidden className="hidden md:flex items-center justify-center w-[36%] h-40 pr-6">
-            {collection.map((track, index) => (
-              <div key={track.videoId} className="w-[55%] -ml-[24%] first:ml-0 shrink-0"
-                style={{transform: "rotate(" + ((index - 1) * 14) + "deg) translateY(" + (index === 1 ? -8 : 8) + "px)"}}>
-                <ArtworkImage src={track.thumbnail} alt="" className="w-full aspect-square max-w-44 shadow-2xl" />
+          <button className="download-action" onClick={() => filePicker.current?.click()} disabled={importing}>
+            <Plus size={17} />{importing ? "Importing…" : "Import audio"}
+          </button>
+          <input
+            ref={filePicker}
+            aria-label="Select audio files"
+            className="hidden"
+            type="file"
+            multiple
+            accept="audio/*"
+            onChange={async e => {
+              const files = Array.from(e.currentTarget.files ?? []);
+              e.currentTarget.value = "";
+              setImporting(true);
+              try { await importFiles(files); }
+              finally { setImporting(false); }
+            }}
+          />
+        </header>
+
+        {online ? (
+          <section aria-labelledby="originals-title">
+            <div className="originals">
+              <ArtworkImage src={firstTrack.thumbnail} alt="" className="originals-backdrop" />
+              <div className="originals-art" aria-hidden="true">
+                {collection.map(track => (
+                  <ArtworkImage key={track.videoId} src={track.thumbnail} alt="" className="absolute inset-0 w-full h-full shadow-xl" />
+                ))}
               </div>
-            ))}
+              <div className="min-w-0">
+                <h2 id="originals-title">Lumina Originals</h2>
+                <p>Instrumental · {collection.length} songs · {formatTime(length)}</p>
+                <div className="originals-controls">
+                  <button className="download-action" onClick={() => playOriginals(false)}>
+                    <Play size={15} fill="currentColor" /> Play all
+                  </button>
+                  <button className="download-action" onClick={() => playOriginals(true)}>
+                    <Shuffle size={16} /> Shuffle
+                  </button>
+                  <button className="download-action" aria-label="Audio effects" title="Audio effects" onClick={() => setEqOpen(true)}>
+                    <SlidersHorizontal size={17} /><span className="hidden sm:inline">Audio effects</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="originals-list mt-3">
+              <VirtualizedTrackList tracks={collection} />
+            </div>
+          </section>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3 justify-between">
+            <p role="status" className="text-sm text-secondary">You’re offline. Play saved tracks or import audio.</p>
+            <button className="download-action" onClick={() => setEqOpen(true)}>
+              <SlidersHorizontal size={16} /> Audio effects
+            </button>
           </div>
-        </section>
+        )}
+
         <section>
           <div className="flex items-center justify-between mb-3 gap-2">
             <div>
@@ -224,26 +244,9 @@ export function LibraryView({
             </div>
           )}
         </section>
-        {online ? (
-          <section>
-            <div className="flex items-center justify-between mb-3 gap-2">
-              <h2 className="text-xl font-bold text-ink">Lumina Originals</h2>
-              <GlassButton onClick={() => playQueue(collection, 0)} className="rounded-full text-sm text-ink font-medium px-4 py-2 gap-2">
-                <Play size={14} fill="currentColor" /> Play all
-              </GlassButton>
-            </div>
-            <div className="liquid-glass rounded-3xl p-1.5">
-              <VirtualizedTrackList tracks={collection} />
-            </div>
-            <p className="text-xs text-muted mt-3">
-              Files stay in this browser. Clearing site data removes them. YouTube tracks require an internet connection.
-            </p>
-          </section>
-        ) : (
-          <p role="status" className="text-sm text-secondary">
-            You are offline. Play your saved tracks or import audio from this device.
-          </p>
-        )}
+        <p className="text-xs text-muted leading-relaxed">
+          Import up to 100 MB per file. Clearing browser data removes saved music. YouTube tracks require an internet connection.
+        </p>
       </div>
     );
   }

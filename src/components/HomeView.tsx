@@ -1,6 +1,6 @@
 "use client";
 
-import { isNativeTrack } from "@/lib/collection";
+import { collection, isNativeTrack } from "@/lib/collection";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LayoutGroup, LazyMotion, domMax, m } from "framer-motion";
@@ -268,6 +268,31 @@ function QuickPicksGrid({
 }
 
 /** Crisp Horizontal Liquid Glass Carousel with Square Art & Explicit [E] Badges. */
+type FeaturedItem = HomeSectionItem & { feature?: string };
+
+function homeHighlights(sections: HomeSection[], recent: HomeSectionItem[]) {
+  const picks: FeaturedItem[] = [];
+  const add = (item: HomeSectionItem | undefined, feature: string) => {
+    if (item?.thumbnail && !picks.some(pick => pick.id === item.id)) {
+      picks.push({ ...item, feature });
+    }
+  };
+  add(recent.find(item => !isNativeTrack(item.id)), "Recently Played");
+  for (const section of sections) {
+    // Skip the lead tile when possible so the two shelves show different artwork.
+    const choices = section.items.filter(item => item.thumbnail && !picks.some(p => p.id === item.id));
+    const item = choices[1] ?? choices[0];
+    add(item, section.title);
+    if (picks.length === 9) break;
+  }
+  const track = collection[0];
+  picks.splice(1, 0, {
+    id: track.videoId, title: track.title, subtitle: track.artist,
+    thumbnail: track.thumbnail, kind: "song", track, feature: "Lumina Originals",
+  });
+  return picks;
+}
+
 function MediaCarousel({
   title,
   subtitle,
@@ -281,7 +306,7 @@ function MediaCarousel({
 }: {
   title: string;
   subtitle?: string;
-  items: HomeSectionItem[];
+  items: FeaturedItem[];
   headerAction?: React.ReactNode;
   busyId?: string | null;
   enableLayout?: boolean;
@@ -294,15 +319,36 @@ function MediaCarousel({
   const scrollBy = (dir: -1 | 1) => {
     const el = scrollerRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir * 460, behavior: "smooth" });
+    el.scrollBy({ left: dir * el.clientWidth, behavior: "auto" });
   };
 
   if (items.length === 0) return null;
 
-  const renderCard = (item: HomeSectionItem, idx: number) => {
+  const renderCard = (item: FeaturedItem, idx: number) => {
     const isExplicit = Boolean(item.track?.explicit || item.album?.explicit);
     const isArtist = item.kind === "artist";
     const isBusy = busyId === `${item.kind}:${item.id}`;
+
+    if (item.feature) {
+      const art = upgradeArtworkUrl(item.thumbnail, 512);
+      return (
+        <article key={item.kind + item.id} className="feature-card" onPointerEnter={() => onPrefetchItem?.(item)}>
+          <button className="feature-details" type="button" onClick={() => onSelectItem(item, idx)}>
+            <ArtworkImage src={art} alt="" roundedClass="" className="feature-cover" eager={idx < 4} />
+            <span className="feature-caption">
+              <ArtworkImage src={art} alt="" roundedClass="" className="feature-tint" />
+              <span className="feature-label">{item.feature}</span>
+              <strong>{item.title}</strong>
+              <span>{item.subtitle || item.kind}</span>
+            </span>
+          </button>
+          <button type="button" className="feature-play" aria-label={"Play " + item.title}
+            disabled={isBusy} onClick={() => onPlayItem(item, idx)}>
+            {isBusy ? <Loader2 size={17} className="animate-spin" /> : <Play size={16} fill="currentColor" />}
+          </button>
+        </article>
+      );
+    }
 
     const card = (
       <GlassCard
@@ -320,7 +366,7 @@ function MediaCarousel({
             className={`w-full h-full shadow-[0_18px_36px_-10px_rgba(0,0,0,0.7)] ${
               isArtist ? "border border-white/20" : ""
             }`}
-            roundedClass={isArtist ? "rounded-full" : "rounded-[16px]"}
+            roundedClass={isArtist ? "rounded-full" : "rounded-[9px]"}
           />
 
           <button
@@ -330,7 +376,7 @@ function MediaCarousel({
               onPlayItem(item, idx);
             }}
             aria-label={`Play ${item.title}`}
-            className="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-black/70 border border-white/30 flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-y-1 sm:group-hover:translate-y-0 transition-all shadow-xl hover:scale-105 cursor-pointer"
+            className="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-black/70 border border-white/30 flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 sm:translate-y-1 sm:group-hover:translate-y-0 transition-all shadow-xl hover:scale-105 cursor-pointer"
           >
             {isBusy ? (
               <Loader2 className="w-4 h-4 text-ink animate-spin" />
@@ -689,6 +735,11 @@ export function HomeView({
     [listenAgainEntries]
   );
 
+  const highlights = useMemo(
+    () => homeHighlights(sections, listenAgainCarouselItems),
+    [sections, listenAgainCarouselItems]
+  );
+
   const syncedPlaylistIdSet = useMemo(
     () =>
       new Set([
@@ -956,7 +1007,7 @@ export function HomeView({
   const scrollDial = (direction: number) => {
     const shelf = dialRef.current;
     if (!shelf) return;
-    shelf.scrollBy({ left: direction * shelf.clientWidth, behavior: "smooth" });
+    shelf.scrollBy({ left: direction * shelf.clientWidth, behavior: "auto" });
   };
 
   const handleTogglePin = useCallback(
@@ -1197,7 +1248,7 @@ export function HomeView({
 
   return (
     <LazyMotion features={domMax}>
-    <div className="space-y-8">
+    <div className="space-y-5">
       <section className="music-intro" aria-labelledby="music-title">
         <h1 id="music-title">Home</h1>
         <div className="mood-grid no-scrollbar" role="group" aria-label="Mood and activity filters">
@@ -1373,11 +1424,11 @@ export function HomeView({
             key="home-skeleton"
             className="space-y-9 tab-fade-in"
           >
-            <div className="space-y-3.5" aria-label="Loading speed dial">
+            <div className="space-y-3.5" aria-label="Loading top picks">
               <div className="w-36 h-7 rounded-lg ytm-shimmer" />
-              <div className="dial-shelf no-scrollbar">
-                {Array.from({ length: 6 }, (_, idx) => (
-                  <div key={idx} className="aspect-square rounded-2xl ytm-shimmer" />
+              <div className="flex gap-4 overflow-hidden">
+                {Array.from({ length: 5 }, (_, idx) => (
+                  <div key={idx} className="feature-card aspect-[3/4] ytm-shimmer" />
                 ))}
               </div>
             </div>
@@ -1436,8 +1487,23 @@ export function HomeView({
         ) : (
           <div
             key="home-main-feed"
-            className="space-y-10 tab-fade-in"
+            className="space-y-7 tab-fade-in"
           >
+            {highlights.length > 1 && (
+              <MediaCarousel
+                title="Top Picks"
+                items={highlights}
+                busyId={busyPlayKey}
+                onPrefetchItem={handlePrefetchCarouselItem}
+                onSelectItem={item => item.id === collection[0].videoId
+                  ? onOpenLibraryPlaylist("offline")
+                  : handleSelectCarouselItem(item, highlights)}
+                onPlayItem={(item, index) => {
+                  if (item.id === collection[0].videoId) playQueue(collection);
+                  else void handlePlayCarouselItem(item, highlights, index);
+                }}
+              />
+            )}
             {speedDialPages.length > 0 && (
               <section aria-label="Speed dial" className="space-y-3.5">
                 <div className="flex items-center justify-between">
@@ -1526,7 +1592,7 @@ export function HomeView({
             {/* 2B. "Listen again" (Live Reactive History Shelf with Framer Motion Layout) */}
             {listenAgainCarouselItems.length > 0 && (
               <MediaCarousel
-                title="Listen again"
+                title="Recently Played"
                 items={listenAgainCarouselItems}
                 busyId={busyPlayKey}
                 enableLayout
