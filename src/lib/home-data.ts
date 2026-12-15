@@ -1,9 +1,6 @@
 import type {
-  AlbumSummary,
-  ArtistSummary,
   HomeSection,
   LiveHistoryEntry,
-  PlaylistSummary,
   SearchSuggestionsResponse,
   Track,
   UserPlaylist,
@@ -102,18 +99,14 @@ export function buildSpeedDialPages(params: {
   liveHistory?: LiveHistoryEntry[];
   mergedRecentlyPlayed: Track[];
   likedSongs?: Track[];
-  subscribedArtists: ArtistSummary[];
-  syncedPlaylists: PlaylistSummary[];
-  personalMixes: PlaylistSummary[];
   localPlaylists: UserPlaylist[];
-  savedAlbums: AlbumSummary[];
   sections: HomeSection[];
 }): SpeedDialEntry[][] {
   const seen = new Set<string>();
   const collected: SpeedDialEntry[] = [];
 
   const canonicalKey = (entry: SpeedDialEntry): string => {
-    if (entry.kind === "playlist" || entry.kind === "synced-playlist") {
+    if (entry.kind === "playlist") {
       return `playlist:${entry.id.replace(/^VL/, "")}`;
     }
     return `${entry.kind}:${entry.id}`;
@@ -147,7 +140,7 @@ export function buildSpeedDialPages(params: {
     });
   }
 
-  // 3. User listening history (persisted LibraryContext tracks) & Google Liked Songs
+  // Recent plays and likes from this profile.
   for (const track of [...params.mergedRecentlyPlayed, ...(params.likedSongs ?? []).slice(0, 8)]) {
     pushUnique({
       key: `song:${track.videoId}`,
@@ -161,50 +154,7 @@ export function buildSpeedDialPages(params: {
     });
   }
 
-  // 4. Top subscribed artists (rendered in circular frames)
-  for (const artist of params.subscribedArtists.slice(0, 6)) {
-    pushUnique({
-      key: `artist:${artist.browseId}`,
-      kind: "artist",
-      id: artist.browseId,
-      title: artist.name,
-      subtitle: "Artist",
-      thumbnail: artist.thumbnail,
-      artist,
-    });
-  }
-
-  // 5. Synced YouTube Music playlists & personal mixes
-  for (const pl of [...params.personalMixes, ...params.syncedPlaylists].slice(0, 8)) {
-    pushUnique({
-      key: `synced-playlist:${pl.playlistId}`,
-      kind: "synced-playlist",
-      id: pl.playlistId,
-      title: pl.title,
-      subtitle:
-        typeof pl.trackCount === "number"
-          ? `${pl.trackCount} tracks`
-          : pl.author || "Playlist",
-      thumbnail: pl.thumbnail,
-      playlist: pl,
-    });
-  }
-
-  // 6. Saved albums
-  for (const album of params.savedAlbums.slice(0, 6)) {
-    pushUnique({
-      key: `album:${album.browseId}`,
-      kind: "album",
-      id: album.browseId,
-      title: album.title,
-      subtitle: album.artist,
-      thumbnail: album.thumbnail,
-      explicit: album.explicit,
-      album,
-    });
-  }
-
-  // 7. Non-empty local playlists
+  // Non-empty local playlists
   for (const local of params.localPlaylists) {
     if (local.tracks.length === 0) continue;
     pushUnique({
@@ -366,7 +316,6 @@ export function buildQuickPickTracks(params: {
 }
 
 export function buildForgottenFavorites(params: {
-  syncedLikedSongs: Track[];
   likedSongs: Track[];
   mergedRecentlyPlayed: Track[];
   sections: HomeSection[];
@@ -377,12 +326,10 @@ export function buildForgottenFavorites(params: {
   );
 
   // Older liked songs (skip top 3 most recently liked) + tail of listening history
-  const olderSyncedLikes = params.syncedLikedSongs.slice(3).reverse();
   const olderLocalLikes = params.likedSongs.slice(3).reverse();
   const olderHistory = params.mergedRecentlyPlayed.slice(4);
 
   const primaryOlderPool = dedupeTracks([
-    ...olderSyncedLikes,
     ...olderLocalLikes,
     ...olderHistory,
   ]).filter((t) => !recentTopIds.has(t.videoId));

@@ -3,8 +3,8 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Compass, Download, Heart, Home, Menu, Pin, Plus, Radio, RefreshCw, Search, X } from "lucide-react";
-import type { NavTab, PlaylistSummary } from "@/types/music";
+import { Bookmark, Compass, Download, Heart, Home, Menu, Pin, Plus, Radio, Search, X } from "lucide-react";
+import type { NavTab } from "@/types/music";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 
@@ -22,9 +22,7 @@ interface SidebarProps {
   onToggle: () => void;
   onSelectTab: (tab: NavTab) => void;
   selectedPlaylistId: string | null;
-  selectedSyncedPlaylistId: string | null;
   onSelectPlaylist: (playlistId: string) => void;
-  onSelectSyncedPlaylist: (playlist: PlaylistSummary) => void;
   onQuickCreatePlaylist: (title: string) => void;
 }
 
@@ -33,13 +31,13 @@ function trackCount(count: number) {
 }
 
 export function Sidebar({
-  activeTab, collapsed, onToggle, onSelectTab, selectedPlaylistId, selectedSyncedPlaylistId,
-  onSelectPlaylist, onSelectSyncedPlaylist, onQuickCreatePlaylist,
+  activeTab, collapsed, onToggle, onSelectTab, selectedPlaylistId,
+  onSelectPlaylist, onQuickCreatePlaylist,
 }: SidebarProps) {
   const drawer = useRef<HTMLDialogElement>(null);
   const create = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState("");
-  const { likedSongs, playlists, syncedPlaylists, personalMixes, isAuthenticated, isSyncing, refreshSync } = useLibrary();
+  const { likedSongs, playlists } = useLibrary();
   const { offlineTracks } = useOffline();
 
   const rows = [
@@ -54,11 +52,6 @@ export function Sidebar({
     ...playlists.map(playlist => ({
       key: playlist.id, title: playlist.name, subtitle: trackCount(playlist.tracks.length), icon: null,
       active: selectedPlaylistId === playlist.id, select: () => onSelectPlaylist(playlist.id),
-    })),
-    ...[...syncedPlaylists, ...personalMixes].map(playlist => ({
-      key: "sync-" + playlist.playlistId, title: playlist.title, icon: null,
-      subtitle: playlist.author || (playlist.trackCount == null ? "YouTube Music" : trackCount(playlist.trackCount)),
-      active: selectedSyncedPlaylistId === playlist.playlistId, select: () => onSelectSyncedPlaylist(playlist),
     })),
   ];
 
@@ -77,7 +70,7 @@ export function Sidebar({
   const nav = (
     <nav aria-label="Main navigation" className="music-nav">
       {navigation.map(({ id, label, icon: Icon }) => {
-        const active = activeTab === id && !selectedPlaylistId && !selectedSyncedPlaylistId;
+        const active = activeTab === id && !selectedPlaylistId;
         return (
           <button key={id} type="button" title={label} aria-label={label}
             className={id === "search" ? "mobile-search" : undefined}
@@ -97,12 +90,6 @@ export function Sidebar({
           onClick={() => { setName(""); create.current?.showModal(); }}>
           <Plus size={21} /><span>New playlist</span>
         </button>
-        {isAuthenticated && (
-          <button type="button" className="music-round grid" aria-label="Sync library"
-            disabled={isSyncing} onClick={() => void refreshSync()}>
-            <RefreshCw size={16} className={isSyncing ? "animate-spin" : ""} />
-          </button>
-        )}
       </div>
       <div className="playlist-scroll glass-scroll">
         {rows.map(({key, title, subtitle, icon: Icon, active, select}) => (

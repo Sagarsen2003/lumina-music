@@ -7,7 +7,6 @@ import {
   ArrowUp,
   Check,
   ChevronLeft,
-  Disc,
   HardDrive,
   Heart,
   History,
@@ -15,24 +14,18 @@ import {
   Pencil,
   Play,
   Plus,
-  RefreshCw,
   Shuffle,
   SlidersHorizontal,
   Trash2,
-  Users,
 } from "lucide-react";
 import type {
-  AlbumSummary,
-  ArtistSummary,
-  PlaylistSummary,
   Track,
   UserPlaylist,
 } from "@/types/music";
 import { useAudio } from "@/context/AudioContext";
-import { useMusicSync } from "./MusicSync";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
-import { useLiveHistory, importMusicHistory } from "@/lib/live-history";
+import { useLiveHistory } from "@/lib/live-history";
 import { ArtworkImage, GlassButton, GlassCard } from "@/components/ui/LiquidGlass";
 import { TrackRow } from "@/components/TrackRow";
 import { VirtualizedTrackList } from "@/components/VirtualizedTrackList";
@@ -41,9 +34,6 @@ interface LibraryViewProps {
   selectedPlaylistId: string | null;
   onSelectPlaylist: (playlistId: string | null) => void;
   onStartRadio: (track: Track) => void;
-  onOpenSyncedPlaylist?: (playlist: PlaylistSummary) => void;
-  onOpenArtist?: (artist: ArtistSummary) => void;
-  onOpenAlbum?: (album: AlbumSummary) => void;
 }
 
 function subscribeNetwork(onChange: () => void) {
@@ -65,49 +55,19 @@ export function LibraryView({
   selectedPlaylistId,
   onSelectPlaylist,
   onStartRadio,
-  onOpenSyncedPlaylist,
-  onOpenArtist,
-  onOpenAlbum,
 }: LibraryViewProps) {
   const { playQueue, setEqOpen, isShuffled, toggleShuffle } = useAudio();
   const {
     likedSongs,
     playlists,
     recentlyPlayed,
-    mergedRecentlyPlayed,
-    syncedPlaylists,
-    personalMixes,
-    savedAlbums,
-    subscribedArtists,
-    isAuthenticated,
     userEmail,
-    isSyncing,
-    ytmConnected,
-    refreshSync,
     createPlaylist,
     renamePlaylist,
     deletePlaylist,
     removeFromPlaylist,
     reorderPlaylistTrack,
   } = useLibrary();
-  const [historyNotice, setHistoryNotice] = useState("");
-  const historyFile = React.useRef<HTMLInputElement>(null);
-  async function readHistory(file: File) {
-    if (file.size > 50 * 1024 * 1024) {
-      setHistoryNotice("Choose a watch-history.json file under 50 MB.");
-      return;
-    }
-    setHistoryNotice("Reading your history on this device...");
-    try {
-      const count = importMusicHistory(userEmail?.toLowerCase() || "guest", await file.text());
-      setHistoryNotice(count === null ? "No YouTube Music plays found. Choose your Takeout watch-history.json file."
-        : count === 0 ? "Your current recent plays are newer than this export."
-        : count + (count === 1 ? " track" : " tracks") + " from Takeout in Recently Played.");
-    } catch {
-      setHistoryNotice("Choose the extracted watch-history.json file from Google Takeout.");
-    }
-  }
-  const { history: musicHistory } = useMusicSync();
   const { liveTracks } = useLiveHistory(userEmail?.toLowerCase() || "guest");
   const { offlineTracks, totalOfflineBytes, importFiles } =
     useOffline();
@@ -116,9 +76,7 @@ export function LibraryView({
     const seen = new Set<string>();
     const out: Track[] = [];
     for (const track of [
-      ...musicHistory,
       ...liveTracks,
-      ...mergedRecentlyPlayed,
       ...recentlyPlayed,
     ]) {
       if (!track?.videoId || seen.has(track.videoId)) continue;
@@ -127,7 +85,7 @@ export function LibraryView({
       if (out.length >= 25) break;
     }
     return out;
-  }, [musicHistory, liveTracks, mergedRecentlyPlayed, recentlyPlayed]);
+  }, [liveTracks, recentlyPlayed]);
 
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
@@ -495,17 +453,6 @@ export function LibraryView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {(isAuthenticated || ytmConnected) && (
-            <GlassButton
-              variant="pill"
-              disabled={isSyncing}
-              onClick={() => void refreshSync()}
-              className="px-4 py-2 rounded-full text-xs font-medium text-ink gap-1.5"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
-              <span>{isSyncing ? "Syncing…" : "Sync Google Library"}</span>
-            </GlassButton>
-          )}
           <GlassButton
             variant="accent"
             onClick={() => setShowCreate((v) => !v)}
@@ -515,30 +462,6 @@ export function LibraryView({
             <span>New Playlist</span>
           </GlassButton>
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {!isAuthenticated && (
-          <button className="liquid-glass-pill px-4 py-2 rounded-full text-xs font-semibold"
-            onClick={() => window.dispatchEvent(new Event("trigger-google-oauth"))}>
-            Connect YouTube library
-          </button>
-        )}
-        <button onClick={() => historyFile.current?.click()}
-          className="liquid-glass-pill flex gap-2 items-center px-4 py-2 rounded-full text-xs font-semibold">
-          <History size={15} /> Import YouTube Music history
-        </button>
-        <input ref={historyFile} hidden type="file" accept=".json,application/json" aria-label="Choose watch-history.json"
-          onChange={event => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            if (file) void readHistory(file);
-          }} />
-        <p className="text-xs text-muted leading-relaxed">
-          Choose watch-history.json from <a href="https://takeout.google.com/" target="_blank" rel="noreferrer" className="underline">Google Takeout</a>.
-          {" "}Up to 36 recent music plays stay in this browser.
-        </p>
-        {historyNotice && <p role="status" className="w-full text-sm">{historyNotice}</p>}
       </div>
 
       {showCreate && (
@@ -663,121 +586,6 @@ export function LibraryView({
         ))}
       </div>
 
-      {/* Synced YouTube Music Playlists & Mixes */}
-      {(syncedPlaylists.length > 0 || personalMixes.length > 0) && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-lg font-bold text-ink">
-              <ListMusic className="w-4.5 h-4.5 text-rose-800" />
-              <h2>YouTube Music Playlists</h2>
-            </div>
-            <span className="text-xs text-muted">
-              {syncedPlaylists.length + personalMixes.length} synced
-            </span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {[...syncedPlaylists, ...personalMixes].map((pl) => (
-              <GlassCard
-                key={`ytm-pl-${pl.playlistId}`}
-                onClick={() => onOpenSyncedPlaylist?.(pl)}
-                className="group p-4 cursor-pointer flex flex-col justify-between gap-3"
-              >
-                {pl.thumbnail ? (
-                  <ArtworkImage
-                    src={pl.thumbnail}
-                    alt={pl.title}
-                    className="w-full aspect-square shadow-xl"
-                    roundedClass="rounded-[18px]"
-                  />
-                ) : (
-                  <div className="aspect-square rounded-[18px] bg-white/8 border border-white/15 flex items-center justify-center">
-                    <ListMusic className="w-11 h-11 text-muted" />
-                  </div>
-                )}
-                <div>
-                  <div className="text-sm font-semibold text-ink truncate">
-                    {pl.title}
-                  </div>
-                  <div className="text-xs text-muted truncate mt-0.5">
-                    {typeof pl.trackCount === "number"
-                      ? `${pl.trackCount} songs`
-                      : pl.author || "YouTube Music"}
-                  </div>
-                </div>
-              </GlassCard>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Subscribed Artists from Google Account */}
-      {subscribedArtists.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-lg font-bold text-ink">
-              <Users className="w-4.5 h-4.5 text-sky-800" />
-              <h2>Subscribed Artists</h2>
-            </div>
-            <span className="text-xs text-muted">
-              {subscribedArtists.length} channels
-            </span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
-            {subscribedArtists.map((artist) => (
-              <GlassCard
-                key={`sub-artist-${artist.browseId}`}
-                onClick={() => onOpenArtist?.(artist)}
-                className="p-3.5 cursor-pointer text-center space-y-2.5"
-              >
-                <ArtworkImage
-                  src={artist.thumbnail}
-                  alt={artist.name}
-                  className="w-full aspect-square border border-white/20 shadow-lg"
-                  roundedClass="rounded-full"
-                />
-                <div className="text-xs font-semibold text-ink truncate">
-                  {artist.name}
-                </div>
-              </GlassCard>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Saved Albums */}
-      {savedAlbums.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center gap-2 text-lg font-bold text-ink">
-            <Disc className="w-4.5 h-4.5 text-secondary" />
-            <h2>Saved Albums</h2>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {savedAlbums.map((album) => (
-              <GlassCard
-                key={`saved-alb-${album.browseId}`}
-                onClick={() => onOpenAlbum?.(album)}
-                className="p-4 cursor-pointer flex flex-col justify-between gap-3"
-              >
-                <ArtworkImage
-                  src={album.thumbnail}
-                  alt={album.title}
-                  className="w-full aspect-square shadow-xl"
-                  roundedClass="rounded-[18px]"
-                />
-                <div>
-                  <div className="text-sm font-semibold text-ink truncate">
-                    {album.title}
-                  </div>
-                  <div className="text-xs text-muted truncate mt-0.5">
-                    {album.artist}
-                  </div>
-                </div>
-              </GlassCard>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Recently Played */}
       {combinedRecents.length > 0 && (
         <section className="space-y-3">
@@ -786,7 +594,7 @@ export function LibraryView({
               <History className="w-4.5 h-4.5 text-secondary" />
               <h2>Recently Played</h2>
             </div>
-            <span className="text-xs text-muted">{musicHistory.length ? "YouTube Music and Lumina" : "On this device"}</span>
+            <span className="text-xs text-muted">On this device</span>
           </div>
           <div className="liquid-glass rounded-[26px] p-2.5">
             {combinedRecents.slice(0, 12).map((track, idx) => (

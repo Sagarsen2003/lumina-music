@@ -4,7 +4,6 @@ import React, { useEffect, useRef } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  Heart,
   History,
   Play,
   Radio,
@@ -35,8 +34,6 @@ interface FeedViewProps {
   onRetry: () => void;
   onOpenAlbum: (album: AlbumSummary) => void;
   onOpenPlaylist: (playlist: PlaylistSummary) => void;
-  onOpenSyncedPlaylist?: (playlist: PlaylistSummary) => void;
-  onOpenLikedSongs?: () => void;
   onStartRadio: (track: Track) => void;
 }
 
@@ -186,26 +183,19 @@ export function FeedView({
   onRetry,
   onOpenAlbum,
   onOpenPlaylist,
-  onOpenSyncedPlaylist,
-  onOpenLikedSongs,
   onStartRadio,
 }: FeedViewProps) {
   const { playTrack, playQueue, palette } = useAudio();
   const {
-    mergedRecentlyPlayed,
     recentlyPlayed,
     clearRecentlyPlayed,
-    syncedPlaylists,
-    personalMixes,
-    likedSongs,
-    isAuthenticated,
   } = useLibrary();
   const header = TAB_HEADER[tab];
 
   // Pre-warm top visible tracks so clicking any song starts audio instantaneously
   useEffect(() => {
     const ids: string[] = [];
-    for (const recent of mergedRecentlyPlayed.slice(0, 3)) {
+    for (const recent of recentlyPlayed.slice(0, 3)) {
       ids.push(recent.videoId);
     }
     for (const sec of sections) {
@@ -220,7 +210,7 @@ export function FeedView({
     if (ids.length > 0) {
       warmStreamBatch(ids);
     }
-  }, [sections, mergedRecentlyPlayed]);
+  }, [sections, recentlyPlayed]);
 
   // Pick a compelling hero item (prefer first playlist/album, or first song)
   const heroCandidate = (() => {
@@ -344,7 +334,7 @@ export function FeedView({
       </div>
 
       {/* Home Top Shelf: Recently Played */}
-      {tab === "home" && mergedRecentlyPlayed.length > 0 && (
+      {tab === "home" && recentlyPlayed.length > 0 && (
         <section className="carousel-section space-y-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -369,12 +359,12 @@ export function FeedView({
           </div>
 
           <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
-            {mergedRecentlyPlayed.map((track, idx) => (
+            {recentlyPlayed.map((track, idx) => (
               <GlassCard
                 key={`recent-${track.videoId}-${idx}`}
                 onPointerEnter={() => warmStreamUrl(track.videoId)}
                 onPointerDown={() => warmStreamUrl(track.videoId)}
-                onClick={() => playTrack(track, mergedRecentlyPlayed, idx)}
+                onClick={() => playTrack(track, recentlyPlayed, idx)}
                 className="group w-[156px] sm:w-[178px] shrink-0 snap-start p-3 cursor-pointer"
               >
                 <div className="relative aspect-square w-full mb-2.5">
@@ -395,78 +385,6 @@ export function FeedView({
                 </div>
                 <div className="text-[11px] text-muted truncate mt-0.5">
                   <ArtistLinks track={track} />
-                </div>
-              </GlassCard>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Personalized Synced Playlists & Liked Songs Shelves on Home */}
-      {tab === "home" && (syncedPlaylists.length > 0 || personalMixes.length > 0 || (isAuthenticated && likedSongs.length > 0)) && (
-        <section className="carousel-section space-y-3.5">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-                Your Library Sync
-              </h2>
-              <p className="text-xs sm:text-sm text-muted mt-0.5">
-                Synced YouTube Music playlists, mixes & liked songs
-              </p>
-            </div>
-          </div>
-
-          <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
-            {likedSongs.length > 0 && onOpenLikedSongs && (
-              <GlassCard
-                onClick={onOpenLikedSongs}
-                className="group w-[168px] sm:w-[192px] shrink-0 snap-start p-3 cursor-pointer"
-              >
-                <div className="aspect-square rounded-[16px] bg-gradient-to-br from-rose-500 via-pink-500 to-fuchsia-600 flex items-center justify-center mb-3 shadow-xl">
-                  <Heart className="w-12 h-12 text-white fill-white" />
-                </div>
-                <div className="text-[14px] font-semibold text-ink truncate">
-                  Liked Songs
-                </div>
-                <div className="text-[12px] text-muted truncate mt-0.5">
-                  {likedSongs.length} synced tracks
-                </div>
-              </GlassCard>
-            )}
-
-            {[...syncedPlaylists, ...personalMixes].slice(0, 12).map((pl) => (
-              <GlassCard
-                key={`home-sync-${pl.playlistId}`}
-                onPointerEnter={() =>
-                  prefetchCollection(
-                    onOpenSyncedPlaylist ? "synced-playlist" : "playlist",
-                    pl.playlistId
-                  )
-                }
-                onClick={() =>
-                  onOpenSyncedPlaylist
-                    ? onOpenSyncedPlaylist(pl)
-                    : onOpenPlaylist(pl)
-                }
-                className="group w-[168px] sm:w-[192px] shrink-0 snap-start p-3 cursor-pointer"
-              >
-                <div className="relative aspect-square w-full mb-3">
-                  <ArtworkImage
-                    src={pl.thumbnail}
-                    alt={pl.title}
-                    className="w-full h-full shadow-[0_18px_36px_-10px_rgba(0,0,0,0.7)]"
-                    roundedClass="rounded-[16px]"
-                  />
-                  <div className="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-black/60 border border-white/25 flex items-center justify-center hover-reveal transition-opacity shadow-xl">
-                    <Play className="w-4.5 h-4.5 text-white fill-white ml-0.5" />
-                  </div>
-                </div>
-                <div className="text-[14px] font-semibold text-ink truncate">
-                  {pl.title}
-                </div>
-                <div className="text-[12px] text-muted truncate mt-0.5">
-                  {pl.author || "YouTube Music"}
-                  {typeof pl.trackCount === "number" ? ` · ${pl.trackCount}` : ""}
                 </div>
               </GlassCard>
             ))}

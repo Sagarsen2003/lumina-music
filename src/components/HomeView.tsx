@@ -40,7 +40,6 @@ import type {
 } from "@/types/music";
 import { upgradeArtworkUrl } from "@/lib/format";
 import { useAudio } from "@/context/AudioContext";
-import { useMusicSync } from "./MusicSync";
 import { useLibrary } from "@/context/LibraryContext";
 import { fetchCollectionCached, prefetchCollection } from "@/lib/collection-cache";
 import { broadcastPlaybackActivity, useLiveHistory } from "@/lib/live-history";
@@ -69,7 +68,6 @@ interface HomeViewProps {
   onOpenAlbum: (album: AlbumSummary) => void;
   onOpenArtist: (artist: ArtistSummary) => void;
   onOpenPlaylist: (playlist: PlaylistSummary) => void;
-  onOpenSyncedPlaylist: (playlist: PlaylistSummary) => void;
   onOpenLibraryPlaylist: (playlistId: string) => void;
   onStartRadio: (track: Track) => void;
   onShowToast?: (message: string) => void;
@@ -492,7 +490,6 @@ export function HomeView({
   onOpenAlbum,
   onOpenArtist,
   onOpenPlaylist,
-  onOpenSyncedPlaylist,
   onOpenLibraryPlaylist,
   onStartRadio,
   onShowToast,
@@ -507,22 +504,14 @@ export function HomeView({
   } = useAudio();
   const {
     likedSongs,
-    syncedLikedSongs,
     playlists,
-    mergedRecentlyPlayed,
-    playlistSeeds,
-    syncedPlaylists,
-    personalMixes,
-    savedAlbums,
-    subscribedArtists,
-    ytmConnected,
-    isAuthenticated,
+    recentlyPlayed,
     userEmail,
     isLiked,
     toggleLike,
   } = useLibrary();
 
-  const { history: musicHistory, picks: musicPicks } = useMusicSync();
+  const playlistSeeds = useMemo(() => playlists.flatMap(list => list.tracks.slice(0, 3)), [playlists]);
   const speedDialScope = userEmail ? userEmail.toLowerCase() : "guest";
   const { entries: liveHistory, liveTracks } = useLiveHistory(speedDialScope);
   const { pinnedEntries, pinnedKeySet, togglePin } =
@@ -532,19 +521,18 @@ export function HomeView({
   const effectiveRecentTracks = useMemo(() => {
     const seen = new Set<string>();
     const out: Track[] = [];
-    for (const track of [...liveTracks, ...mergedRecentlyPlayed]) {
+    for (const track of [...liveTracks, ...recentlyPlayed]) {
       if (!track?.videoId || seen.has(track.videoId)) continue;
       seen.add(track.videoId);
       out.push(track);
       if (out.length >= 25) break;
     }
     return out;
-  }, [liveTracks, mergedRecentlyPlayed]);
+  }, [liveTracks, recentlyPlayed]);
 
-  const latestSeedTrack = [...effectiveRecentTracks, ...musicHistory, ...likedSongs, ...playlistSeeds]
+  const latestSeedTrack = [...effectiveRecentTracks, ...likedSongs, ...playlistSeeds]
     .find(track => !isNativeTrack(track.videoId)) ?? null;
-  const hasPersonalFeed = Boolean(musicHistory.length || musicPicks.length || effectiveRecentTracks.length || subscribedArtists.length ||
-    likedSongs.length || syncedPlaylists.length);
+  const hasPersonalFeed = Boolean(effectiveRecentTracks.length || likedSongs.length || playlistSeeds.length);
 
   // Mood filter state
   const [activeMood, setActiveMood] = useState<MoodChip>("All");
@@ -666,7 +654,7 @@ export function HomeView({
   // Pre-warm top visible streams
   useEffect(() => {
     const ids: string[] = [];
-    for (const r of mergedRecentlyPlayed.slice(0, 3)) {
+    for (const r of recentlyPlayed.slice(0, 3)) {
       ids.push(r.videoId);
     }
     for (const sec of sections) {
@@ -679,7 +667,7 @@ export function HomeView({
       if (ids.length >= 8) break;
     }
     if (ids.length > 0) warmStreamBatch(ids);
-  }, [sections, mergedRecentlyPlayed]);
+  }, [sections, recentlyPlayed]);
 
   // Derived collections for Home sections
   const speedDialPages = useMemo(
@@ -689,11 +677,7 @@ export function HomeView({
         liveHistory,
         mergedRecentlyPlayed: effectiveRecentTracks,
         likedSongs,
-        subscribedArtists,
-        syncedPlaylists,
-        personalMixes,
         localPlaylists: playlists,
-        savedAlbums,
         sections,
       }),
     [
@@ -701,11 +685,7 @@ export function HomeView({
       liveHistory,
       effectiveRecentTracks,
       likedSongs,
-      subscribedArtists,
-      syncedPlaylists,
-      personalMixes,
       playlists,
-      savedAlbums,
       sections,
     ]
   );
@@ -722,8 +702,7 @@ export function HomeView({
   const listenAgainCarouselItems = useMemo<HomeSectionItem[]>(
     () =>
       listenAgainEntries.map((entry) => ({
-        kind:
-          entry.kind === "synced-playlist" ? "playlist" : entry.kind,
+        kind: entry.kind,
         id: entry.id,
         title: entry.title,
         subtitle: entry.subtitle,
@@ -740,43 +719,28 @@ export function HomeView({
     [sections, listenAgainCarouselItems]
   );
 
-  const syncedPlaylistIdSet = useMemo(
-    () =>
-      new Set([
-        ...syncedPlaylists.map((p) => p.playlistId.replace(/^VL/, "")),
-        ...personalMixes.map((p) => p.playlistId.replace(/^VL/, "")),
-        ...liveHistory
-          .filter((e) => e.kind === "synced-playlist")
-          .map((e) => e.id.replace(/^VL/, "")),
-      ]),
-    [liveHistory, personalMixes, syncedPlaylists]
-  );
-
   const radioSeed = seededQuickPicks?.seedVideoId === latestSeedTrack?.videoId ? seededQuickPicks : null;
-  const generatedPicks = useMemo(
+  const quickPickTracks = useMemo(
     () =>
       buildQuickPickTracks({
         sections,
         mergedRecentlyPlayed: effectiveRecentTracks,
         likedSongs,
-        playlistSeeds: [...musicHistory, ...playlistSeeds],
+        playlistSeeds,
         seededRadioTracks: radioSeed?.tracks,
       }),
-    [sections, effectiveRecentTracks, likedSongs, playlistSeeds, musicHistory, radioSeed]
+    [sections, effectiveRecentTracks, likedSongs, playlistSeeds, radioSeed]
   );
-  const quickPickTracks = musicPicks.length ? musicPicks : generatedPicks;
 
   const forgottenFavorites = useMemo(
     () =>
       buildForgottenFavorites({
-        syncedLikedSongs,
         likedSongs,
         mergedRecentlyPlayed: effectiveRecentTracks,
         sections,
         shuffleSeed: forgottenSeed,
       }),
     [
-      syncedLikedSongs,
       likedSongs,
       effectiveRecentTracks,
       sections,
@@ -897,14 +861,7 @@ export function HomeView({
       const busyKey = entry.key;
       setBusyPlayKey(busyKey);
       try {
-        const fetchType =
-          entry.kind === "synced-playlist"
-            ? "synced-playlist"
-            : entry.kind === "album"
-              ? "album"
-              : entry.kind === "artist"
-                ? "artist"
-                : "playlist";
+        const fetchType = entry.kind === "album" || entry.kind === "artist" ? entry.kind : "playlist";
         const payload = await fetchCollectionCached(fetchType, entry.id);
         if (request !== dialRequest.current) return;
         if (payload?.tracks && payload.tracks.length > 0) {
@@ -915,7 +872,7 @@ export function HomeView({
               seedTrack: payload.tracks[0],
             });
           } else if (
-            (entry.kind === "playlist" || entry.kind === "synced-playlist") &&
+            entry.kind === "playlist" &&
             entry.playlist
           ) {
             broadcastPlaybackActivity({
@@ -1039,17 +996,12 @@ export function HomeView({
       const key = `${item.kind}:${item.id}`;
       setBusyPlayKey(key);
       try {
-        const isSyncedPl =
-          item.kind === "playlist" &&
-          syncedPlaylistIdSet.has(item.id.replace(/^VL/, ""));
         const payload = await fetchCollectionCached(
           item.kind === "artist"
             ? "artist"
             : item.kind === "album"
               ? "album"
-              : isSyncedPl
-                ? "synced-playlist"
-                : "playlist",
+              : "playlist",
           item.id
         );
         if (payload?.tracks && payload.tracks.length > 0) {
@@ -1061,7 +1013,7 @@ export function HomeView({
             });
           } else if (item.kind === "playlist" && item.playlist) {
             broadcastPlaybackActivity({
-              kind: isSyncedPl ? "synced-playlist" : "playlist",
+              kind: "playlist",
               playlist: item.playlist,
               seedTrack: payload.tracks[0],
             });
@@ -1073,18 +1025,14 @@ export function HomeView({
         } else if (item.kind === "album" && item.album) {
           onOpenAlbum(item.album);
         } else if (item.kind === "playlist" && item.playlist) {
-          if (isSyncedPl) {
-            onOpenSyncedPlaylist(item.playlist);
-          } else {
-            onOpenPlaylist(item.playlist);
-          }
+          onOpenPlaylist(item.playlist);
         }
       } finally {
         setBusyPlayKey((prev) => (prev === key ? null : prev));
         void idx;
       }
     },
-    [onOpenAlbum, onOpenArtist, onOpenPlaylist, onOpenSyncedPlaylist, onShowToast, playQueue, syncedPlaylistIdSet]
+    [onOpenAlbum, onOpenArtist, onOpenPlaylist, onShowToast, playQueue]
   );
 
   const handleSelectCarouselItem = useCallback(
@@ -1104,18 +1052,14 @@ export function HomeView({
         return;
       }
       if (item.kind === "playlist" && item.playlist) {
-        if (syncedPlaylistIdSet.has(item.id.replace(/^VL/, ""))) {
-          onOpenSyncedPlaylist(item.playlist);
-        } else {
-          onOpenPlaylist(item.playlist);
-        }
+        onOpenPlaylist(item.playlist);
         return;
       }
       if (item.kind === "artist" && item.artist) {
         onOpenArtist(item.artist);
       }
     },
-    [onOpenAlbum, onOpenArtist, onOpenPlaylist, onOpenSyncedPlaylist, playTrack, syncedPlaylistIdSet]
+    [onOpenAlbum, onOpenArtist, onOpenPlaylist, playTrack]
   );
 
   const handlePrefetchCarouselItem = useCallback((item: HomeSectionItem) => {
@@ -1132,11 +1076,10 @@ export function HomeView({
 
   // Quick-play for "From your library"
   const handleQuickPlayLibraryPlaylist = useCallback(
-    async (
+    (
       source:
         | { kind: "liked" }
         | { kind: "local"; id: string; title: string; tracks: Track[] }
-        | { kind: "synced"; playlist: PlaylistSummary }
     ) => {
       if (source.kind === "liked") {
         if (likedSongs.length > 0) {
@@ -1154,25 +1097,8 @@ export function HomeView({
         }
         return;
       }
-
-      const key = `lib-sync:${source.playlist.playlistId}`;
-      setBusyPlayKey(key);
-      try {
-        const payload = await fetchCollectionCached(
-          "synced-playlist",
-          source.playlist.playlistId
-        );
-        if (payload?.tracks && payload.tracks.length > 0) {
-          playQueue(payload.tracks, 0);
-          onShowToast?.(`Playing ${source.playlist.title}`);
-        } else {
-          onOpenSyncedPlaylist(source.playlist);
-        }
-      } finally {
-        setBusyPlayKey((prev) => (prev === key ? null : prev));
-      }
     },
-    [likedSongs, onOpenLibraryPlaylist, onOpenSyncedPlaylist, onShowToast, playQueue]
+    [likedSongs, onOpenLibraryPlaylist, playQueue]
   );
 
   const renderExtraSection = useCallback(
@@ -1580,15 +1506,6 @@ export function HomeView({
               </section>
             )}
 
-            {musicHistory.length > 0 && renderExtraSection({
-              id: "music-history",
-              title: "YouTube Music history",
-              items: musicHistory.map(track => ({
-                kind: "song", id: track.videoId, title: track.title,
-                subtitle: track.artist, thumbnail: track.thumbnail, track,
-              })),
-            })}
-
             {/* 2B. "Listen again" (Live Reactive History Shelf with Framer Motion Layout) */}
             {listenAgainCarouselItems.length > 0 && (
               <MediaCarousel
@@ -1614,7 +1531,7 @@ export function HomeView({
             <QuickPicksGrid
               title="Quick picks"
               subtitle={
-                musicPicks.length ? "From YouTube Music" : radioSeed?.seedTitle
+                radioSeed?.seedTitle
                   ? `Inspired by "${radioSeed.seedTitle}" · ${radioSeed.seedArtist}`
                   : hasPersonalFeed ? "Based on your plays and library" : "Start radio based on a song"
               }
@@ -1628,25 +1545,6 @@ export function HomeView({
               }
               onPlayAll={() => playQueue(quickPickTracks, 0)}
             />
-
-            {subscribedArtists.length > 0 && renderExtraSection({
-              id: "youtube-subscriptions",
-              title: "Your subscriptions",
-              items: subscribedArtists.map(artist => ({
-                kind: "artist", id: artist.browseId, title: artist.name,
-                subtitle: "Subscribed", thumbnail: artist.thumbnail, artist,
-              })),
-            })}
-            {syncedLikedSongs.length > 0 && renderExtraSection({
-              id: "youtube-likes",
-              title: "Liked on YouTube",
-              items: syncedLikedSongs.slice(0, 20).map(track => ({
-                kind: "song", id: track.videoId, title: track.title,
-                subtitle: track.artist, thumbnail: track.thumbnail, track,
-              })),
-            })}
-            {(ytmConnected || isAuthenticated) &&
-              extraSections.map(renderExtraSection)}
 
             {/* 4. "Mixed for You" (4 Smart Personalized Daily Mixes) */}
             <section className="carousel-section space-y-3.5">
@@ -1758,9 +1656,7 @@ export function HomeView({
                     </h2>
                   </div>
                   <p className="text-xs sm:text-sm text-muted mt-0.5">
-                    {isAuthenticated
-                      ? "Your synced Google / YouTube Music playlists & likes"
-                      : "Your liked songs, local mixes & connected playlists"}
+                    Your liked songs and playlists on this device
                   </p>
                 </div>
 
@@ -1873,57 +1769,6 @@ export function HomeView({
                   </GlassCard>
                 ))}
 
-                {/* Synced YouTube Music Playlists & Mixes */}
-                {[...syncedPlaylists, ...personalMixes]
-                  .slice(0, 14)
-                  .map((pl) => {
-                    const isBusy = busyPlayKey === `lib-sync:${pl.playlistId}`;
-                    return (
-                      <GlassCard
-                        key={`lib-sync-${pl.playlistId}`}
-                        onPointerEnter={() =>
-                          prefetchCollection("synced-playlist", pl.playlistId)
-                        }
-                        onClick={() => onOpenSyncedPlaylist(pl)}
-                        className="group w-[168px] sm:w-[196px] shrink-0 snap-start p-3 cursor-pointer"
-                      >
-                        <div className="relative aspect-square w-full mb-3">
-                          <ArtworkImage
-                            src={pl.thumbnail}
-                            alt={pl.title}
-                            className="w-full h-full shadow-[0_18px_36px_-10px_rgba(0,0,0,0.7)]"
-                            roundedClass="rounded-[16px]"
-                          />
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleQuickPlayLibraryPlaylist({
-                                kind: "synced",
-                                playlist: pl,
-                              });
-                            }}
-                            aria-label={`Quick play ${pl.title}`}
-                            className="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-black/70 border border-white/30 flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-y-1 sm:group-hover:translate-y-0 transition-all shadow-xl hover:scale-105 cursor-pointer"
-                          >
-                            {isBusy ? (
-                              <Loader2 className="w-4 h-4 text-ink animate-spin" />
-                            ) : (
-                              <Play className="w-4 h-4 text-white fill-white ml-0.5" />
-                            )}
-                          </button>
-                        </div>
-                        <div className="text-[14px] font-semibold text-ink truncate">
-                          {pl.title}
-                        </div>
-                        <div className="text-[12px] text-muted truncate mt-0.5">
-                          {typeof pl.trackCount === "number"
-                            ? `${pl.trackCount} songs`
-                            : pl.author || "YouTube Music"}
-                        </div>
-                      </GlassCard>
-                    );
-                  })}
               </div>
             </section>
 
@@ -2033,9 +1878,7 @@ export function HomeView({
               />
             )}
 
-            {!ytmConnected &&
-              !isAuthenticated &&
-              extraSections.map(renderExtraSection)}
+            {extraSections.map(renderExtraSection)}
           </div>
         )}
 
@@ -2124,11 +1967,7 @@ export function HomeView({
                 if (target.album) onOpenAlbum(target.album);
                 else if (target.artist) onOpenArtist(target.artist);
                 else if (target.playlist) {
-                  if (target.kind === "synced-playlist") {
-                    onOpenSyncedPlaylist(target.playlist);
-                  } else {
-                    onOpenPlaylist(target.playlist);
-                  }
+                      onOpenPlaylist(target.playlist);
                 }
               }}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-white/12 transition-colors cursor-pointer text-left"

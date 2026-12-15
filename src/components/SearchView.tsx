@@ -39,14 +39,13 @@ interface SearchViewProps {
   onOpenAlbum: (album: AlbumSummary) => void;
   onOpenArtist: (artist: ArtistSummary) => void;
   onOpenPlaylist: (playlist: PlaylistSummary) => void;
-  onOpenSyncedPlaylist?: (playlist: PlaylistSummary) => void;
   onOpenLibraryPlaylist?: (playlistId: string) => void;
   onStartRadio: (track: Track) => void;
 }
 
 type SearchScope = "ytmusic" | "library";
 type YtmFilterChip = "all" | "songs" | "videos" | "artists" | "albums" | "playlists";
-type LibraryFilterChip = "all" | "songs" | "playlists" | "albums" | "artists";
+type LibraryFilterChip = "all" | "songs" | "playlists";
 
 const YTM_FILTERS: Array<{ id: YtmFilterChip; label: string }> = [
   { id: "songs", label: "Songs" },
@@ -59,8 +58,6 @@ const YTM_FILTERS: Array<{ id: YtmFilterChip; label: string }> = [
 const LIBRARY_FILTERS: Array<{ id: LibraryFilterChip; label: string }> = [
   { id: "songs", label: "Songs" },
   { id: "playlists", label: "Playlists" },
-  { id: "albums", label: "Albums" },
-  { id: "artists", label: "Artists" },
 ];
 
 const DISCOVERY_CHIPS = [
@@ -186,7 +183,6 @@ export function SearchView({
   onOpenAlbum,
   onOpenArtist,
   onOpenPlaylist,
-  onOpenSyncedPlaylist,
   onOpenLibraryPlaylist,
   onStartRadio,
 }: SearchViewProps) {
@@ -194,10 +190,6 @@ export function SearchView({
   const {
     likedSongs,
     playlists,
-    syncedPlaylists,
-    personalMixes,
-    savedAlbums,
-    subscribedArtists,
   } = useLibrary();
 
   const [scope, setScope] = useState<SearchScope>("ytmusic");
@@ -282,7 +274,7 @@ export function SearchView({
 
   const setQuery = onQueryChange;
 
-  // Library instant local/synced filtering
+  // Search this profile’s local library.
   const libraryMatches = useMemo(() => {
     const q = trimmed.toLowerCase();
     const seenVideo = new Set<string>();
@@ -304,23 +296,11 @@ export function SearchView({
         matchStr(t.title) || matchStr(t.artist) || matchStr(t.album?.name)
     );
     const localPls = playlists.filter((pl) => matchStr(pl.name));
-    const cloudPls = [...syncedPlaylists, ...personalMixes].filter(
-      (pl) => matchStr(pl.title) || matchStr(pl.author)
-    );
-    const albums = savedAlbums.filter(
-      (a) => matchStr(a.title) || matchStr(a.artist)
-    );
-    const artists = subscribedArtists.filter((a) => matchStr(a.name));
-
-    return { songs, localPls, cloudPls, albums, artists };
+    return { songs, localPls };
   }, [
     trimmed,
     likedSongs,
     playlists,
-    syncedPlaylists,
-    personalMixes,
-    savedAlbums,
-    subscribedArtists,
   ]);
 
   const handleOpenTopResult = () => {
@@ -378,7 +358,7 @@ export function SearchView({
   };
 
   const handleQuickPlayCollection = async (
-    type: "album" | "playlist" | "artist" | "synced-playlist",
+    type: "album" | "playlist" | "artist",
     id: string,
     fallbackOpen: () => void
   ) => {
@@ -1208,11 +1188,8 @@ export function SearchView({
           ========================================================= */}
       {scope === "library" && (
         <div className="space-y-8">
-          {libraryMatches.songs.length === 0 &&
-          libraryMatches.localPls.length === 0 &&
-          libraryMatches.cloudPls.length === 0 &&
-          libraryMatches.albums.length === 0 &&
-          libraryMatches.artists.length === 0 ? (
+          {(libFilter === "playlists" || !libraryMatches.songs.length) &&
+          (libFilter === "songs" || !libraryMatches.localPls.length) ? (
             <div className="liquid-glass rounded-[28px] p-10 text-center space-y-2">
               <Library className="w-9 h-9 text-muted mx-auto" />
               <h2 className="text-lg font-semibold text-ink">
@@ -1221,8 +1198,7 @@ export function SearchView({
                   : "Search your Library"}
               </h2>
               <p className="text-sm text-muted">
-                Liked songs, synced YouTube Music playlists, albums &amp;
-                subscribed artists appear here.
+                Search your liked songs and local playlists.
               </p>
             </div>
           ) : (
@@ -1252,8 +1228,7 @@ export function SearchView({
                 )}
 
               {(libFilter === "all" || libFilter === "playlists") &&
-                (libraryMatches.localPls.length > 0 ||
-                  libraryMatches.cloudPls.length > 0) && (
+                libraryMatches.localPls.length > 0 && (
                   <section className="space-y-3">
                     <div className="flex items-center gap-2">
                       <ListMusic className="w-4 h-4 text-muted" />
@@ -1287,102 +1262,6 @@ export function SearchView({
                         </GlassCard>
                       ))}
 
-                      {libraryMatches.cloudPls.map((pl) => (
-                        <GlassCard
-                          key={`lib-cpl-${pl.playlistId}`}
-                          onPointerEnter={() =>
-                            prefetchCollection("synced-playlist", pl.playlistId)
-                          }
-                          onClick={() =>
-                            onOpenSyncedPlaylist
-                              ? onOpenSyncedPlaylist(pl)
-                              : onOpenPlaylist(pl)
-                          }
-                          className="w-[168px] shrink-0 p-3 cursor-pointer"
-                        >
-                          <ArtworkImage
-                            src={pl.thumbnail}
-                            alt={pl.title}
-                            className="w-full aspect-square mb-2.5"
-                            roundedClass="rounded-[16px]"
-                          />
-                          <div className="text-sm font-semibold text-ink truncate">
-                            {pl.title}
-                          </div>
-                          <div className="text-xs text-muted truncate mt-0.5">
-                            {typeof pl.trackCount === "number"
-                              ? `${pl.trackCount} songs`
-                              : pl.author || "Synced Playlist"}
-                          </div>
-                        </GlassCard>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-              {(libFilter === "all" || libFilter === "albums") &&
-                libraryMatches.albums.length > 0 && (
-                  <section className="space-y-3">
-                    <h2 className="text-xl font-bold text-ink">Albums</h2>
-                    <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
-                      {libraryMatches.albums.map((album) => (
-                        <GlassCard
-                          key={`lib-alb-${album.browseId}`}
-                          onPointerEnter={() =>
-                            prefetchCollection("album", album.browseId)
-                          }
-                          onClick={() => onOpenAlbum(album)}
-                          className="w-[168px] shrink-0 p-3 cursor-pointer"
-                        >
-                          <ArtworkImage
-                            src={album.thumbnail}
-                            alt={album.title}
-                            className="w-full aspect-square mb-2.5"
-                            roundedClass="rounded-[16px]"
-                          />
-                          <div className="text-sm font-semibold text-ink truncate">
-                            {album.title}
-                          </div>
-                          <div className="text-xs text-muted truncate mt-0.5">
-                            <ArtistLinks
-                              artistName={album.artist}
-                              thumbnail={album.thumbnail}
-                            />
-                          </div>
-                        </GlassCard>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-              {(libFilter === "all" || libFilter === "artists") &&
-                libraryMatches.artists.length > 0 && (
-                  <section className="space-y-3">
-                    <h2 className="text-xl font-bold text-ink">Artists</h2>
-                    <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
-                      {libraryMatches.artists.map((artist) => (
-                        <GlassCard
-                          key={`lib-art-${artist.browseId}`}
-                          onPointerEnter={() =>
-                            prefetchCollection("artist", artist.browseId)
-                          }
-                          onClick={() => onOpenArtist(artist)}
-                          className="w-[152px] shrink-0 p-3.5 text-center cursor-pointer"
-                        >
-                          <ArtworkImage
-                            src={artist.thumbnail}
-                            alt={artist.name}
-                            className="w-28 h-28 mx-auto mb-2.5 border border-white/20"
-                            roundedClass="rounded-full"
-                          />
-                          <div className="text-sm font-semibold text-ink truncate">
-                            {artist.name}
-                          </div>
-                          <div className="text-[11px] text-muted mt-0.5">
-                            Subscribed Artist
-                          </div>
-                        </GlassCard>
-                      ))}
                     </div>
                   </section>
                 )}

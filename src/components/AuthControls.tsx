@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { youtubeAuthorization } from "@/lib/google-permissions";
 import { signIn } from "next-auth/react";
 import {
   AudioLines,
@@ -13,13 +12,10 @@ import {
   KeyRound,
   Loader2,
   LogOut,
-  RefreshCw,
-  Sparkles,
   User,
   X,
 } from "lucide-react";
 import { useAudio } from "@/context/AudioContext";
-import { MusicSyncSettings } from "./MusicSync";
 import { useLibrary } from "@/context/LibraryContext";
 import { useGlassOpacity } from "@/lib/glass-settings";
 import { ArtworkImage } from "@/components/ui/LiquidGlass";
@@ -184,27 +180,10 @@ function AppearanceAndPlaybackControls({
   );
 }
 
-interface AuthControlsProps {
-  isSyncingLive?: boolean;
-  onSyncLiveNow?: () => void;
-}
-
-export function AuthControls({
-  isSyncingLive = false,
-  onSyncLiveNow,
-}: AuthControlsProps = {}) {
+export function AuthControls() {
   const {
     userProfile,
     authLoading,
-    isAuthenticated,
-    ytmConnected,
-    isSyncing,
-    syncIncomplete,
-    lastSyncedAt,
-    subscribedArtists,
-    syncedLikedSongs,
-    syncedPlaylists,
-    refreshSync,
     signOutAccount,
   } = useLibrary();
   const {
@@ -271,7 +250,7 @@ export function AuthControls({
     };
   }, []);
 
-  const handleGoogleSignIn = useCallback(async (connectYouTube = false) => {
+  const handleGoogleSignIn = useCallback(async () => {
     if (signingIn) return;
     setMenuOpen(false);
     setAuthNotice(null);
@@ -291,13 +270,7 @@ export function AuthControls({
       resetTimer = window.setTimeout(() => {
         setSigningIn(false);
       }, 6000);
-      // Ask an already paired companion for a fresh snapshot on OAuth return.
-      try { sessionStorage.setItem("lumina:oauth-start", String(Date.now())); } catch { /* optional */ }
-      const result = (await signIn(
-        "google",
-        { callbackUrl: window.location.href },
-        connectYouTube ? youtubeAuthorization : undefined
-      )) as { error?: string } | undefined;
+      const result = await signIn("google", { callbackUrl: window.location.href });
       if (result?.error) {
         window.clearTimeout(resetTimer);
         setAuthNotice(`Sign-in error: ${result.error}`);
@@ -309,14 +282,6 @@ export function AuthControls({
       setSigningIn(false);
     }
   }, [checkAuthStatus, signingIn]);
-
-  useEffect(() => {
-    const onTriggerLogin = () => setMenuOpen(true);
-    window.addEventListener("trigger-google-oauth", onTriggerLogin);
-    return () => {
-      window.removeEventListener("trigger-google-oauth", onTriggerLogin);
-    };
-  }, []);
 
   const redirectUri =
     typeof window !== "undefined"
@@ -330,49 +295,6 @@ export function AuthControls({
       window.setTimeout(() => setCopiedRedirect(false), 1800);
     });
   };
-
-  const hasActiveCloudSync = ytmConnected || isAuthenticated;
-  const syncBusy = isSyncing || isSyncingLive;
-
-  const totals = [
-    [syncedLikedSongs.length, "like"],
-    [syncedPlaylists.length, "playlist"],
-    [subscribedArtists.length, "subscription"],
-  ].map(([count, name]) => `${count} ${name}${count === 1 ? "" : "s"}`).join(" / ");
-
-  const syncCard = (
-    <div data-testid="live-sync-badge" className="px-3 py-2 rounded-xl bg-white/5 space-y-2 text-xs">
-      <p className="text-secondary leading-relaxed">
-        {hasActiveCloudSync
-          ? syncIncomplete
-            ? "Some YouTube data could not refresh. Try syncing again or reconnect your account."
-            : syncBusy || !lastSyncedAt
-              ? "Syncing your YouTube library..."
-              : totals
-          : "Optional read-only access to your YouTube playlists, likes and subscriptions. Google has not verified this permission yet."}
-      </p>
-      <button
-        type="button"
-        disabled={syncBusy || signingIn}
-        onClick={() => {
-          if (!hasActiveCloudSync) {
-            void handleGoogleSignIn(true);
-            return;
-          }
-          if (onSyncLiveNow) onSyncLiveNow();
-          else void refreshSync();
-        }}
-        className="liquid-glass-pill flex items-center justify-center gap-2 w-full py-2 rounded-xl text-ink font-medium cursor-pointer"
-      >
-        <RefreshCw size={14} className={syncBusy ? "animate-spin" : ""} />
-        {hasActiveCloudSync ? "Sync YouTube Library" : "Connect YouTube library"}
-      </button>
-      {hasActiveCloudSync && syncIncomplete && (
-        <button type="button" onClick={() => void handleGoogleSignIn(true)}
-          className="w-full text-center text-xs font-semibold hover:underline">Reconnect YouTube</button>
-      )}
-    </div>
-  );
 
   return (
     <div className="relative">
@@ -454,8 +376,6 @@ export function AuthControls({
                   </div>
                 </div>
 
-                <MusicSyncSettings />
-                {syncCard}
 
                 <AppearanceAndPlaybackControls
                   opacityPct={opacityPct}
@@ -528,34 +448,24 @@ export function AuthControls({
                 <div className="px-2 pt-1">
                   <h2 className="font-semibold text-base tracking-tight">Your music on Lumina</h2>
                   <p className="text-xs text-secondary leading-relaxed mt-1">
-                    Bring your YouTube likes, playlists and subscriptions into Home with read-only access.
-                    Google may show an unverified app warning.
+                    Google shares your name, email and profile photo. Your music library stays in this browser.
                   </p>
                 </div>
-                <button type="button" onClick={() => void handleGoogleSignIn(true)}
-                  disabled={signingIn}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--ink)] text-[var(--page)] py-3 px-2 text-xs font-semibold">
-                  <RefreshCw size={15} /> Sign in with Google &amp; sync YouTube
-                </button>
                 <button
                   type="button"
                   onClick={() => void handleGoogleSignIn()}
                   disabled={signingIn}
-                  className="w-full liquid-glass-pill specular-shine px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 text-xs font-semibold text-ink hover:bg-white/15 transition-colors cursor-pointer disabled:opacity-70"
+                  className="w-full bg-[var(--ink)] text-[var(--page)] px-3.5 py-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold hover:opacity-90 transition-colors cursor-pointer disabled:opacity-70"
                 >
                   {signingIn ? (
                     <Loader2 className="w-3.5 h-3.5 text-rose-800 animate-spin shrink-0" />
                   ) : (
-                    <Sparkles className="w-3.5 h-3.5 text-rose-800 shrink-0" />
+                    <User className="w-4 h-4 shrink-0" />
                   )}
                   <span>
                     {signingIn ? "Redirecting to Google…" : "Sign in with Google"}
                   </span>
                 </button>
-
-                <p className="text-xs text-secondary leading-relaxed px-2">
-                  Basic sign-in uses only your name, email and profile photo. Automatic YouTube Music history requires the desktop companion.
-                </p>
 
                 <AppearanceAndPlaybackControls
                   opacityPct={opacityPct}
@@ -632,12 +542,7 @@ export function AuthControls({
 
             <div className="rounded-2xl bg-white/[0.06] border border-white/10 p-3.5 space-y-2 text-xs text-ink leading-relaxed">
               <p>
-                1. For optional library sync, enable <strong>YouTube Data API v3</strong> in Google
-                Cloud Console and create a Web Application OAuth client with scope{" "}
-                <code className="px-1 py-0.5 rounded bg-[var(--wash)] text-rose-800">
-                  youtube.readonly
-                </code>
-                .
+                1. Create a Web application OAuth client in Google Cloud Console.
               </p>
               <p>2. Add this Authorized Redirect URI:</p>
               <div className="flex items-center gap-2 rounded-xl bg-[var(--wash)] border border-white/10 px-2.5 py-2">

@@ -27,10 +27,7 @@ import { useAudio } from "@/context/AudioContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 import { ArtistNavigationProvider } from "@/context/NavigationContext";
-import {
-  broadcastPlaybackActivity,
-  useLiveHistorySyncEngine,
-} from "@/lib/live-history";
+import { broadcastPlaybackActivity } from "@/lib/live-history";
 import { AmbientMesh } from "@/components/AmbientMesh";
 import { Sidebar } from "@/components/Sidebar";
 import { CapsulePlayer } from "@/components/CapsulePlayer";
@@ -152,19 +149,6 @@ function persistHomeCacheSnapshot(scopeKey: string, sections: HomeSection[]) {
   }
 }
 
-function clearHomeCacheSnapshot(scopeKey: string) {
-  try {
-    const key = `${HOME_CACHE_STORAGE_PREFIX}${scopeKey}`;
-    homeCacheMemoMap.delete(key);
-    window.localStorage.removeItem(key);
-    for (const listener of homeCacheListeners) {
-      listener();
-    }
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 export function MusicApp({ showDownloads = false }: { showDownloads?: boolean }) {
   const {
     currentTrack,
@@ -178,10 +162,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
   } = useAudio();
   const {
     createPlaylist,
-    ytmConnected,
-    isAuthenticated,
     userEmail,
-    refreshSync,
   } = useLibrary();
   const { offlineError, clearOfflineError } = useOffline();
   const scopeKey = userEmail ? userEmail.toLowerCase() : "guest";
@@ -322,44 +303,6 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
     };
   }, [activeTab, feedCache, feedErrors, scopeKey]);
 
-  const lastOAuthSyncRef = useRef(0);
-
-  const handleExternalPlaysDetected = useCallback(() => {
-    showToast("Updated your recent plays");
-    if (ytmConnected) {
-      void fetchFeed("home", true);
-    }
-    if (ytmConnected || isAuthenticated) {
-      void refreshSync();
-    }
-  }, [fetchFeed, isAuthenticated, refreshSync, showToast, ytmConnected]);
-
-  // Automatically keep Google OAuth Likes, Playlists & Subscriptions fresh on tab return
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    lastOAuthSyncRef.current = Date.now();
-    const syncGoogleAccountOnReturn = () => {
-      if (document.visibilityState === "hidden") return;
-      const now = Date.now();
-      if (now - lastOAuthSyncRef.current < 180_000) return;
-      lastOAuthSyncRef.current = now;
-      void refreshSync();
-    };
-    window.addEventListener("focus", syncGoogleAccountOnReturn);
-    document.addEventListener("visibilitychange", syncGoogleAccountOnReturn);
-    return () => {
-      window.removeEventListener("focus", syncGoogleAccountOnReturn);
-      document.removeEventListener("visibilitychange", syncGoogleAccountOnReturn);
-    };
-  }, [isAuthenticated, refreshSync]);
-
-  const { isSyncingLive, syncLiveHistoryNow } = useLiveHistorySyncEngine({
-    scopeKey,
-    ytmConnected,
-    isAuthenticated,
-    onExternalPlaysDetected: handleExternalPlaysDetected,
-  });
-
   // Background pre-warm Explore & Radio tabs after Home settles so launch & active audio stay instant
   useEffect(() => {
     if (!feedCache.home) return;
@@ -369,38 +312,6 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
     }, 1500);
     return () => window.clearTimeout(timer);
   }, [feedCache.home, feedCache.radio, fetchFeed]);
-
-  // Refetch personalized home feed whenever BitChord session connects or disconnects
-  useEffect(() => {
-    const refreshHomeNow = () => {
-      setFeedCache({});
-      clearHomeCacheSnapshot(scopeKey);
-      void fetchFeed("home", true);
-    };
-    window.addEventListener("ytm-bridge-connected", refreshHomeNow);
-    window.addEventListener("ytm-bridge-disconnected", refreshHomeNow);
-    return () => {
-      window.removeEventListener("ytm-bridge-connected", refreshHomeNow);
-      window.removeEventListener("ytm-bridge-disconnected", refreshHomeNow);
-    };
-  }, [fetchFeed, scopeKey]);
-
-  useEffect(() => {
-    if (!ytmConnected) return;
-    let cancelled = false;
-    fetch(`/api/home?tab=home&t=${Date.now()}`)
-      .then((res) => res.json())
-      .then((data: { sections?: HomeSection[] }) => {
-        if (!cancelled && Array.isArray(data.sections)) {
-          setFeedCache((prev) => ({ ...prev, home: data.sections }));
-          persistHomeCacheSnapshot(scopeKey, data.sections);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [scopeKey, ytmConnected]);
 
   const handleSelectTab = (tab: NavTab) => {
     setActiveTab(tab);
@@ -412,20 +323,6 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
     setActiveTab("library");
     setSelectedPlaylistId(playlistId);
     setCollectionStack([]);
-  };
-
-  const handleSelectSyncedPlaylist = (playlist: PlaylistSummary) => {
-    broadcastPlaybackActivity({ kind: "synced-playlist", playlist }, scopeKey);
-    setSelectedPlaylistId(null);
-    setCollectionStack([
-      {
-        type: "synced-playlist",
-        id: playlist.playlistId,
-        title: playlist.title,
-        subtitle: playlist.author || "YouTube Music",
-        thumbnail: playlist.thumbnail,
-      },
-    ]);
   };
 
   const handleQuickCreatePlaylist = (name: string) => {
@@ -543,8 +440,6 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
       ? collectionStack[collectionStack.length - 1]
       : null;
 
-  const selectedSyncedPlaylistId =
-    activeCollection?.type === "synced-playlist" ? activeCollection.id : null;
 
   useEffect(() => {
     mainRef.current?.scrollTo(0, 0);
@@ -568,9 +463,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
               }
             }}
             selectedPlaylistId={selectedPlaylistId}
-            selectedSyncedPlaylistId={selectedSyncedPlaylistId}
             onSelectPlaylist={handleSelectPlaylist}
-            onSelectSyncedPlaylist={handleSelectSyncedPlaylist}
             onQuickCreatePlaylist={handleQuickCreatePlaylist}
           />
 
@@ -628,15 +521,7 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
             >
               <ListMusic size={18} />
             </button>
-            <AuthControls
-              isSyncingLive={isSyncingLive}
-              onSyncLiveNow={() => {
-                if (ytmConnected || isAuthenticated) {
-                  void refreshSync();
-                }
-                void syncLiveHistoryNow({ manual: true });
-              }}
-            />
+            <AuthControls />
           </div>
       </header>
 
@@ -671,7 +556,6 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
                     onOpenAlbum={openAlbum}
                     onOpenArtist={openArtist}
                     onOpenPlaylist={openPlaylist}
-                    onOpenSyncedPlaylist={handleSelectSyncedPlaylist}
                     onOpenLibraryPlaylist={(playlistId) =>
                       handleSelectPlaylist(playlistId)
                     }
@@ -689,9 +573,6 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
                     selectedPlaylistId={selectedPlaylistId}
                     onSelectPlaylist={handleSelectPlaylist}
                     onStartRadio={handleStartRadio}
-                    onOpenSyncedPlaylist={handleSelectSyncedPlaylist}
-                    onOpenArtist={openArtist}
-                    onOpenAlbum={openAlbum}
                   />
                 </ViewErrorBoundary>
               </div>
@@ -708,7 +589,6 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
                     onOpenAlbum={openAlbum}
                     onOpenArtist={openArtist}
                     onOpenPlaylist={openPlaylist}
-                    onOpenSyncedPlaylist={handleSelectSyncedPlaylist}
                     onOpenLibraryPlaylist={(playlistId) =>
                       handleSelectPlaylist(playlistId)
                     }
@@ -747,8 +627,6 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
                     }}
                     onOpenAlbum={openAlbum}
                     onOpenPlaylist={openPlaylist}
-                    onOpenSyncedPlaylist={handleSelectSyncedPlaylist}
-                    onOpenLikedSongs={() => handleSelectPlaylist("liked")}
                     onStartRadio={handleStartRadio}
                   />
                 </ViewErrorBoundary>

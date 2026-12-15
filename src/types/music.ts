@@ -187,11 +187,7 @@ export type RepeatMode = "off" | "all" | "one";
 
 export type NavTab = "home" | "new" | "radio" | "search" | "library";
 
-export type LiveHistoryItemKind =
-  | "song"
-  | "album"
-  | "playlist"
-  | "synced-playlist";
+export type LiveHistoryItemKind = "song" | "album" | "playlist";
 
 export interface LiveHistoryEntry {
   key: string;
@@ -202,7 +198,7 @@ export interface LiveHistoryEntry {
   thumbnail: string;
   explicit?: boolean;
   timestamp: number;
-  source: "local" | "ytmusic";
+  source: "local";
   track?: Track;
   album?: AlbumSummary;
   playlist?: PlaylistSummary;

@@ -1,21 +1,16 @@
 "use client";
 
-import type { CachedPlaylistsSyncPayload, CachedLikedSyncPayload } from "@/lib/server/sync-cache";
 import React, {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  useState,
   useSyncExternalStore,
 } from "react";
 import { signOut, useSession } from "next-auth/react";
 import type {
-  AlbumSummary,
-  ArtistSummary,
   LibraryExportPayload,
-  PlaylistSummary,
   Track,
   UserPlaylist,
 } from "@/types/music";
@@ -31,7 +26,6 @@ const LEGACY_V1_KEY = "liquid-glass-music:library:v1";
 const STORAGE_PREFIX = "liquid-glass-music:library:v2:";
 
 interface StoredLibraryState {
-  hiddenLikes?: string[];
   likedSongs: Track[];
   playlists: UserPlaylist[];
   recentlyPlayed: Track[];
@@ -52,47 +46,10 @@ const DEFAULT_STATE: StoredLibraryState = {
   recentlyPlayed: [],
 };
 
-interface SyncState {
-  syncedPlaylists: PlaylistSummary[];
-  syncedLikedSongs: Track[];
-  personalMixes: PlaylistSummary[];
-  playlistSeeds: Track[];
-  savedAlbums: AlbumSummary[];
-  subscribedArtists: ArtistSummary[];
-  ytmConnected: boolean;
-  isSyncing: boolean;
-  lastSyncedAt: number | null;
-  syncIncomplete?: boolean;
-}
-
-const DEFAULT_SYNC_STATE: SyncState = {
-  syncedPlaylists: [],
-  syncedLikedSongs: [],
-  personalMixes: [],
-  playlistSeeds: [],
-  savedAlbums: [],
-  subscribedArtists: [],
-  ytmConnected: false,
-  isSyncing: false,
-  lastSyncedAt: null,
-};
-
 interface LibraryContextValue {
   likedSongs: Track[];
   playlists: UserPlaylist[];
   recentlyPlayed: Track[];
-  mergedRecentlyPlayed: Track[];
-  syncedPlaylists: PlaylistSummary[];
-  syncedLikedSongs: Track[];
-  personalMixes: PlaylistSummary[];
-  playlistSeeds: Track[];
-  savedAlbums: AlbumSummary[];
-  subscribedArtists: ArtistSummary[];
-  ytmConnected: boolean;
-  isSyncing: boolean;
-  lastSyncedAt: number | null;
-  syncIncomplete?: boolean;
-  isAuthenticated: boolean;
   userEmail: string | null;
   userProfile: AccountUserProfile | null;
   authLoading: boolean;
@@ -119,8 +76,6 @@ interface LibraryContextValue {
     fromIndex: number,
     toIndex: number
   ) => void;
-  isSubscribedArtist: (artistId: string) => boolean;
-  refreshSync: () => Promise<void>;
   signOutAccount: () => Promise<void>;
   exportLibrary: () => LibraryExportPayload;
   downloadLibraryExport: () => void;
@@ -167,7 +122,6 @@ function parseStoredLibrary(raw: string | null): StoredLibraryState {
   try {
     const parsed = JSON.parse(raw) as Partial<StoredLibraryState>;
     return {
-      hiddenLikes: Array.isArray(parsed.hiddenLikes) ? parsed.hiddenLikes.filter(id => typeof id === "string") : [],
       likedSongs: Array.isArray(parsed.likedSongs)
         ? parsed.likedSongs.filter(isValidTrack).map(sanitizeTrack)
         : [],
@@ -265,84 +219,6 @@ function updateScopedLibraryStore(
 
 const emptySubscribe = () => () => {};
 
-const SYNC_STORAGE_PREFIX = "liquid-glass-music:sync-v1:";
-const syncListeners = new Set<() => void>();
-const syncSnapshotCache = new Map<
-  string,
-  { raw: string | null; value: SyncState }
->();
-
-function getSyncStorageKey(scopeKey: string): string {
-  return `${SYNC_STORAGE_PREFIX}${scopeKey}`;
-}
-
-function getScopedSyncSnapshot(scopeKey: string): SyncState {
-  try {
-    const raw = window.localStorage.getItem(getSyncStorageKey(scopeKey));
-    const existing = syncSnapshotCache.get(scopeKey);
-    if (existing && existing.raw === raw) {
-      return existing.value;
-    }
-    if (!raw) {
-      syncSnapshotCache.set(scopeKey, { raw, value: DEFAULT_SYNC_STATE });
-      return DEFAULT_SYNC_STATE;
-    }
-    const parsed = JSON.parse(raw) as Partial<SyncState>;
-    const normalized: SyncState = {
-      syncedPlaylists: Array.isArray(parsed.syncedPlaylists)
-        ? parsed.syncedPlaylists
-        : [],
-      syncedLikedSongs: Array.isArray(parsed.syncedLikedSongs)
-        ? parsed.syncedLikedSongs.filter(isValidTrack)
-        : [],
-      personalMixes: Array.isArray(parsed.personalMixes)
-        ? parsed.personalMixes
-        : [],
-      playlistSeeds: Array.isArray(parsed.playlistSeeds)
-        ? parsed.playlistSeeds.filter(isValidTrack)
-        : [],
-      savedAlbums: Array.isArray(parsed.savedAlbums) ? parsed.savedAlbums : [],
-      subscribedArtists: Array.isArray(parsed.subscribedArtists)
-        ? parsed.subscribedArtists
-        : [],
-      ytmConnected: Boolean(parsed.ytmConnected),
-      isSyncing: false,
-      syncIncomplete: Boolean(parsed.syncIncomplete),
-      lastSyncedAt:
-        typeof parsed.lastSyncedAt === "number" ? parsed.lastSyncedAt : null,
-    };
-    syncSnapshotCache.set(scopeKey, { raw, value: normalized });
-    return normalized;
-  } catch {
-    return DEFAULT_SYNC_STATE;
-  }
-}
-
-function getServerSyncSnapshot(): SyncState {
-  return DEFAULT_SYNC_STATE;
-}
-
-function subscribeSyncStore(listener: () => void): () => void {
-  syncListeners.add(listener);
-  return () => {
-    syncListeners.delete(listener);
-  };
-}
-
-function writeScopedSyncStore(scopeKey: string, value: SyncState) {
-  const persistable: SyncState = { ...value, isSyncing: false };
-  const serialized = JSON.stringify(persistable);
-  syncSnapshotCache.set(scopeKey, { raw: serialized, value: persistable });
-  try {
-    window.localStorage.setItem(getSyncStorageKey(scopeKey), serialized);
-  } catch {
-    // Ignore storage quota errors
-  }
-  for (const listener of syncListeners) {
-    listener();
-  }
-}
-
 export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
 
@@ -375,121 +251,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     () => false
   );
 
-  const cachedSyncState = useSyncExternalStore(
-    subscribeSyncStore,
-    useCallback(() => getScopedSyncSnapshot(scopeKey), [scopeKey]),
-    getServerSyncSnapshot
-  );
-
-  // Profile-only sessions have a userProfile but no YouTube API access.
-  const isAuthenticated =
-    Boolean(session?.user) &&
-    session?.hasAccessToken === true &&
-    !session?.error;
-
-  const [isSyncing, setIsSyncing] = useState(false);
-
-  const syncState = useMemo<SyncState>(
-    () => ({
-      ...(isAuthenticated ? cachedSyncState : DEFAULT_SYNC_STATE),
-      isSyncing,
-    }),
-    [cachedSyncState, isSyncing, isAuthenticated]
-  );
-
-  const fetchAndApplySyncForScope = useCallback(
-    async (
-      forceFresh: boolean,
-      targetScope: string
-    ) => {
-      if (!isAuthenticated) return DEFAULT_SYNC_STATE;
-      const qs = forceFresh ? "?fresh=1" : "";
-      const prev = getScopedSyncSnapshot(targetScope);
-      const [library, likes]: [(CachedPlaylistsSyncPayload & { authError?: string }) | null, CachedLikedSyncPayload | null] = await Promise.all([
-        fetch(`/api/sync/playlists${qs}`, { cache: "no-store" })
-          .then(res => res.ok ? res.json() : null).catch(() => null),
-        fetch(`/api/sync/liked${qs}`, { cache: "no-store" })
-          .then(res => res.ok ? res.json() : null).catch(() => null),
-      ]);
-      const libraryOk = library?.authenticated && !library.partial && !library.authError;
-      const likesOk = likes?.authenticated && !likes.partial;
-      const complete = libraryOk && likesOk;
-      // A failed API call must not erase the last successful library snapshot.
-      return {
-        ...prev,
-        syncedPlaylists: libraryOk ? library.playlists ?? [] : prev.syncedPlaylists,
-        syncedLikedSongs: likesOk ? likes.tracks ?? [] : prev.syncedLikedSongs,
-        playlistSeeds: libraryOk ? library.playlistSeeds ?? [] : prev.playlistSeeds,
-        subscribedArtists: libraryOk ? library.subscribedArtists ?? [] : prev.subscribedArtists,
-        personalMixes: libraryOk ? library.personalMixes ?? [] : prev.personalMixes,
-        savedAlbums: libraryOk ? library.savedAlbums ?? [] : prev.savedAlbums,
-        syncIncomplete: !complete,
-        isSyncing: false,
-        lastSyncedAt: complete ? Date.now() : prev.lastSyncedAt,
-      } satisfies SyncState;
-    },
-    [isAuthenticated]
-  );
-
-  const refreshSync = useCallback(async () => {
-    setIsSyncing(true);
-    try {
-      const next = await fetchAndApplySyncForScope(true, scopeKey);
-      writeScopedSyncStore(scopeKey, next);
-    } finally {
-      setIsSyncing(false);
-    }
-  }, [fetchAndApplySyncForScope, scopeKey]);
-
   const signOutAccount = useCallback(async () => {
-    setIsSyncing(true);
-    try {
-      writeScopedSyncStore(scopeKey, DEFAULT_SYNC_STATE);
-      if (scopeKey !== "guest") {
-        writeScopedSyncStore("guest", DEFAULT_SYNC_STATE);
-      }
-      if (session?.user) {
-        await signOut({ redirect: false }).catch(() => {});
-      }
-      window.dispatchEvent(new Event("ytm-bridge-disconnected"));
-    } finally {
-      setIsSyncing(false);
-    }
-  }, [scopeKey, session?.user]);
-
-  // Automatically sync in background when session settles (cached playlists render at 0ms)
-  useEffect(() => {
-    if (status === "loading" || !isAuthenticated) return;
-    let cancelled = false;
-
-    fetchAndApplySyncForScope(false, scopeKey)
-      .then((next) => {
-        if (!cancelled) {
-          writeScopedSyncStore(scopeKey, next);
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, [status, isAuthenticated, userEmail, fetchAndApplySyncForScope, scopeKey]);
-
-  const effectiveLikedSongs = useMemo(() => {
-    if (syncState.syncedLikedSongs.length === 0) {
-      return state.likedSongs;
-    }
-    const hidden = new Set(state.hiddenLikes);
-    const seen = new Set(syncState.syncedLikedSongs.map((t) => t.videoId));
-    return [
-      ...syncState.syncedLikedSongs.filter(t => !hidden.has(t.videoId)),
-      ...state.likedSongs.filter((t) => !seen.has(t.videoId)),
-    ];
-  }, [state.likedSongs, state.hiddenLikes, syncState.syncedLikedSongs]);
+    await signOut({ redirect: false });
+  }, []);
 
   const likedIds = useMemo(
-    () => new Set(effectiveLikedSongs.map((t) => t.videoId)),
-    [effectiveLikedSongs]
+    () => new Set(state.likedSongs.map((t) => t.videoId)),
+    [state.likedSongs]
   );
 
   const isLiked = useCallback(
@@ -500,30 +268,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const toggleLike = useCallback(
     (track: Track) => {
       const clean = sanitizeTrack(track);
-      const currentlyLiked = likedIds.has(clean.videoId);
 
       updateScopedLibraryStore(scopeKey, (prev) => {
         const exists = prev.likedSongs.some((t) => t.videoId === clean.videoId);
-        // Read-only sync: removing a YouTube like hides it in Lumina only.
-        const hidden = new Set(prev.hiddenLikes);
-        if (currentlyLiked && syncState.syncedLikedSongs.some(t => t.videoId === clean.videoId)) {
-          hidden.add(clean.videoId);
-        } else {
-          hidden.delete(clean.videoId);
-        }
         return {
           ...prev,
-          hiddenLikes: [...hidden],
-          likedSongs: currentlyLiked
+          likedSongs: exists
             ? prev.likedSongs.filter((t) => t.videoId !== clean.videoId)
-            : exists
-              ? prev.likedSongs
-              : [clean, ...prev.likedSongs],
+            : [clean, ...prev.likedSongs],
         };
       });
-
     },
-    [likedIds, scopeKey, syncState.syncedLikedSongs]
+    [scopeKey]
   );
 
   const recordPlay = useCallback(
@@ -546,8 +302,6 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       recentlyPlayed: [],
     }));
   }, [scopeKey]);
-
-  const mergedRecentlyPlayed = state.recentlyPlayed;
 
   const createPlaylist = useCallback(
     (name: string, description = "", initialTrack?: Track): UserPlaylist => {
@@ -674,21 +428,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [scopeKey]
   );
 
-  const isSubscribedArtist = useCallback(
-    (artistId: string) =>
-      syncState.subscribedArtists.some((a) => a.browseId === artistId),
-    [syncState.subscribedArtists]
-  );
-
   const exportLibrary = useCallback((): LibraryExportPayload => {
     return {
       version: 1,
       exportedAt: new Date().toISOString(),
-      likedSongs: effectiveLikedSongs,
+      likedSongs: state.likedSongs,
       playlists: state.playlists,
       recentlyPlayed: state.recentlyPlayed,
     };
-  }, [effectiveLikedSongs, state.playlists, state.recentlyPlayed]);
+  }, [state.likedSongs, state.playlists, state.recentlyPlayed]);
 
   const downloadLibraryExport = useCallback(() => {
     const payload = exportLibrary();
@@ -787,21 +535,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<LibraryContextValue>(
     () => ({
-      likedSongs: effectiveLikedSongs,
+      likedSongs: state.likedSongs,
       playlists: state.playlists,
       recentlyPlayed: state.recentlyPlayed,
-      mergedRecentlyPlayed,
-      syncedPlaylists: syncState.syncedPlaylists,
-      syncedLikedSongs: syncState.syncedLikedSongs,
-      personalMixes: syncState.personalMixes,
-      playlistSeeds: syncState.playlistSeeds,
-      savedAlbums: syncState.savedAlbums,
-      subscribedArtists: syncState.subscribedArtists,
-      ytmConnected: syncState.ytmConnected,
-      isSyncing: syncState.isSyncing,
-      lastSyncedAt: syncState.lastSyncedAt,
-      syncIncomplete: syncState.syncIncomplete,
-      isAuthenticated,
       userEmail,
       userProfile,
       authLoading,
@@ -816,20 +552,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       addToPlaylist,
       removeFromPlaylist,
       reorderPlaylistTrack,
-      isSubscribedArtist,
-      refreshSync,
       signOutAccount,
       exportLibrary,
       downloadLibraryExport,
       importLibrary,
     }),
     [
-      effectiveLikedSongs,
+      state.likedSongs,
       state.playlists,
       state.recentlyPlayed,
-      mergedRecentlyPlayed,
-      syncState,
-      isAuthenticated,
       userEmail,
       userProfile,
       authLoading,
@@ -844,8 +575,6 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       addToPlaylist,
       removeFromPlaylist,
       reorderPlaylistTrack,
-      isSubscribedArtist,
-      refreshSync,
       signOutAccount,
       exportLibrary,
       downloadLibraryExport,

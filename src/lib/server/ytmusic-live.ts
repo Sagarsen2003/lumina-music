@@ -1,18 +1,12 @@
-import crypto from "node:crypto";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import type YTMusic from "ytmusic-api";
 import type {
   AlbumSummary,
   HomeSection,
   HomeSectionItem,
-  LiveHistoryEntry,
   PlaylistSummary,
   Track,
 } from "@/types/music";
 import { formatTime, upgradeArtworkUrl } from "@/lib/format";
-import { TtlLruCache } from "@/lib/server/lru-cache";
 
 type YtmConstructRequest = (
   endpoint: string,
@@ -30,93 +24,6 @@ function invokeYtmRequest(
   return (
     yt as unknown as { constructRequest: YtmConstructRequest }
   ).constructRequest(endpoint, body, query);
-}
-
-const RECORDED_HISTORY_CACHE = new TtlLruCache<string, LiveHistoryEntry[]>({
-  maxEntries: 60,
-  defaultTtlMs: 24 * 60 * 60 * 1000,
-});
-const DISK_HISTORY_DIR = path.join(os.tmpdir(), "lumina-live-history-v1");
-
-function getDiskScopeFile(scopeKey: string): string {
-  const safeHash = crypto.createHash("sha256").update(scopeKey).digest("hex").slice(0, 24);
-  return path.join(DISK_HISTORY_DIR, `${safeHash}.json`);
-}
-
-function readDiskHistory(scopeKey: string): LiveHistoryEntry[] {
-  try {
-    const file = getDiskScopeFile(scopeKey);
-    if (!fs.existsSync(file)) return [];
-    const raw = fs.readFileSync(file, "utf8");
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as LiveHistoryEntry[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeDiskHistory(scopeKey: string, entries: LiveHistoryEntry[]): void {
-  try {
-    fs.mkdirSync(DISK_HISTORY_DIR, { recursive: true });
-    const file = getDiskScopeFile(scopeKey);
-    fs.writeFileSync(file, JSON.stringify(entries.slice(0, 36)), "utf8");
-  } catch {
-    // Non-fatal fallback to in-memory LRU cache
-  }
-}
-
-export function makeLiveScopeKey(
-  userEmail: string | null | undefined
-): string {
-  const emailPart = userEmail ? userEmail.trim().toLowerCase() : "anon";
-  return emailPart || "anon";
-}
-
-export function normalizeHistoryKey(
-  kind: LiveHistoryEntry["kind"],
-  id: string
-): string {
-  if (kind === "playlist" || kind === "synced-playlist") {
-    return `playlist:${id.replace(/^VL/, "")}`;
-  }
-  return `${kind}:${id}`;
-}
-
-export function getRecordedHistoryBuffer(scopeKeys: string[]): LiveHistoryEntry[] {
-  const merged: LiveHistoryEntry[] = [];
-  const seen = new Set<string>();
-  for (const scope of scopeKeys) {
-    let list = RECORDED_HISTORY_CACHE.get(scope);
-    if (!list) {
-      list = readDiskHistory(scope);
-      if (list.length > 0) {
-        RECORDED_HISTORY_CACHE.set(scope, list);
-      }
-    }
-    for (const item of list) {
-      const k = normalizeHistoryKey(item.kind, item.id);
-      if (seen.has(k)) continue;
-      seen.add(k);
-      merged.push(item);
-    }
-  }
-  return merged.sort((a, b) => b.timestamp - a.timestamp);
-}
-
-export function pushRecordedHistoryBuffer(
-  scopeKeys: string[],
-  entry: LiveHistoryEntry
-): void {
-  const canonical = normalizeHistoryKey(entry.kind, entry.id);
-  for (const scope of scopeKeys) {
-    const prev = RECORDED_HISTORY_CACHE.get(scope) ?? readDiskHistory(scope);
-    const next = [
-      entry,
-      ...prev.filter((item) => normalizeHistoryKey(item.kind, item.id) !== canonical),
-    ].slice(0, 36);
-    RECORDED_HISTORY_CACHE.set(scope, next);
-    writeDiskHistory(scope, next);
-  }
 }
 
 function parseDurationText(text: string | undefined): number {
@@ -157,7 +64,7 @@ function extractBestThumbUrl(renderer: any): string {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function parseResponsiveHistoryRow(renderer: any, ts: number): LiveHistoryEntry | null {
+function parseResponsiveRow(renderer: any): HomeSectionItem | null {
   if (!renderer || typeof renderer !== "object") return null;
 
   const flexCols = Array.isArray(renderer.flexColumns)
@@ -261,15 +168,11 @@ function parseResponsiveHistoryRow(renderer: any, ts: number): LiveHistoryEntry 
     };
 
     return {
-      key: normalizeHistoryKey("song", track.videoId),
       kind: "song",
       id: track.videoId,
       title: track.title,
       subtitle: track.artist,
       thumbnail: track.thumbnail,
-      explicit: track.explicit,
-      timestamp: ts,
-      source: "ytmusic",
       track,
     };
   }
@@ -285,15 +188,11 @@ function parseResponsiveHistoryRow(renderer: any, ts: number): LiveHistoryEntry 
       explicit: isExplicit,
     };
     return {
-      key: normalizeHistoryKey("album", browseId),
       kind: "album",
       id: browseId,
       title: album.title,
       subtitle: album.artist,
       thumbnail: thumb,
-      explicit: isExplicit,
-      timestamp: ts,
-      source: "ytmusic",
       album,
     };
   }
@@ -309,14 +208,11 @@ function parseResponsiveHistoryRow(renderer: any, ts: number): LiveHistoryEntry 
       thumbnail: thumb,
     };
     return {
-      key: normalizeHistoryKey("synced-playlist", playlistId),
-      kind: "synced-playlist",
+      kind: "playlist",
       id: playlistId,
       title: playlist.title,
       subtitle: author,
       thumbnail: thumb,
-      timestamp: ts,
-      source: "ytmusic",
       playlist,
     };
   }
@@ -325,7 +221,7 @@ function parseResponsiveHistoryRow(renderer: any, ts: number): LiveHistoryEntry 
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function parseTwoRowHistoryCard(renderer: any, ts: number): LiveHistoryEntry | null {
+function parseTwoRowCard(renderer: any): HomeSectionItem | null {
   if (!renderer || typeof renderer !== "object") return null;
   const title = collectRunsText(renderer.title);
   if (!title) return null;
@@ -363,14 +259,11 @@ function parseTwoRowHistoryCard(renderer: any, ts: number): LiveHistoryEntry | n
       source: "ytmusic",
     };
     return {
-      key: normalizeHistoryKey("song", watchVideoId),
       kind: "song",
       id: watchVideoId,
       title,
       subtitle: artist,
       thumbnail: thumb,
-      timestamp: ts,
-      source: "ytmusic",
       track,
     };
   }
@@ -385,14 +278,11 @@ function parseTwoRowHistoryCard(renderer: any, ts: number): LiveHistoryEntry | n
       type: "Album",
     };
     return {
-      key: normalizeHistoryKey("album", browseId),
       kind: "album",
       id: browseId,
       title,
       subtitle: artist,
       thumbnail: thumb,
-      timestamp: ts,
-      source: "ytmusic",
       album,
     };
   }
@@ -410,14 +300,11 @@ function parseTwoRowHistoryCard(renderer: any, ts: number): LiveHistoryEntry | n
       thumbnail: thumb,
     };
     return {
-      key: normalizeHistoryKey("synced-playlist", playlistId),
-      kind: "synced-playlist",
+      kind: "playlist",
       id: playlistId,
       title,
       subtitle,
       thumbnail: thumb,
-      timestamp: ts,
-      source: "ytmusic",
       playlist,
     };
   }
@@ -466,7 +353,6 @@ export async function fetchYtMusicHomeSections(
     nextToken = contSlr?.continuations?.[0]?.nextContinuationData?.continuation;
   }
 
-  const now = Date.now();
   const sections: HomeSection[] = [];
 
   for (let sIdx = 0; sIdx < sectionContainers.length; sIdx++) {
@@ -499,13 +385,10 @@ export async function fetchYtMusicHomeSections(
       const child = rawChildren[cIdx];
       if (!child || typeof child !== "object") continue;
 
-      let parsed: LiveHistoryEntry | null = null;
+      let parsed: HomeSectionItem | null = null;
       if (child.musicResponsiveListItemRenderer) {
         hasResponsiveRow = true;
-        parsed = parseResponsiveHistoryRow(
-          child.musicResponsiveListItemRenderer,
-          now - items.length * 1000
-        );
+        parsed = parseResponsiveRow(child.musicResponsiveListItemRenderer);
       } else if (child.musicTwoRowItemRenderer) {
         const twoRow = child.musicTwoRowItemRenderer;
         const pageType: string = String(
@@ -535,38 +418,10 @@ export async function fetchYtMusicHomeSections(
             continue;
           }
         }
-        parsed = parseTwoRowHistoryCard(twoRow, now - items.length * 1000);
+        parsed = parseTwoRowCard(twoRow);
       }
 
-      if (!parsed) continue;
-      if (parsed.kind === "song" && parsed.track) {
-        items.push({
-          kind: "song",
-          id: parsed.track.videoId,
-          title: parsed.track.title,
-          subtitle: parsed.track.artist,
-          thumbnail: parsed.track.thumbnail,
-          track: parsed.track,
-        });
-      } else if (parsed.kind === "album" && parsed.album) {
-        items.push({
-          kind: "album",
-          id: parsed.album.browseId,
-          title: parsed.album.title,
-          subtitle: parsed.album.artist,
-          thumbnail: parsed.album.thumbnail,
-          album: parsed.album,
-        });
-      } else if (parsed.playlist) {
-        items.push({
-          kind: "playlist",
-          id: parsed.playlist.playlistId,
-          title: parsed.playlist.title,
-          subtitle: parsed.playlist.author || "Playlist",
-          thumbnail: parsed.playlist.thumbnail,
-          playlist: parsed.playlist,
-        });
-      }
+      if (parsed) items.push(parsed);
     }
 
     if (items.length === 0) continue;

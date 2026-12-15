@@ -4,8 +4,7 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   ArrowLeft,
-  Bell,
-  Check,
+  ExternalLink,
   Play,
   Radio,
   Shuffle,
@@ -17,7 +16,6 @@ import type {
   Track,
 } from "@/types/music";
 import { useAudio } from "@/context/AudioContext";
-import { useLibrary } from "@/context/LibraryContext";
 import {
   fetchCollectionCached,
   getCachedCollection,
@@ -34,7 +32,7 @@ import { VirtualizedTrackList } from "@/components/VirtualizedTrackList";
 import { ArtistLinks } from "@/components/ArtistLinks";
 
 export interface CollectionTarget {
-  type: "album" | "playlist" | "artist" | "synced-playlist";
+  type: "album" | "playlist" | "artist";
   id: string;
   title: string;
   subtitle?: string;
@@ -60,7 +58,6 @@ export function CollectionView({
   onStartRadio,
 }: CollectionViewProps) {
   const { playQueue } = useAudio();
-  const { isSubscribedArtist } = useLibrary();
 
   const currentKey = `${target.type}:${target.id}`;
   const cachedSync = getCachedCollection(target.type, target.id);
@@ -133,7 +130,6 @@ export function CollectionView({
   const resolvedArtistId =
     data?.id || (target.id.startsWith("lookup:") ? "" : target.id);
 
-  const isSubscribed = Boolean(resolvedArtistId && isSubscribedArtist(resolvedArtistId));
 
   const isArtistView = target.type === "artist";
   const displayedTracks =
@@ -218,9 +214,7 @@ export function CollectionView({
                 {title}
               </h1>
               <p className="text-sm sm:text-base text-secondary">
-                {data?.subscriberCountLabel
-                  ? `${data.subscriberCountLabel} subscribers`
-                  : subtitle || "YouTube Music Artist"}
+                {subtitle || "YouTube Music Artist"}
                 {tracks.length > 0 ? ` · ${tracks.length} top songs` : ""}
               </p>
             </div>
@@ -230,8 +224,7 @@ export function CollectionView({
                 <a href={`https://www.youtube.com/channel/${encodeURIComponent(resolvedArtistId)}`}
                   target="_blank" rel="noreferrer"
                   className="px-5 py-2.5 rounded-full text-sm font-semibold inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-ink border border-white/30">
-                  {isSubscribed ? <Check size={16} /> : <Bell size={16} />}
-                  {isSubscribed ? "Manage on YouTube" : "Subscribe on YouTube"}
+                  <ExternalLink size={16} /> View on YouTube
                 </a>
               )}
 
@@ -283,9 +276,7 @@ export function CollectionView({
 
           <div className="w-full sm:w-auto min-w-0 flex-1 space-y-3">
             <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-              {target.type === "synced-playlist"
-                ? "Synced Playlist"
-                : target.type}
+              {target.type}
               {data?.year ? ` · ${data.year}` : ""}
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">

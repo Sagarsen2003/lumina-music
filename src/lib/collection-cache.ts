@@ -1,16 +1,13 @@
 import type { AlbumSummary, ArtistSummary, PlaylistSummary, Track } from "@/types/music";
 
 export interface CollectionPayload {
-  type: "album" | "playlist" | "artist" | "synced-playlist";
+  type: "album" | "playlist" | "artist";
   id: string;
   title: string;
   subtitle: string;
   year?: number | null;
   thumbnail: string;
   bannerUrl?: string;
-  subscriberCountLabel?: string | null;
-  isSubscribed?: boolean;
-  subscriptionId?: string | null;
   tracks: Track[];
   albums?: AlbumSummary[];
   singles?: AlbumSummary[];
@@ -36,9 +33,6 @@ export function getCollectionApiUrl(
   type: CollectionPayload["type"],
   id: string
 ): string {
-  if (type === "synced-playlist") {
-    return `/api/sync/playlist/${encodeURIComponent(id)}`;
-  }
   if (type === "artist") {
     return `/api/artist/${encodeURIComponent(id)}`;
   }

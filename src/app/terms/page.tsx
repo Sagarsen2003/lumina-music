@@ -4,7 +4,7 @@ import { LegalPageShell, type LegalSection } from "@/components/LegalPageShell";
 export const metadata: Metadata = {
   title: "Terms of Service — Lumina Music",
   description:
-    "Terms of Service for using the Lumina Music web player and optional Google OAuth library sync.",
+    "Terms of Service for using the Lumina Music web player and optional Google sign-in.",
 };
 
 const TERMS_SECTIONS: LegalSection[] = [
@@ -17,14 +17,14 @@ const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: "2. Google Account & YouTube Integration",
     paragraphs: [
-      "Google sign-in is optional. If you separately connect your YouTube library, Lumina Music requests read-only access (youtube.readonly) to display your own YouTube playlists, liked music, and subscriptions inside the player.",
+      "Google sign-in is optional. Your profile selects the library stored in this browser.",
       "You remain responsible for complying with Google's and YouTube's Terms of Service when accessing content through your account.",
     ],
   },
   {
     heading: "3. Third-Party Media & Availability",
     paragraphs: [
-      "You can save Lumina Originals for offline playback and import audio you have the right to use. Other music, metadata, artwork and lyrics come from third-party services and user-authorized YouTube APIs. Availability and playback depend on third-party upstream services and network conditions.",
+      "You can save Lumina Originals for offline playback and import audio you have the right to use. Other music, metadata, artwork and lyrics come from third-party services. Availability and playback depend on third-party upstream services and network conditions.",
     ],
   },
   {
@@ -46,8 +46,8 @@ export default function TermsOfServicePage() {
     <LegalPageShell
       activePage="terms"
       title="Terms of Service"
-      subtitle="Guidelines and conditions for using Lumina Music and optional Google account library sync."
-      lastUpdated="December 7, 2026"
+      subtitle="Guidelines and conditions for using Lumina Music and optional Google sign-in."
+      lastUpdated="December 15, 2026"
       sections={TERMS_SECTIONS}
     />
   );

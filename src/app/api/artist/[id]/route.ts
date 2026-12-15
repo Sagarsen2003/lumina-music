@@ -6,7 +6,6 @@ import type {
   Track,
 } from "@/types/music";
 import { TtlLruCache } from "@/lib/server/lru-cache";
-import { getYoutubeOAuthClient } from "@/lib/server/youtube-oauth";
 import {
   getYtMusic,
   normalizeAlbum,
@@ -26,7 +25,6 @@ interface PublicArtistCatalog {
   subtitle: string;
   thumbnail: string;
   bannerUrl: string;
-  subscriberCountLabel: string | null;
   tracks: Track[];
   albums: AlbumSummary[];
   singles: AlbumSummary[];
@@ -85,18 +83,8 @@ function pickArtistBannerUrl(
   return widest.url;
 }
 
-function formatCompactCount(rawCount: string | null | undefined): string | null {
-  if (!rawCount) return null;
-  const num = Number(rawCount);
-  if (!Number.isFinite(num) || num <= 0) return null;
-  return new Intl.NumberFormat("en", {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(num);
-}
-
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
@@ -112,10 +100,7 @@ export async function GET(
   }
 
   try {
-    const [{ youtube }, yt] = await Promise.all([
-      getYoutubeOAuthClient(request),
-      getYtMusic(),
-    ]);
+    const yt = await getYtMusic();
 
     let resolvedId = rawId;
     if (rawId.startsWith("lookup:")) {
@@ -149,57 +134,15 @@ export async function GET(
       );
     }
 
-    const subStatusPromise = withTimeout(
-      youtube
-        ? youtube.subscriptions
-            .list({
-              part: ["id"],
-              mine: true,
-              forChannelId: resolvedId,
-              maxResults: 1,
-            })
-            .then((r) => ({
-              subscribed: Boolean(r.data.items?.[0]?.id),
-              subscriptionId: r.data.items?.[0]?.id ?? null,
-            }))
-            .catch(() => ({ subscribed: false, subscriptionId: null }))
-        : Promise.resolve({ subscribed: false, subscriptionId: null }),
-      1400,
-      { subscribed: false, subscriptionId: null }
-    );
-
     const cachedCatalog = ARTIST_CACHE.get(resolvedId);
     if (cachedCatalog) {
-      const subStatus = await subStatusPromise;
-      return NextResponse.json({
-        ...cachedCatalog,
-        isSubscribed: subStatus.subscribed,
-        subscriptionId: subStatus.subscriptionId,
-      });
+      return NextResponse.json(cachedCatalog);
     }
-
-    const channelStatsPromise = withTimeout(
-      youtube
-        ? youtube.channels
-            .list({
-              part: ["statistics"],
-              id: [resolvedId],
-            })
-            .then((r) =>
-              formatCompactCount(r.data.items?.[0]?.statistics?.subscriberCount)
-            )
-            .catch(() => null)
-        : Promise.resolve(null),
-      1400,
-      null
-    );
 
     const [
       artistRes,
       songsRes,
       albumsRes,
-      subStatus,
-      subscriberCountLabel,
     ] = await Promise.all([
       yt.getArtist(resolvedId).then(
         (v) => ({ ok: true as const, value: v }),
@@ -221,8 +164,6 @@ export async function GET(
         1600,
         { ok: false as const, value: [] }
       ),
-      subStatusPromise,
-      channelStatsPromise,
     ]);
 
     const artist = artistRes.ok ? artistRes.value : null;
@@ -262,12 +203,9 @@ export async function GET(
       type: "artist",
       id: resolvedId,
       title: artist?.name ?? "Artist",
-      subtitle: subscriberCountLabel
-        ? `${subscriberCountLabel} subscribers`
-        : "YouTube Music Artist",
+      subtitle: "YouTube Music Artist",
       thumbnail: squareThumb,
       bannerUrl,
-      subscriberCountLabel,
       tracks,
       albums,
       singles,
@@ -283,11 +221,7 @@ export async function GET(
     ) {
       ARTIST_CACHE.set(resolvedId, catalog);
     }
-    return NextResponse.json({
-      ...catalog,
-      isSubscribed: subStatus.subscribed,
-      subscriptionId: subStatus.subscriptionId,
-    });
+    return NextResponse.json(catalog);
   } catch (error) {
     console.error(`[/api/artist/${rawId}] error:`, error);
     return NextResponse.json(

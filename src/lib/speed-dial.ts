@@ -10,7 +10,7 @@ import type {
 
 export interface SpeedDialEntry {
   key: string;
-  kind: "song" | "album" | "playlist" | "synced-playlist" | "artist";
+  kind: "song" | "album" | "playlist" | "artist";
   id: string;
   title: string;
   subtitle: string;
@@ -46,7 +46,7 @@ function isValidEntry(candidate: unknown): candidate is SpeedDialEntry {
     typeof obj.id === "string" &&
     obj.id.length > 0 &&
     typeof obj.title === "string" &&
-    typeof obj.kind === "string"
+    ["song", "album", "playlist", "artist"].includes(obj.kind ?? "")
   );
 }
 
