@@ -1,78 +1,133 @@
 <div align="center">
 
-<a href="https://lumina-music-seven.vercel.app/"><img src="./public/lumina-logo.png" alt="Open Lumina Music" width="80" /></a>
+<a href="https://lumina-music-seven.vercel.app/"><img src="./public/lumina-logo.png" alt="Open Lumina Music" width="88" /></a>
 
-# Lumina Music
+# LUMINA MUSIC
 
-### [▶ Open the live website](https://lumina-music-seven.vercel.app/)
+**A glass-style web player for streaming, local music and offline listening**
 
-[https://lumina-music-seven.vercel.app/](https://lumina-music-seven.vercel.app/)
+Search for songs, build a queue and open full-screen lyrics. Play Lumina Originals or import audio to use the 10-band equalizer, Sound Check and crossfade.
 
-Stream songs from YouTube, discover related artists, and take your own music offline.
+### [Live Demo — Launch Lumina Music](https://lumina-music-seven.vercel.app/)
 
-[Try offline playback](https://lumina-music-seven.vercel.app/downloads)
+[![Live Site](https://img.shields.io/badge/LIVE_DEMO-LUMINA-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://lumina-music-seven.vercel.app/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.4.6-060B14?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.3.0-060B14?style=for-the-badge&logo=react&logoColor=38BDF8)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-060B14?style=for-the-badge&logo=typescript&logoColor=38BDF8)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.5-060B14?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8)](https://tailwindcss.com/)
 
-[![Searching for Blinding Lights by The Weeknd, playing the song in Lumina and opening Related](./docs/demo/online-streaming.gif)](https://lumina-music-seven.vercel.app/)
-
-*Blinding Lights · The Weeknd — silent preview captured on the live site while signed in with Google. Select the preview to open Lumina.*
+Developed by **[Sagar Sengupta](https://github.com/Sagarsen2003)**
 
 </div>
 
-## Stream Blinding Lights by The Weeknd
+---
 
-1. Open [Lumina Music](https://lumina-music-seven.vercel.app/) and search for `Blinding Lights The Weeknd`.
-2. Under **YT Music**, select **Songs** and play **Blinding Lights** by **The Weeknd**. The recording in the demo is listed at 3:22.
-3. Select the cover in the mini-player to expand **Now Playing**. Open **Related** to pick another song. In the live session, we played **Save Your Tears (Remix)** by **The Weeknd and Ariana Grande** next.
+## Live Working Demo
 
-Catalog songs stream through YouTube’s embedded player and require an internet connection. Availability and recommendations can vary by region. For downloads, EQ and crossfade, try the collection below or import your own audio.
+**[https://lumina-music-seven.vercel.app/](https://lumina-music-seven.vercel.app/)** · [Open Downloads](https://lumina-music-seven.vercel.app/downloads)
 
-## Try offline playback and audio effects
+[![A tour of Lumina Music from Home and Explore to search, playback, the queue and Downloads](./docs/demo/lumina-tour.gif)](https://lumina-music-seven.vercel.app/)
 
-[![Lumina Originals in the web player, with Now Playing, the equalizer and Up Next](./docs/demo/lumina-music-demo.gif)](https://lumina-music-seven.vercel.app/downloads)
+*This preview is silent. Select it to open the live player and listen as a guest.*
 
-You can try all three Lumina Originals as a guest.
+### Try it yourself
 
-1. Open [Downloads](https://lumina-music-seven.vercel.app/downloads) and choose **Play all** or **Shuffle** to hear *Afterglow*, *Blue Hour*, and *Daybreak*.
-2. Open **Audio effects** and switch between **Flat** and **Bass Boost**. Adjust any of the ten bands or try loudness normalization. Song crossfade is in the account menu.
-3. Click the download arrow beside a track. After it appears under **On this device**, disconnect, reopen the same page in the same browser, and choose **Play offline**.
-4. Choose **Import audio** to add music from your device. Start with an MP3. The browser must support the file format, and each file can be up to 100 MB.
+1. Open [Lumina](https://lumina-music-seven.vercel.app/) and search for `Blinding Lights The Weeknd`. Under **YT Music → Songs**, choose **Blinding Lights** by **The Weeknd**.
+2. Select the mini-player cover to open **Now Playing**. Try **Lyrics** or **Related**. In the recorded session, **Save Your Tears (Remix)** by The Weeknd and Ariana Grande appeared under Related. Results vary by region.
+3. Open [Downloads](https://lumina-music-seven.vercel.app/downloads) and choose **Play all** to hear **Afterglow**, **Blue Hour** and **Daybreak**. Open **Audio effects** and compare **Flat** with **Bass Boost**.
+4. Save a track with the download arrow. Once it appears under **On this device**, disconnect and choose **Play offline**. You can also use **Import audio** with a browser-supported file up to 100 MB.
 
-| Audio source | Playback | Offline playback | EQ, Sound Check and crossfade |
-| --- | --- | --- | --- |
-| Lumina Originals | Same-origin MP3 streams | After saving | Yes |
-| Imported files | Local browser storage | Immediately | Yes |
-| YouTube catalog on the live site | Embedded player | No | No |
+---
 
-Downloads and imported files are stored in IndexedDB on this device. Anyone using the same browser profile can access them, including after sign-out. Removing a download deletes the saved copy. Clearing site data or browser storage eviction can remove all offline music. Keep your original files.
+## Visual Showcase
 
-## Explore the player
+### 1. Home, Explore and Radio
 
-On [Home](https://lumina-music-seven.vercel.app/), select a cover in **Top Picks** to open a collection or start a song. The round play button starts playback directly. Swipe across the shelf on a phone or tablet. **Recently Played** appears once you have listening history.
+[![Top Picks and Speed Dial on Home](./docs/screenshots/01-home-desktop.png)](https://lumina-music-seven.vercel.app/)
 
-[![Home with Top Picks and Speed Dial](./docs/screenshots/01-home-desktop.png)](https://lumina-music-seven.vercel.app/)
+| Explore releases, moods and [charts](./docs/screenshots/06-explore-charts.png) | Browse Radio stations |
+| --- | --- |
+| ![Explore](./docs/screenshots/explore.webp) | ![Radio](./docs/screenshots/radio.webp) |
 
-[See Home on mobile](./docs/screenshots/09-mobile-home.png). The Home screenshots use a guest session. Recommendations vary by listener and region.
+### 2. Search, stream and discover related tracks
 
-Select the cover in the mini-player to open Now Playing. On phones, you can also swipe up on the mini-player. Drag the cover or top handle down, tap the chevron, or press Escape to return. The transition follows your device's reduced motion setting.
+| [Search for a song](./docs/screenshots/07-search-results.png) and open Now Playing | Pick the next song from Related |
+| --- | --- |
+| ![Blinding Lights playing in Lumina](./docs/screenshots/song.webp) | ![Related tracks for Blinding Lights](./docs/screenshots/related.webp) |
 
-Use **Lyrics** or **Related** to open a panel alongside the controls. Select the same button again to return to the artwork. Synchronized lyrics are available for some catalog tracks.
+[Watch the signed-in streaming demo](./docs/demo/online-streaming.gif) · [Open the live player](https://lumina-music-seven.vercel.app/)
 
-[![Lumina Now Playing with artwork and playback controls](./docs/screenshots/02-now-playing.png)](https://lumina-music-seven.vercel.app/downloads)
+### 3. Library and Google sign-in
+
+| Likes, playlists and recent plays | Account, appearance and crossfade |
+| --- | --- |
+| ![Library in dark mode](./docs/screenshots/saved.webp) | ![One Google sign-in option in the account menu](./docs/screenshots/account.webp) |
+
+Use Lumina as a guest or choose **Sign in with Google** in the account menu. Google supplies your name, email and profile photo. Lumina keeps likes, playlists and recent plays in this browser, separated by profile. Signing in on another device starts a separate library.
+
+[See the Library in light mode](./docs/screenshots/light.webp)
+
+### 4. Downloads, equalizer and queue
+
+[![Lumina Originals and saved music on this device](./docs/screenshots/08-library-downloads.png)](https://lumina-music-seven.vercel.app/downloads)
+
+| Adjust the 10-band EQ | Review Playing Next |
+| --- | --- |
+| ![Bass Boost and Sound Check](./docs/screenshots/05-audio-eq-modal.png) | ![Playing Next with Lumina Originals](./docs/screenshots/04-queue-drawer-layered.png) |
+
+[Watch the audio controls demo](./docs/demo/lumina-music-demo.gif) · [Try Lumina Originals](https://lumina-music-seven.vercel.app/downloads)
+
+### 5. Phone and tablet layouts
 
 <p align="center">
-  <a href="https://lumina-music-seven.vercel.app/downloads"><img src="./docs/screenshots/10-mobile-expanded-player.png" height="355" alt="Daybreak playing in the phone layout" /></a>
-  <a href="https://lumina-music-seven.vercel.app/downloads"><img src="./docs/screenshots/11-tablet-expanded-player.png" height="355" alt="Daybreak playing in the tablet layout" /></a>
+  <a href="https://lumina-music-seven.vercel.app/"><img src="./docs/screenshots/09-mobile-home.png" alt="Home on a phone" width="19%" /></a>
+  <a href="https://lumina-music-seven.vercel.app/downloads"><img src="./docs/screenshots/phone-dock.webp" alt="Mini-player above mobile navigation" width="19%" /></a>
+  <a href="https://lumina-music-seven.vercel.app/downloads"><img src="./docs/screenshots/10-mobile-expanded-player.png" alt="Expanded phone player" width="19%" /></a>
+  <a href="https://lumina-music-seven.vercel.app/downloads"><img src="./docs/screenshots/11-tablet-expanded-player.png" alt="Expanded tablet player" width="29%" /></a>
 </p>
 
-[View the equalizer](./docs/screenshots/05-audio-eq-modal.png) · [See the queue](./docs/screenshots/04-queue-drawer-layered.png) · [Browse Downloads](./docs/screenshots/08-library-downloads.png)
+Swipe up on the phone mini-player to expand it. Drag the artwork or top handle down to collapse it. The tour and gallery use a guest session on the live Vercel site, with desktop, phone and tablet viewports. The separate streaming and audio controls clips were recorded while signed in, with the account sidebar cropped out.
 
-## Sign in with Google
+---
 
-Open the account menu and select **Sign in with Google** to use a separate local library in this browser. Sign-in is optional. Your likes, playlists and listening history stay on this device.
+## Key Features
 
-## Run locally
+- **Discovery** — Top Picks, Speed Dial, mood filters, Quick picks and mixes based on music you play in Lumina.
+- **Playback** — [Full-screen artwork](./docs/screenshots/02-now-playing.png), a floating mini-player, shuffle, repeat, queue controls and time-synced lyrics where available.
+- **Personal library** — Like songs, create playlists and find recently played music in this browser.
+- **Appearance** — Light and dark themes, adjustable transparency and transitions that respect reduced motion settings.
 
-Use Node.js 20.9 or a newer compatible version and npm.
+## How the Site Works
+
+| Audio source | Playback | Offline listening | EQ, Sound Check and crossfade |
+| --- | --- | --- | --- |
+| YouTube catalog | Embedded YouTube player | Online only | Unavailable |
+| Lumina Originals | MP3 streaming from the site | After saving | Supported |
+| Imported files | Browser storage | Immediately | Supported |
+
+Downloads and imports use IndexedDB. They are shared across profiles in this browser and remain available after sign-out. Clearing site data or browser storage eviction can remove them. Keep a copy of your original files.
+
+## Project Architecture
+
+| Area | Implementation |
+| --- | --- |
+| [App Router](./src/app) | Next.js pages and route handlers for the public catalog, search, lyrics, streaming and sign-in |
+| [Player](./src/context/AudioContext.tsx) | React playback state, queue, audio decks and Web Audio processing |
+| [Library](./src/context/LibraryContext.tsx) | Profile-specific likes, playlists and recent plays in local storage |
+| [Offline storage](./src/lib/offline-audio.ts) | IndexedDB for saved audio and metadata |
+| [Service worker](./public/sw.js) | Caches the public Downloads page and its static assets for offline reopening |
+| [Google sign-in](./src/lib/auth.ts) | NextAuth sessions with `openid email profile` scopes |
+| [Bundled music](./src/lib/collection.ts) | Lumina Originals served from [public/audio](./public/audio) with byte-range seeking |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+Use Node.js 20.9 or newer and npm. Guest playback works without Google credentials.
+
+### Run locally
 
 ```sh
 git clone https://github.com/Sagarsen2003/lumina-music.git
@@ -81,7 +136,20 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000/downloads](http://localhost:3000/downloads). Guest playback, imports and effects work without Google credentials. Test offline reopening with the production build on localhost or HTTPS.
+Open [localhost:3000](http://localhost:3000/) or go straight to [Downloads](http://localhost:3000/downloads). Test offline reopening with a production build on localhost or HTTPS.
+
+### Optional Google sign-in
+
+Create a Google OAuth web application client and register the exact callback address for each environment.
+
+| Environment | Authorized redirect URI |
+| --- | --- |
+| Local | `http://localhost:3000/api/auth/callback/google` |
+| Live | `https://lumina-music-seven.vercel.app/api/auth/callback/google` |
+
+Copy [the environment template](./.env.local.example) to `.env.local`. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL`. Use a random session secret and the base URL of your deployment. Keep credentials out of Git.
+
+### Checks and production build
 
 ```sh
 npm run typecheck
@@ -90,34 +158,19 @@ npm run build
 npm start
 ```
 
-In another terminal, check response headers, byte ranges, full MP3 contents and unknown track rejection.
+In another terminal, run the streaming check. When Google sign-in is configured, the second check verifies the requested scopes and callback URL without logging anyone in.
 
 ```sh
 node scripts/check-stream.mjs http://localhost:3000
-node scripts/check-stream.mjs https://lumina-music-seven.vercel.app
+node scripts/check-sign-in.mjs http://localhost:3000
 ```
 
-## Google sign-in
+### Deploy on Vercel
 
-Create a Google OAuth web client and add the exact redirect URI for each environment, such as `http://localhost:3000/api/auth/callback/google` and `https://your-domain.example/api/auth/callback/google`. Lumina requests only `openid email profile`.
+Import the repository as a Next.js project. For Google sign-in, set the four environment variables in the project settings and register your own production callback URL. Deploy and open `/downloads` to test the built-in collection. Lumina Originals need no separate audio server.
 
-Copy `.env.local.example` to `.env.local` for development. Set the same keys in Vercel's environment settings using the production values.
+---
 
-| Variable | Value |
-| --- | --- |
-| `GOOGLE_CLIENT_ID` | Web OAuth client ID |
-| `GOOGLE_CLIENT_SECRET` | Web OAuth client secret |
-| `NEXTAUTH_SECRET` | Private random secret for the deployment |
-| `NEXTAUTH_URL` | Canonical site origin, including the scheme |
+## Author
 
-Keep secrets outside Git. To test sign-in, use the account menu, complete Google consent, and check that the account menu shows your signed-in profile on return.
-
-## How the audio works
-
-- [The collection](./src/lib/collection.ts) lists the bundled tracks. [The streaming endpoint](./src/app/api/stream/route.ts) resolves those IDs to same-origin assets under [public/audio](./public/audio). Vercel serves the MP3 bytes and range requests directly. The collection does not need a separate server or `STREAM_BACKEND_URL`.
-- [The player](./src/context/AudioContext.tsx) routes two HTML audio elements through Web Audio for EQ, compression and crossfade. [Offline storage](./src/lib/offline-audio.ts) saves audio and metadata together. Imported audio stays on the device.
-- [The service worker](./public/sw.js) caches the public Downloads page and its static dependencies. API responses, account pages and streamed music are excluded from that cache.
-
-Built with Next.js, React, TypeScript and Tailwind CSS by [Sagar Sengupta](https://github.com/Sagarsen2003).
-
-[Privacy](https://lumina-music-seven.vercel.app/privacy) · [Terms](https://lumina-music-seven.vercel.app/terms)
+**[Sagar Sengupta](https://github.com/Sagarsen2003)** · [Live website](https://lumina-music-seven.vercel.app/) · [Privacy](https://lumina-music-seven.vercel.app/privacy) · [Terms](https://lumina-music-seven.vercel.app/terms)
