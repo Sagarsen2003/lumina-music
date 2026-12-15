@@ -28,6 +28,7 @@ import type {
   UserPlaylist,
 } from "@/types/music";
 import { useAudio } from "@/context/AudioContext";
+import { useMusicSync } from "./MusicSync";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 import { useLiveHistory, importMusicHistory } from "@/lib/live-history";
@@ -105,6 +106,7 @@ export function LibraryView({
       setHistoryNotice("Choose the extracted watch-history.json file from Google Takeout.");
     }
   }
+  const { history: musicHistory } = useMusicSync();
   const { liveTracks } = useLiveHistory(userEmail?.toLowerCase() || "guest");
   const { offlineTracks, totalOfflineBytes, importFiles } =
     useOffline();
@@ -113,6 +115,7 @@ export function LibraryView({
     const seen = new Set<string>();
     const out: Track[] = [];
     for (const track of [
+      ...musicHistory,
       ...liveTracks,
       ...mergedRecentlyPlayed,
       ...recentlyPlayed,
@@ -123,7 +126,7 @@ export function LibraryView({
       if (out.length >= 25) break;
     }
     return out;
-  }, [liveTracks, mergedRecentlyPlayed, recentlyPlayed]);
+  }, [musicHistory, liveTracks, mergedRecentlyPlayed, recentlyPlayed]);
 
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
@@ -780,7 +783,7 @@ export function LibraryView({
               <History className="w-4.5 h-4.5 text-secondary" />
               <h2>Recently Played</h2>
             </div>
-            <span className="text-xs text-muted">On this device</span>
+            <span className="text-xs text-muted">{musicHistory.length ? "YouTube Music and Lumina" : "On this device"}</span>
           </div>
           <div className="liquid-glass rounded-[26px] p-2.5">
             {combinedRecents.slice(0, 12).map((track, idx) => (

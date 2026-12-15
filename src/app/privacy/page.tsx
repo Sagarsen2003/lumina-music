@@ -26,6 +26,8 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       "Authentication tokens are stored inside an encrypted HttpOnly session cookie managed by NextAuth so your browser stays signed in across requests. Lumina Music does not store your Google OAuth library data in an external database or sell user data to third parties.",
       "Listening history and playlists are stored in your browser under your current account or guest profile. Settings, downloaded Lumina tracks and imported audio are shared across profiles in this browser. Imported audio files stay on the device.",
+      "Optional desktop companion sync opens YouTube Music Home and History in background tabs after you pair your Lumina account. It reads song titles, artists and public video IDs on those pages. It keeps a random pairing ID and a hash of the YouTube profile image path to detect profile changes. It does not request passwords or cookies.",
+      "Lumina caches up to 36 recent songs and 16 Quick picks per account in this browser. Artwork, playback and recommendations may use the track IDs and metadata. Disconnect the companion in your account menu to remove its saved tracks and pairing. Signing out hides the tracks but preserves pairing for your next sign-in.",
       "If you import Google Takeout history, Lumina reads the file in this browser and keeps up to 36 recent entries. The original file is never uploaded. Track names, artist names and IDs may be used to load artwork, request recommendations and play music.",
       "The browser caches a public copy of the Downloads page for offline access. Remove individual files in Downloads or clear site data to remove all saved files and settings.",
     ],
@@ -58,7 +60,7 @@ export default function PrivacyPolicyPage() {
       activePage="privacy"
       title="Privacy Policy"
       subtitle="Clear summary of how Lumina Music handles optional Google Sign-In, YouTube read-only sync, and browser-local storage."
-      lastUpdated="December 14, 2026"
+      lastUpdated="December 15, 2026"
       sections={PRIVACY_SECTIONS}
     />
   );

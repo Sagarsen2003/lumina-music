@@ -40,6 +40,7 @@ import type {
 } from "@/types/music";
 import { upgradeArtworkUrl } from "@/lib/format";
 import { useAudio } from "@/context/AudioContext";
+import { useMusicSync } from "./MusicSync";
 import { useLibrary } from "@/context/LibraryContext";
 import { fetchCollectionCached, prefetchCollection } from "@/lib/collection-cache";
 import { broadcastPlaybackActivity, useLiveHistory } from "@/lib/live-history";
@@ -475,6 +476,7 @@ export function HomeView({
     toggleLike,
   } = useLibrary();
 
+  const { history: musicHistory, picks: musicPicks } = useMusicSync();
   const speedDialScope = userEmail ? userEmail.toLowerCase() : "guest";
   const { entries: liveHistory, liveTracks } = useLiveHistory(speedDialScope);
   const { pinnedEntries, pinnedKeySet, togglePin } =
@@ -493,9 +495,9 @@ export function HomeView({
     return out;
   }, [liveTracks, mergedRecentlyPlayed]);
 
-  const latestSeedTrack = [...effectiveRecentTracks, ...likedSongs, ...playlistSeeds]
+  const latestSeedTrack = [...effectiveRecentTracks, ...musicHistory, ...likedSongs, ...playlistSeeds]
     .find(track => !isNativeTrack(track.videoId)) ?? null;
-  const hasPersonalFeed = Boolean(effectiveRecentTracks.length || subscribedArtists.length ||
+  const hasPersonalFeed = Boolean(musicHistory.length || musicPicks.length || effectiveRecentTracks.length || subscribedArtists.length ||
     likedSongs.length || syncedPlaylists.length);
 
   // Mood filter state
@@ -700,17 +702,18 @@ export function HomeView({
   );
 
   const radioSeed = seededQuickPicks?.seedVideoId === latestSeedTrack?.videoId ? seededQuickPicks : null;
-  const quickPickTracks = useMemo(
+  const generatedPicks = useMemo(
     () =>
       buildQuickPickTracks({
         sections,
         mergedRecentlyPlayed: effectiveRecentTracks,
         likedSongs,
-        playlistSeeds,
+        playlistSeeds: [...musicHistory, ...playlistSeeds],
         seededRadioTracks: radioSeed?.tracks,
       }),
-    [sections, effectiveRecentTracks, likedSongs, playlistSeeds, radioSeed]
+    [sections, effectiveRecentTracks, likedSongs, playlistSeeds, musicHistory, radioSeed]
   );
+  const quickPickTracks = musicPicks.length ? musicPicks : generatedPicks;
 
   const forgottenFavorites = useMemo(
     () =>
@@ -1511,6 +1514,15 @@ export function HomeView({
               </section>
             )}
 
+            {musicHistory.length > 0 && renderExtraSection({
+              id: "music-history",
+              title: "YouTube Music history",
+              items: musicHistory.map(track => ({
+                kind: "song", id: track.videoId, title: track.title,
+                subtitle: track.artist, thumbnail: track.thumbnail, track,
+              })),
+            })}
+
             {/* 2B. "Listen again" (Live Reactive History Shelf with Framer Motion Layout) */}
             {listenAgainCarouselItems.length > 0 && (
               <MediaCarousel
@@ -1536,7 +1548,7 @@ export function HomeView({
             <QuickPicksGrid
               title="Quick picks"
               subtitle={
-                radioSeed?.seedTitle
+                musicPicks.length ? "From YouTube Music" : radioSeed?.seedTitle
                   ? `Inspired by "${radioSeed.seedTitle}" · ${radioSeed.seedArtist}`
                   : hasPersonalFeed ? "Based on your plays and library" : "Start radio based on a song"
               }

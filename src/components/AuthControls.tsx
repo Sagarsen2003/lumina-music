@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useAudio } from "@/context/AudioContext";
+import { MusicSyncSettings } from "./MusicSync";
 import { useLibrary } from "@/context/LibraryContext";
 import { useGlassOpacity } from "@/lib/glass-settings";
 import { ArtworkImage } from "@/components/ui/LiquidGlass";
@@ -290,6 +291,8 @@ export function AuthControls({
       resetTimer = window.setTimeout(() => {
         setSigningIn(false);
       }, 6000);
+      // Ask an already paired companion for a fresh snapshot on OAuth return.
+      try { sessionStorage.setItem("lumina:oauth-start", String(Date.now())); } catch { /* optional */ }
       const result = (await signIn(
         "google",
         { callbackUrl: window.location.href },
@@ -451,6 +454,7 @@ export function AuthControls({
                   </div>
                 </div>
 
+                <MusicSyncSettings />
                 {syncCard}
 
                 <AppearanceAndPlaybackControls
@@ -550,7 +554,7 @@ export function AuthControls({
                 </button>
 
                 <p className="text-xs text-secondary leading-relaxed px-2">
-                  Basic sign-in uses only your name, email and profile photo. Import past plays separately in Library.
+                  Basic sign-in uses only your name, email and profile photo. Automatic YouTube Music history requires the desktop companion.
                 </p>
 
                 <AppearanceAndPlaybackControls
