@@ -1,12 +1,16 @@
 <div align="center">
 
-<img src="./public/lumina-logo.png" alt="Lumina Music" width="80" />
+<a href="https://lumina-music-seven.vercel.app/"><img src="./public/lumina-logo.png" alt="Open Lumina Music" width="80" /></a>
 
 # Lumina Music
 
-**[Open the live player](https://lumina-music-seven.vercel.app/) · [Try offline playback](https://lumina-music-seven.vercel.app/downloads)**
+### [▶ Open the live website](https://lumina-music-seven.vercel.app/)
+
+[https://lumina-music-seven.vercel.app/](https://lumina-music-seven.vercel.app/)
 
 Stream songs from YouTube, discover related artists, and take your own music offline.
+
+[Try offline playback](https://lumina-music-seven.vercel.app/downloads)
 
 [![Searching for Blinding Lights by The Weeknd, playing the song in Lumina and opening Related](./docs/demo/online-streaming.gif)](https://lumina-music-seven.vercel.app/)
 
