@@ -25,7 +25,7 @@ export function LegalPageShell({
   return (
     <div className="relative min-h-screen w-full overflow-x-clip text-ink select-text">
       <div className="silver-wallpaper" aria-hidden="true" />
-      <div className="relative z-10 mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
+      <div className="tab-fade-in relative z-10 mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/"

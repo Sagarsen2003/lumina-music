@@ -1,5 +1,6 @@
 "use client";
 
+import { REVEAL_CURVE } from "@/lib/motion";
 import { usePresence, useReducedMotion } from "framer-motion";
 import { useEffectEvent, useLayoutEffect, useRef, type PointerEvent, type ReactNode } from "react";
 
@@ -38,7 +39,7 @@ export function PlayerSheet({ children, collapse }: Props) {
       const start = interrupted.current.get(node) ?? (present ? from : to);
       animations.push(node.animate([start, present ? to : from], {
         duration: time, delay, fill: "both",
-        easing: present ? "cubic-bezier(.21,.83,.24,1)" : "cubic-bezier(.4,0,.2,1)",
+        easing: present ? REVEAL_CURVE : "cubic-bezier(.4,0,.2,1)",
       }));
     }
 

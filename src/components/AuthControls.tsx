@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useIsPresent } from "framer-motion";
+import { PANEL_MOTION } from "@/lib/motion";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
@@ -180,6 +182,21 @@ function AppearanceAndPlaybackControls({
   );
 }
 
+function AccountMenu({ children, close }: { children: React.ReactNode; close: () => void }) {
+  const present = useIsPresent();
+  return (
+    <div inert={!present}>
+      <div className="fixed inset-0 z-30" onClick={close} />
+      <motion.div
+        {...PANEL_MOTION}
+        className="account-menu fixed z-40 w-[min(calc(100vw-1.5rem),18.5rem)] max-h-[min(78dvh,480px)] overflow-y-auto glass-scroll liquid-glass-menu rounded-2xl p-2.5 shadow-2xl space-y-2"
+      >
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
 export function AuthControls() {
   const {
     userProfile,
@@ -194,6 +211,14 @@ export function AuthControls() {
   } = useAudio();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [menuOpen]);
   const oauthConfiguredRef = useRef<boolean | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [setupModalOpen, setSetupModalOpen] = useState(false);
@@ -341,16 +366,9 @@ export function AuthControls() {
             )}
           </button>
 
-          {menuOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-30"
-                onClick={() => setMenuOpen(false)}
-              />
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="account-menu fixed z-40 w-[min(calc(100vw-1.5rem),18.5rem)] max-h-[min(78dvh,480px)] overflow-y-auto glass-scroll liquid-glass-menu rounded-2xl p-2 shadow-2xl space-y-1.5 tab-fade-in"
-              >
+          <AnimatePresence>
+            {menuOpen && (
+              <AccountMenu close={() => setMenuOpen(false)}>
                 <div className="flex items-center gap-2.5 px-3 py-2 border-b border-white/10">
                   {userProfile.image ? (
                     <ArtworkImage
@@ -418,9 +436,9 @@ export function AuthControls() {
                     Terms
                   </Link>
                 </div>
-              </div>
-            </>
-          )}
+              </AccountMenu>
+            )}
+          </AnimatePresence>
         </div>
       ) : (
         <div className="relative">
@@ -435,16 +453,9 @@ export function AuthControls() {
             {signingIn ? <Loader2 size={17} className="animate-spin" /> : <User size={18} />}
           </button>
 
-          {menuOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-30"
-                onClick={() => setMenuOpen(false)}
-              />
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="account-menu fixed z-40 w-[min(calc(100vw-1.5rem),18.5rem)] max-h-[min(78dvh,480px)] overflow-y-auto glass-scroll liquid-glass-menu rounded-2xl p-2.5 shadow-2xl space-y-2 tab-fade-in"
-              >
+          <AnimatePresence>
+            {menuOpen && (
+              <AccountMenu close={() => setMenuOpen(false)}>
                 <div className="px-2 pt-1">
                   <h2 className="font-semibold text-base tracking-tight">Your music on Lumina</h2>
                   <p className="text-xs text-secondary leading-relaxed mt-1">
@@ -496,9 +507,9 @@ export function AuthControls() {
                     Terms
                   </Link>
                 </div>
-              </div>
-            </>
-          )}
+              </AccountMenu>
+            )}
+          </AnimatePresence>
         </div>
       )}
 

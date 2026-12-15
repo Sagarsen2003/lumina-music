@@ -117,6 +117,7 @@ export const TrackRow = React.memo(function TrackRow({
     <div
       onPointerEnter={() => warmStreamUrl(track.videoId)}
       onPointerDown={() => warmStreamUrl(track.videoId)}
+      data-track-row=""
       data-current={isCurrent || undefined}
       onClick={handleRowPlay}
       className={`group relative flex items-center gap-3 ${
@@ -182,6 +183,7 @@ export const TrackRow = React.memo(function TrackRow({
         <button
           type="button"
           onClick={() => toggleLike(track)}
+          aria-pressed={liked}
           aria-label={liked ? "Remove from Liked Songs" : "Like Song"}
           title={liked ? "Remove from Liked Songs" : "Like Song"}
           className={`p-1.5 rounded-full transition-[transform,colors,opacity] duration-150 hover:scale-110 active:scale-90 cursor-pointer ${
@@ -304,6 +306,7 @@ export const TrackRow = React.memo(function TrackRow({
                   onClick={(e) => e.stopPropagation()}
                   style={{
                     right: `${playlistMenuAnchor.right}px`,
+                    transformOrigin: playlistMenuAnchor.top !== undefined ? "top right" : "bottom right",
                     ...(playlistMenuAnchor.top !== undefined
                       ? { top: `${playlistMenuAnchor.top}px` }
                       : { bottom: `${playlistMenuAnchor.bottom}px` }),

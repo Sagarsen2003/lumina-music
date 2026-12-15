@@ -1,5 +1,7 @@
 "use client";
 
+import { motion } from "framer-motion";
+import { APPLE_SPRING_SNAPPY } from "@/lib/motion";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ChevronRight,
@@ -390,6 +392,7 @@ export function SearchView({
             <button
               key={tab.id}
               type="button"
+              aria-pressed={active}
               onClick={() => setScope(tab.id)}
               className={`relative pb-3 text-[13px] font-semibold tracking-[0.06em] transition-colors cursor-pointer ${
                 active
@@ -399,7 +402,8 @@ export function SearchView({
             >
               {tab.label}
               {active && (
-                <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.65)]" />
+                <motion.span layoutId="search-scope" transition={APPLE_SPRING_SNAPPY}
+                  className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-current" />
               )}
             </button>
           );
@@ -411,13 +415,14 @@ export function SearchView({
       </div>
 
       {/* Category Filter Pills Row (Replicating YT Music Search Chips) */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div key={scope} className="tab-fade-in flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         {scope === "ytmusic"
           ? YTM_FILTERS.map((chip) => {
               const active = ytmFilter === chip.id;
               return (
                 <button
                   key={chip.id}
+                  aria-pressed={active}
                   type="button"
                   onClick={() =>
                     setYtmFilter((prev) =>
@@ -439,6 +444,7 @@ export function SearchView({
               return (
                 <button
                   key={chip.id}
+                  aria-pressed={active}
                   type="button"
                   onClick={() =>
                     setLibFilter((prev) =>
@@ -557,7 +563,7 @@ export function SearchView({
 
           {/* YT Music Structured Search Results */}
           {trimmed && results && (
-            <div className="space-y-8">
+            <div key={ytmFilter} className="space-y-8 tab-fade-in">
               {/* ALL VIEW (Official YTM Top Result + Sections) */}
               {ytmFilter === "all" && (
                 <>
@@ -1187,7 +1193,7 @@ export function SearchView({
           SCOPE 2: LIBRARY SEARCH
           ========================================================= */}
       {scope === "library" && (
-        <div className="space-y-8">
+        <div key={libFilter} className="space-y-8 tab-fade-in">
           {(libFilter === "playlists" || !libraryMatches.songs.length) &&
           (libFilter === "songs" || !libraryMatches.localPls.length) ? (
             <div className="liquid-glass rounded-[28px] p-10 text-center space-y-2">

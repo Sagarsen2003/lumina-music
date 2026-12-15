@@ -24,7 +24,7 @@ Developed by **[Sagar Sengupta](https://github.com/Sagarsen2003)**
 
 ## Live Working Demo
 
-**[https://lumina-music-seven.vercel.app/](https://lumina-music-seven.vercel.app/)** · [Open Downloads](https://lumina-music-seven.vercel.app/downloads)
+**[https://lumina-music-seven.vercel.app/](https://lumina-music-seven.vercel.app/)** · [Open Downloads](https://lumina-music-seven.vercel.app/downloads) · [See the interface in motion](#the-interface-in-motion)
 
 [![A tour of Lumina Music from Home and Explore to search, playback, the queue and Downloads](./docs/demo/lumina-tour.gif)](https://lumina-music-seven.vercel.app/)
 
@@ -40,6 +40,14 @@ Developed by **[Sagar Sengupta](https://github.com/Sagarsen2003)**
 ---
 
 ## Visual Showcase
+
+### The interface in motion
+
+Watch **Afterglow** keep playing while you open the Library, start a playlist, check account settings and bring up the queue. The mini-player stays in place until you expand Now Playing.
+
+[![An 11-second preview of Lumina moving between Downloads, the Library, settings, the queue and Now Playing](./docs/demo/interface-motion.gif)](https://lumina-music-seven.vercel.app/downloads)
+
+*This silent clip was recorded as a guest on a local production build. [Try it live](https://lumina-music-seven.vercel.app/downloads) by selecting **Play all** and opening **Library**.*
 
 ### 1. Home, Explore and Radio
 
@@ -95,7 +103,8 @@ Swipe up on the phone mini-player to expand it. Drag the artwork or top handle d
 - **Discovery** — Top Picks, Speed Dial, mood filters, Quick picks and mixes based on music you play in Lumina.
 - **Playback** — [Full-screen artwork](./docs/screenshots/02-now-playing.png), a floating mini-player, shuffle, repeat, queue controls and time-synced lyrics where available.
 - **Personal library** — Like songs, create playlists and find recently played music in this browser.
-- **Appearance** — Light and dark themes, adjustable transparency and transitions that respect reduced motion settings.
+- **Appearance** — Switch between light and dark themes and adjust glass transparency in account settings.
+- **Motion** — The navigation highlight follows your selection. Pages, search filters, menus and playlist controls use the player's easing and springs. Turn on Reduce Motion in your device settings to skip sliding and scaling transitions.
 
 ## How the Site Works
 

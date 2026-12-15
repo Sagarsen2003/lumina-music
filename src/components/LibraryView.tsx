@@ -1,6 +1,8 @@
 "use client";
 
+import { REVEAL_EASE } from "@/lib/motion";
 import { collection, formatTime } from "@/lib/collection";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import React, { useState } from "react";
 import {
   ArrowDown,
@@ -89,6 +91,7 @@ export function LibraryView({
 
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
+  const reduced = useReducedMotion();
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -464,47 +467,55 @@ export function LibraryView({
         </div>
       </div>
 
-      {showCreate && (
-        <form
-          onSubmit={handleCreatePlaylist}
-          className="liquid-glass-elevated rounded-[26px] p-5 space-y-3 max-w-lg tab-fade-in"
-        >
-          <div className="text-sm font-semibold text-ink">
-            Create Local Playlist
-          </div>
-          <input
-            type="text"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder="Playlist name (e.g. Midnight Synth)"
-            className="w-full rounded-xl bg-white/10 border border-white/20 px-3.5 py-2 text-sm text-ink placeholder:text-secondary focus:outline-none focus:border-white/40"
-          />
-          <input
-            type="text"
-            value={newDesc}
-            onChange={(e) => setNewDesc(e.target.value)}
-            placeholder="Optional description"
-            className="w-full rounded-xl bg-white/10 border border-white/20 px-3.5 py-2 text-sm text-ink placeholder:text-secondary focus:outline-none focus:border-white/40"
-          />
-          <div className="flex items-center gap-2">
-            <GlassButton
-              variant="accent"
-              type="submit"
-              className="px-4 py-2 rounded-full text-xs font-semibold"
-            >
-              Create
-            </GlassButton>
-            <GlassButton
-              variant="ghost"
-              type="button"
-              onClick={() => setShowCreate(false)}
-              className="px-4 py-2 rounded-full text-xs text-secondary"
-            >
-              Cancel
-            </GlassButton>
-          </div>
-        </form>
-      )}
+      <AnimatePresence>
+        {showCreate && (
+          <motion.form
+            initial={{ opacity: 0, height: reduced ? "auto" : 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: reduced ? "auto" : 0 }}
+            transition={{ duration: reduced ? .1 : .32, ease: REVEAL_EASE }}
+            className="overflow-hidden max-w-lg mb-0!"
+            onSubmit={handleCreatePlaylist}
+          >
+            <div className="liquid-glass-elevated rounded-[26px] p-5 space-y-3 mb-8">
+              <div className="text-sm font-semibold text-ink">
+                Create Local Playlist
+              </div>
+              <input
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Playlist name (e.g. Midnight Synth)"
+                className="w-full rounded-xl bg-white/10 border border-white/20 px-3.5 py-2 text-sm text-ink placeholder:text-secondary focus:outline-none focus:border-white/40"
+              />
+              <input
+                type="text"
+                value={newDesc}
+                onChange={(e) => setNewDesc(e.target.value)}
+                placeholder="Optional description"
+                className="w-full rounded-xl bg-white/10 border border-white/20 px-3.5 py-2 text-sm text-ink placeholder:text-secondary focus:outline-none focus:border-white/40"
+              />
+              <div className="flex items-center gap-2">
+                <GlassButton
+                  variant="accent"
+                  type="submit"
+                  className="px-4 py-2 rounded-full text-xs font-semibold"
+                >
+                  Create
+                </GlassButton>
+                <GlassButton
+                  variant="ghost"
+                  type="button"
+                  onClick={() => setShowCreate(false)}
+                  className="px-4 py-2 rounded-full text-xs text-secondary"
+                >
+                  Cancel
+                </GlassButton>
+              </div>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
 
       {/* Playlists & Offline Smart Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">

@@ -243,7 +243,7 @@ export function ExploreView({
     dir: -1 | 1,
     amount = 520
   ) => {
-    ref.current?.scrollBy({ left: dir * amount, behavior: "smooth" });
+    ref.current?.scrollBy({ left: dir * amount, behavior: "auto" });
   };
 
   const navigateSubView = useCallback((next: ActiveSubView) => {
@@ -553,7 +553,7 @@ export function ExploreView({
       CATEGORY_TILES.find((t) => t.view === subView.view)?.label ||
       "";
     return (
-      <div ref={rootRef} className="space-y-8 tab-fade-in min-w-0 w-full">
+      <div key="loading" ref={rootRef} className="space-y-8 min-w-0 w-full">
         {subView.view !== "main" ? (
           <div className="space-y-4">
             <button
@@ -613,7 +613,7 @@ export function ExploreView({
 
   if (!data || errorKey === activeKey) {
     return (
-      <div ref={rootRef} className="space-y-6 min-w-0 w-full">
+      <div key={activeKey} ref={rootRef} className="space-y-6 min-w-0 w-full">
         {subView.view !== "main" && (
           <button
             type="button"
@@ -648,7 +648,7 @@ export function ExploreView({
   if (subView.view !== "main") {
     const resolvedTitle = subView.title || data.title;
     return (
-      <div ref={rootRef} className="space-y-9 tab-fade-in min-w-0 w-full">
+      <div key={activeKey} ref={rootRef} className="space-y-9 tab-fade-in min-w-0 w-full">
         <div className="space-y-4">
           <button
             type="button"
@@ -875,7 +875,7 @@ export function ExploreView({
 
   // MAIN EXPLORE TAB VIEW (Matching YT Music Explore Screenshots)
   return (
-    <div ref={rootRef} className="space-y-10 tab-fade-in min-w-0 w-full">
+    <div key={activeKey} ref={rootRef} className="space-y-10 tab-fade-in min-w-0 w-full">
       {/* 1. Top 4 Quick-Action Category Tiles */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         {CATEGORY_TILES.map((tile) => {

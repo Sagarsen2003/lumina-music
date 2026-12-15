@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import React, { useEffect } from "react";
 import { Activity, Infinity as InfinityIcon, RotateCcw, Sliders, X } from "lucide-react";
 import { useAudio } from "@/context/AudioContext";
+import { APPLE_SPRING } from "@/lib/motion";
 import { EQ_LABELS, EQ_PRESETS } from "@/lib/audio-eq";
 
 export function EqModal() {
@@ -53,7 +54,7 @@ export function EqModal() {
             initial={{ y: 24, scale: .96 }}
             animate={{ y: 0, scale: 1 }}
             exit={{ y: 16, scale: .98 }}
-            transition={{ type: "spring", damping: 29, stiffness: 364 }}
+            transition={APPLE_SPRING}
             onClick={(e) => e.stopPropagation()}
             className="eq-panel liquid-glass-elevated specular-shine rounded-[32px] w-full max-w-2xl max-h-[90dvh] overflow-y-auto glass-scroll p-4 sm:p-6 space-y-5 sm:space-y-6"
           >
@@ -155,6 +156,7 @@ export function EqModal() {
                   <button
                     type="button"
                     key={preset.id}
+                    aria-pressed={active}
                     onClick={() => applyEqPreset(preset.id)}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-[transform,colors] duration-150 hover:scale-[1.04] active:scale-[0.94] cursor-pointer ${
                       active

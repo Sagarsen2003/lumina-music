@@ -1,5 +1,7 @@
 "use client";
 
+import { AnimatePresence, motion, useIsPresent } from "framer-motion";
+import { APPLE_SPRING_SOFT, PANEL_MOTION } from "@/lib/motion";
 import { isNativeTrack } from "@/lib/collection";
 import React, {
   useCallback,
@@ -54,6 +56,23 @@ const CollectionView = dynamic(
 
 type FeedTab = Extract<NavTab, "home" | "radio">;
 
+// Each view keeps its scroll position during exit. The dock and audio stay mounted.
+function MusicPage({ children }: { children: React.ReactNode }) {
+  const present = useIsPresent();
+  return (
+    <motion.main
+      inert={!present}
+      className="absolute inset-0 overflow-y-auto glass-scroll"
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6, transition: { duration: .13 } }}
+      transition={{ ...APPLE_SPRING_SOFT, opacity: { duration: .22 } }}
+    >
+      <div className="music-width">{children}</div>
+    </motion.main>
+  );
+}
+
 function ThemeToggle() {
   const dark = useSyncExternalStore(
     subscribeToTheme,
@@ -77,7 +96,7 @@ function ThemeToggle() {
         window.dispatchEvent(new Event("lumina-theme"));
       }}
     >
-      {dark ? <Sun size={18} /> : <Moon size={18} />}
+      <span className="theme-symbol" key={String(dark)}>{dark ? <Sun size={18} /> : <Moon size={18} />}</span>
     </button>
   );
 }
@@ -169,7 +188,6 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
   const toastTimerRef = useRef<number | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
 
   const [playerPane, setPlayerPane] = useState<"player" | "lyrics" | "related">("player");
   const [collapsed, setCollapsed] = useState(false);
@@ -440,11 +458,6 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
       ? collectionStack[collectionStack.length - 1]
       : null;
 
-
-  useEffect(() => {
-    mainRef.current?.scrollTo(0, 0);
-  }, [activeTab, activeCollection, selectedPlaylistId]);
-
   return (
     <ArtistNavigationProvider value={artistNavValue}>
     <div data-collapsed={collapsed} className="music-app relative h-dvh w-full overflow-hidden flex">
@@ -525,127 +538,124 @@ export function MusicApp({ showDownloads = false }: { showDownloads?: boolean })
           </div>
       </header>
 
-        <main inert={isExpandedPlayer} ref={mainRef} className="music-main relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto glass-scroll">
-          <div className="music-width">
-            {/* Main Routed View (Instant swap with lightweight GPU fade) */}
-            {activeCollection ? (
-              <div
-                key={`collection-${activeCollection.type}-${activeCollection.id}`}
-                className="tab-fade-in"
-              >
-                <ViewErrorBoundary label={activeCollection.title}>
-                  <CollectionView
-                    target={activeCollection}
-                    onBack={() =>
-                      setCollectionStack((prev) => prev.slice(0, -1))
-                    }
-                    onOpenAlbum={openAlbum}
-                    onOpenPlaylist={openPlaylist}
-                    onOpenArtist={openArtist}
-                    onStartRadio={handleStartRadio}
-                    onShowToast={showToast}
-                  />
-                </ViewErrorBoundary>
-              </div>
-            ) : activeTab === "search" ? (
-              <div key="tab-search" className="tab-fade-in">
-                <ViewErrorBoundary label="Search">
-                  <SearchView
-                    query={quickSearchInput}
-                    onQueryChange={setQuickSearchInput}
-                    onOpenAlbum={openAlbum}
-                    onOpenArtist={openArtist}
-                    onOpenPlaylist={openPlaylist}
-                    onOpenLibraryPlaylist={(playlistId) =>
-                      handleSelectPlaylist(playlistId)
-                    }
-                    onStartRadio={handleStartRadio}
-                  />
-                </ViewErrorBoundary>
-              </div>
-            ) : activeTab === "library" ? (
-              <div
-                key={`tab-library-${selectedPlaylistId ?? "overview"}`}
-                className="tab-fade-in"
-              >
-                <ViewErrorBoundary label="Library">
-                  <LibraryView
-                    selectedPlaylistId={selectedPlaylistId}
-                    onSelectPlaylist={handleSelectPlaylist}
-                    onStartRadio={handleStartRadio}
-                  />
-                </ViewErrorBoundary>
-              </div>
-            ) : activeTab === "home" ? (
-              <div key="tab-home" className="tab-fade-in">
-                <ViewErrorBoundary label="Home">
-                  <HomeView key={scopeKey}
-                    sections={effectiveFeedCache.home ?? []}
-                    loading={!effectiveFeedCache.home && !feedErrors.home}
-                    onRetry={() => {
-                      setFeedErrors((prev) => ({ ...prev, home: false }));
-                      void fetchFeed("home", true);
-                    }}
-                    onOpenAlbum={openAlbum}
-                    onOpenArtist={openArtist}
-                    onOpenPlaylist={openPlaylist}
-                    onOpenLibraryPlaylist={(playlistId) =>
-                      handleSelectPlaylist(playlistId)
-                    }
-                    onStartRadio={handleStartRadio}
-                    onShowToast={showToast}
-                  />
-                </ViewErrorBoundary>
-              </div>
-            ) : activeTab === "new" ? (
-              <div key="tab-explore" className="tab-fade-in">
-                <ViewErrorBoundary label="Explore">
-                  <ExploreView
-                    onOpenAlbum={openAlbum}
-                    onOpenArtist={openArtist}
-                    onOpenPlaylist={openPlaylist}
-                    onStartRadio={handleStartRadio}
-                    onShowToast={showToast}
-                  />
-                </ViewErrorBoundary>
-              </div>
-            ) : (
-              <div key={`tab-feed-${activeTab}`} className="tab-fade-in">
-                <ViewErrorBoundary label={activeTab}>
-                  <FeedView
-                    tab={activeTab}
-                    sections={effectiveFeedCache[activeTab] ?? []}
-                    loading={
-                      !effectiveFeedCache[activeTab] && !feedErrors[activeTab]
-                    }
-                    onRetry={() => {
-                      setFeedErrors((prev) => ({
-                        ...prev,
-                        [activeTab]: false,
-                      }));
-                      void fetchFeed(activeTab, true);
-                    }}
-                    onOpenAlbum={openAlbum}
-                    onOpenPlaylist={openPlaylist}
-                    onStartRadio={handleStartRadio}
-                  />
-                </ViewErrorBoundary>
-              </div>
-            )}
-          </div>
-        </main>
+      <div inert={isExpandedPlayer} className="music-main relative z-10 flex-1 min-w-0 min-h-0 overflow-hidden">
+        <AnimatePresence initial={false}>
+          {activeCollection ? (
+            <MusicPage key={`collection-${activeCollection.type}-${activeCollection.id}`}>
+              <ViewErrorBoundary label={activeCollection.title}>
+                <CollectionView
+                  target={activeCollection}
+                  onBack={() =>
+                    setCollectionStack((prev) => prev.slice(0, -1))
+                  }
+                  onOpenAlbum={openAlbum}
+                  onOpenPlaylist={openPlaylist}
+                  onOpenArtist={openArtist}
+                  onStartRadio={handleStartRadio}
+                  onShowToast={showToast}
+                />
+              </ViewErrorBoundary>
+            </MusicPage>
+          ) : activeTab === "search" ? (
+            <MusicPage key="tab-search">
+              <ViewErrorBoundary label="Search">
+                <SearchView
+                  query={quickSearchInput}
+                  onQueryChange={setQuickSearchInput}
+                  onOpenAlbum={openAlbum}
+                  onOpenArtist={openArtist}
+                  onOpenPlaylist={openPlaylist}
+                  onOpenLibraryPlaylist={(playlistId) =>
+                    handleSelectPlaylist(playlistId)
+                  }
+                  onStartRadio={handleStartRadio}
+                />
+              </ViewErrorBoundary>
+            </MusicPage>
+          ) : activeTab === "library" ? (
+            <MusicPage key={`tab-library-${selectedPlaylistId ?? "overview"}`}>
+              <ViewErrorBoundary label="Library">
+                <LibraryView
+                  selectedPlaylistId={selectedPlaylistId}
+                  onSelectPlaylist={handleSelectPlaylist}
+                  onStartRadio={handleStartRadio}
+                />
+              </ViewErrorBoundary>
+            </MusicPage>
+          ) : activeTab === "home" ? (
+            <MusicPage key="tab-home">
+              <ViewErrorBoundary label="Home">
+                <HomeView key={scopeKey}
+                  sections={effectiveFeedCache.home ?? []}
+                  loading={!effectiveFeedCache.home && !feedErrors.home}
+                  onRetry={() => {
+                    setFeedErrors((prev) => ({ ...prev, home: false }));
+                    void fetchFeed("home", true);
+                  }}
+                  onOpenAlbum={openAlbum}
+                  onOpenArtist={openArtist}
+                  onOpenPlaylist={openPlaylist}
+                  onOpenLibraryPlaylist={(playlistId) =>
+                    handleSelectPlaylist(playlistId)
+                  }
+                  onStartRadio={handleStartRadio}
+                  onShowToast={showToast}
+                />
+              </ViewErrorBoundary>
+            </MusicPage>
+          ) : activeTab === "new" ? (
+            <MusicPage key="tab-explore">
+              <ViewErrorBoundary label="Explore">
+                <ExploreView
+                  onOpenAlbum={openAlbum}
+                  onOpenArtist={openArtist}
+                  onOpenPlaylist={openPlaylist}
+                  onStartRadio={handleStartRadio}
+                  onShowToast={showToast}
+                />
+              </ViewErrorBoundary>
+            </MusicPage>
+          ) : (
+            <MusicPage key={`tab-feed-${activeTab}`}>
+              <ViewErrorBoundary label={activeTab}>
+                <FeedView
+                  tab={activeTab}
+                  sections={effectiveFeedCache[activeTab] ?? []}
+                  loading={
+                    !effectiveFeedCache[activeTab] && !feedErrors[activeTab]
+                  }
+                  onRetry={() => {
+                    setFeedErrors((prev) => ({
+                      ...prev,
+                      [activeTab]: false,
+                    }));
+                    void fetchFeed(activeTab, true);
+                  }}
+                  onOpenAlbum={openAlbum}
+                  onOpenPlaylist={openPlaylist}
+                  onStartRadio={handleStartRadio}
+                />
+              </ViewErrorBoundary>
+            </MusicPage>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Toast Notification */}
-      {(toast || offlineError) && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-16 right-4 sm:right-6 max-w-[calc(100vw-2rem)] z-50 liquid-glass-elevated px-4 py-2.5 rounded-full flex items-center gap-2 text-xs font-medium text-ink shadow-2xl tab-fade-in"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
-          <span className="truncate">{toast || offlineError}</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {(toast || offlineError) && (
+          <motion.div
+            {...PANEL_MOTION}
+            key={toast || offlineError}
+            role="status"
+            aria-live="polite"
+            className="fixed top-16 right-4 sm:right-6 max-w-[calc(100vw-2rem)] z-50 liquid-glass-elevated px-4 py-2.5 rounded-full flex items-center gap-2 text-xs font-medium text-ink shadow-2xl"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
+            <span className="truncate">{toast || offlineError}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Bottom Floating Capsule Player & Mobile Dynamic Island */}
       <CapsulePlayer onExpand={(lyrics = false) => {

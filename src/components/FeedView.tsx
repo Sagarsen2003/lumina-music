@@ -69,7 +69,7 @@ function HorizontalCarousel({
   const scrollBy = (direction: -1 | 1) => {
     const el = scrollerRef.current;
     if (!el) return;
-    el.scrollBy({ left: direction * 460, behavior: "smooth" });
+    el.scrollBy({ left: direction * 460, behavior: "auto" });
   };
 
   return (

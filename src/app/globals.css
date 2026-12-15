@@ -56,9 +56,7 @@
   --color-sky-800: #72d4ff;
   --color-emerald-800: #67e8b7;
 }
-[data-theme="dark"] .silver-wallpaper {
-  background: #000;
-}
+[data-theme="dark"] .silver-wallpaper::before { opacity: 0; }
 [data-theme="dark"] :focus-visible { outline-color: #fafafa; }
 [data-theme="dark"] :is(.liquid-glass, .liquid-glass-card, .liquid-glass-subtle, .liquid-glass-pill) {
   background-color: rgb(255 255 255 / calc(.065 * var(--glass-alpha)));
@@ -104,6 +102,12 @@ button:not(:disabled) { cursor: pointer; }
   position: fixed;
   inset: -6%;
   pointer-events: none;
+  background: #000;
+}
+.silver-wallpaper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background:
     linear-gradient(#f5f7ff17, #eaf0fa2e),
     url("/silver.png") center / cover no-repeat;
@@ -171,21 +175,6 @@ button:not(:disabled) { cursor: pointer; }
     }
   }
   .liquid-glass-card:active { transform: scale(.98); }
-  @keyframes tab-fade-in {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 6px, 0);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
-  }
-
-  .tab-fade-in {
-    animation: tab-fade-in 0.14s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
   @keyframes ytm-shimmer-sweep {
     0% {
       background-position: 200% 0;
@@ -269,7 +258,7 @@ button:not(:disabled) { cursor: pointer; }
   border-radius: 9px;
 }
 .music-nav button:hover, .playlist-row:hover, .music-round:hover { background: var(--wash); }
-.music-nav button[aria-current], .playlist-row[aria-current] { background: var(--selected); font-weight: 650; }
+.playlist-drawer .music-nav button[aria-current], .playlist-row[aria-current] { background: var(--selected); font-weight: 650; }
 .playlist-open, .music-nav .mobile-search, .rail-icon { display: none; }
 .desktop-playlists, .playlist-drawer .playlist-list {
   order: 3;
@@ -432,7 +421,7 @@ button:not(:disabled) { cursor: pointer; }
   transform: none;
 }
 .music-main :is(.carousel-section, .dial-shelf) h2 { font-size: 20px; font-weight: 650; letter-spacing: -.03em; }
-.carousel-section .snap-x, .dial-shelf { scroll-behavior: smooth; }
+
 .feature-card {
   position: relative;
   isolation: isolate;
@@ -490,7 +479,6 @@ button:not(:disabled) { cursor: pointer; }
 }
 @media (max-width: 700px) { .feature-card { flex-basis: min(65%, 235px); } }
 @media (prefers-reduced-motion: reduce) {
-  .carousel-section .snap-x, .dial-shelf { scroll-behavior: auto; }
   .feature-details:hover .feature-cover { transform: none; }
 }
 
@@ -751,7 +739,7 @@ button:not(:disabled) { cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ytm-shimmer, .tab-fade-in { animation: none; }
+  .ytm-shimmer { animation: none; }
 }
 
 @keyframes marquee-scroll {

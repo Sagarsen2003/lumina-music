@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import "./player.css";
+import "./motion.css";
+import { REVEAL_CURVE } from "@/lib/motion";
 import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {
@@ -21,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning style={{ "--reveal": REVEAL_CURVE } as React.CSSProperties}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `
           try {

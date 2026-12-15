@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { APPLE_SPRING } from "@/lib/motion";
 import Image from "next/image";
 import Link from "next/link";
 import { Bookmark, Compass, Download, Heart, Home, Menu, Pin, Plus, Radio, Search, X } from "lucide-react";
@@ -67,7 +69,7 @@ export function Sidebar({
     </button>
   );
 
-  const nav = (
+  const renderNav = (drawerNav = false) => (
     <nav aria-label="Main navigation" className="music-nav">
       {navigation.map(({ id, label, icon: Icon }) => {
         const active = activeTab === id && !selectedPlaylistId;
@@ -75,6 +77,10 @@ export function Sidebar({
           <button key={id} type="button" title={label} aria-label={label}
             className={id === "search" ? "mobile-search" : undefined}
             aria-current={active ? "page" : undefined} onClick={() => selectTab(id)}>
+            {active && !drawerNav && (
+              <motion.i aria-hidden className="nav-selection" layoutId="active-tab"
+                transition={APPLE_SPRING} />
+            )}
             <Icon size={21} strokeWidth={1.85} fill={active && (id === "home" || id === "library") ? "currentColor" : "none"} aria-hidden />
             <span>{label}</span>
           </button>
@@ -124,7 +130,7 @@ export function Sidebar({
         </button>
         {brand}
       </div>
-      {nav}
+      {renderNav()}
       <div className="desktop-playlists">{list}</div>
       <dialog ref={drawer} aria-label="Playlists" className="playlist-menu"
         onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}>
@@ -134,7 +140,7 @@ export function Sidebar({
               onClick={() => drawer.current?.close()}><X size={20} /></button>
             {brand}
           </div>
-          {nav}
+          {renderNav(true)}
           {list}
         </div>
       </dialog>

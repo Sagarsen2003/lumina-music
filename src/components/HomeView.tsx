@@ -127,7 +127,7 @@ function QuickPicksGrid({
   const scrollColumns = (dir: -1 | 1) => {
     const el = scrollerRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir * ((el.firstElementChild?.clientWidth ?? 360) + 16), behavior: "smooth" });
+    el.scrollBy({ left: dir * ((el.firstElementChild?.clientWidth ?? 360) + 16), behavior: "auto" });
   };
 
   if (tracks.length === 0) return null;
@@ -1666,7 +1666,7 @@ export function HomeView({
                     onClick={() =>
                       libraryScrollerRef.current?.scrollBy({
                         left: -460,
-                        behavior: "smooth",
+                        behavior: "auto",
                       })
                     }
                     aria-label="Scroll From your library left"
@@ -1679,7 +1679,7 @@ export function HomeView({
                     onClick={() =>
                       libraryScrollerRef.current?.scrollBy({
                         left: 460,
-                        behavior: "smooth",
+                        behavior: "auto",
                       })
                     }
                     aria-label="Scroll From your library right"
