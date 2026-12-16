@@ -23,6 +23,29 @@ async function check([profile, width, height, engine]) {
     serviceWorkers: "allow",
   });
   const errors = [];
+  // Observe real playback events from the two detached audio elements.
+  await page.addInitScript(() => {
+    window.testDecks = [];
+    window.handoffs = [];
+    const NativeAudio = window.Audio;
+    window.Audio = class extends NativeAudio {
+      constructor(...args) {
+        super(...args);
+        window.testDecks.push(this);
+        this.addEventListener("playing", () => {
+          const previous = window.testDecks.find(deck => deck !== this && !deck.paused);
+          window.handoffs.push({
+            src: this.src,
+            overlap: previous ? previous.duration - previous.currentTime : 0,
+            time: performance.now(),
+          });
+        });
+        const stopped = () => { window.lastEnd ??= performance.now(); };
+        this.addEventListener("ended", stopped);
+        this.addEventListener("pause", stopped);
+      }
+    };
+  });
   page.on("pageerror", error => errors.push(error.message));
   page.setDefaultTimeout(30000);
   const main = page.locator("main:not([inert])");
@@ -40,7 +63,7 @@ async function check([profile, width, height, engine]) {
     if (process.env.CAPTURE) await page.screenshot({path:"out/" + profile + "-" + label + ".png"});
   };
   const step = async (label, action) => {
-    if (process.env.SWITCH_ONLY && label !== "playback") return;
+    if (process.env.SWITCH_ONLY && !["playback", "transitions"].includes(label)) return;
     try {
       await action();
       console.log(profile, label, "passed");
@@ -224,6 +247,60 @@ async function check([profile, width, height, engine]) {
       await page.locator(".now-playing-view").waitFor({ state:"detached" });
       await nav("Library");
       await heading("Recently Played");
+    });
+    await step("transitions", async () => {
+      await nav("Library");
+      await tap(text("Downloads & Imports"));
+      await heading("Lumina Originals");
+      const originals = main.locator(".originals-list");
+      const dialog = page.getByRole("dialog", { name: "Audio Engine and 10-Band EQ" });
+      const range = (locator, value) => locator.evaluate((input, target) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, target);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }, value);
+      const nearEnd = async seconds => {
+        await page.waitForFunction(() => window.testDecks.filter(d => d.readyState >= 2).length >= 2);
+        const slider = page.getByLabel("Seek audio position").first();
+        const duration = Number(await slider.getAttribute("max"));
+        await page.evaluate(() => { window.handoffs = []; window.lastEnd = null; });
+        await range(slider, duration - seconds);
+      };
+      const overlap = id => page.evaluate(track => {
+        const entry = window.handoffs.find(e => e.src.includes(track));
+        if (!entry) throw Error("Missing playing event for " + track);
+        return entry.overlap || (window.lastEnd ? (window.lastEnd - entry.time) / 1000 : 0);
+      }, id);
+      await tap(btn("Audio effects"));
+      await tap(btn("Crossfade", dialog));
+      const duration = dialog.getByLabel("Song crossfade duration in seconds");
+      await range(duration, 2);
+      assert.equal(await duration.inputValue(), "2");
+      if (process.env.CAPTURE) await checkLayout("crossfade");
+      await tap(btn("Close Equalizer", dialog));
+      await tap(btn("Play all"));
+      await btn("Pause Afterglow", originals).waitFor();
+      await nearEnd(3.5);
+      await btn("Pause Blue Hour", originals).waitFor({ timeout: 9000 });
+      const mixed = await overlap("blue-hour");
+      console.log(profile, "crossfade overlap (seconds)", mixed);
+      assert.ok(mixed > 1.4 && mixed < 2.3);
+      await page.waitForFunction(() => window.testDecks.filter(d => !d.paused).length === 1);
+      await tap(btn("Audio effects"));
+      await tap(btn("Gapless", dialog));
+      await tap(btn("Close Equalizer", dialog));
+      await nearEnd(1.6);
+      await btn("Pause Daybreak", originals).waitFor({ timeout: 8000 });
+      // In WebKit currentTime may be zero between the final frame and ended.
+      // Measure the actual incoming playing and outgoing pause/ended events.
+      await page.waitForFunction(() => window.lastEnd !== null, null, { timeout: 3000 });
+      const delta = await page.evaluate(() => {
+        const next = window.handoffs.find(e => e.src.includes("daybreak"));
+        return (window.lastEnd - next.time) / 1000;
+      });
+      console.log(profile, "gapless handoff (ms)", Math.round(delta * 1000));
+      assert.ok(Math.abs(delta) < 0.15);
+      await tap(btn("Pause", page));
+      await page.waitForFunction(() => window.testDecks.every(d => d.paused));
     });
     assert.deepEqual(errors, []);
   } finally {

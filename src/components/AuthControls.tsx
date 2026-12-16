@@ -7,7 +7,6 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import {
-  AudioLines,
   Cloud,
   CloudOff,
   Check,
@@ -19,7 +18,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { useAudio } from "@/context/AudioContext";
+import { TransitionControls } from "@/components/TransitionControls";
 import { useLibrary } from "@/context/LibraryContext";
 import { useGlassOpacity } from "@/lib/glass-settings";
 import { ArtworkImage } from "@/components/ui/LiquidGlass";
@@ -30,10 +29,6 @@ interface AppearanceAndPlaybackControlsProps {
   maxPct: number;
   defaultPct: number;
   onChangeOpacity: (pct: number) => void;
-  crossfadeEnabled: boolean;
-  crossfadeSeconds: number;
-  onToggleCrossfade: () => void;
-  onChangeCrossfadeSeconds: (sec: number) => void;
   className?: string;
 }
 
@@ -47,20 +42,12 @@ function AppearanceAndPlaybackControls({
   maxPct,
   defaultPct,
   onChangeOpacity,
-  crossfadeEnabled,
-  crossfadeSeconds,
-  onToggleCrossfade,
-  onChangeCrossfadeSeconds,
   className = "",
 }: AppearanceAndPlaybackControlsProps) {
   const opacityRange = Math.max(1, maxPct - minPct);
   const opacityFillPct = Math.max(
     0,
     Math.min(100, ((opacityPct - minPct) / opacityRange) * 100)
-  );
-  const crossfadeFillPct = Math.max(
-    0,
-    Math.min(100, ((crossfadeSeconds - 1) / 11) * 100)
   );
 
   return (
@@ -118,67 +105,8 @@ function AppearanceAndPlaybackControls({
         </div>
       </div>
 
-      {/* Apple Music-style Song Crossfade Control */}
-      <div className="pt-2.5 border-t border-white/10 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-xs font-medium text-ink">
-            <AudioLines className="w-3.5 h-3.5 text-rose-800" />
-            <span>Song Crossfade</span>
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono tabular-nums text-secondary">
-              {crossfadeEnabled ? `${crossfadeSeconds}s` : "Off"}
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={crossfadeEnabled}
-              aria-label="Toggle Song Crossfade"
-              onClick={onToggleCrossfade}
-              className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer border ${
-                crossfadeEnabled
-                  ? "bg-emerald-500/80 border-emerald-300/60"
-                  : "bg-black/15 border-white/40"
-              }`}
-            >
-              <span
-                className={`block w-3.5 h-3.5 rounded-full bg-white shadow transition-transform ${
-                  crossfadeEnabled ? "translate-x-4" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <div className="relative flex items-center h-5">
-            <div className="w-full h-1.5 rounded-full bg-[var(--track)] overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-opacity ${
-                  crossfadeEnabled
-                    ? "bg-gradient-to-r from-rose-400 to-emerald-400"
-                    : "bg-black/20"
-                }`}
-                style={{ width: `${crossfadeFillPct}%` }}
-              />
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={12}
-              step={1}
-              value={crossfadeSeconds}
-              onChange={(e) => onChangeCrossfadeSeconds(Number(e.target.value))}
-              aria-label="Song crossfade duration in seconds"
-              className="glass-range absolute inset-0 w-full"
-            />
-          </div>
-          <div className="flex items-center justify-between text-[10px] text-muted font-mono">
-            <span>1s</span>
-            <span>6s</span>
-            <span>12s</span>
-          </div>
-        </div>
+      <div className="pt-3 border-t border-white/10">
+        <TransitionControls />
       </div>
     </div>
   );
@@ -218,12 +146,7 @@ export function AuthControls() {
     syncNow,
     signOutAccount,
   } = useLibrary();
-  const {
-    crossfadeEnabled,
-    crossfadeSeconds,
-    toggleCrossfade,
-    setCrossfadeSeconds,
-  } = useAudio();
+
 
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
@@ -427,10 +350,6 @@ export function AuthControls() {
                   maxPct={maxPct}
                   defaultPct={defaultPct}
                   onChangeOpacity={setOpacityPct}
-                  crossfadeEnabled={crossfadeEnabled}
-                  crossfadeSeconds={crossfadeSeconds}
-                  onToggleCrossfade={toggleCrossfade}
-                  onChangeCrossfadeSeconds={setCrossfadeSeconds}
                   className="px-3 py-2.5 my-1 rounded-xl bg-white/[0.05] border border-white/10 space-y-2.5"
                 />
 
@@ -510,10 +429,6 @@ export function AuthControls() {
                   maxPct={maxPct}
                   defaultPct={defaultPct}
                   onChangeOpacity={setOpacityPct}
-                  crossfadeEnabled={crossfadeEnabled}
-                  crossfadeSeconds={crossfadeSeconds}
-                  onToggleCrossfade={toggleCrossfade}
-                  onChangeCrossfadeSeconds={setCrossfadeSeconds}
                   className="px-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 space-y-2.5"
                 />
 

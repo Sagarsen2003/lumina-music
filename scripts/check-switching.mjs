@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { gainsAt, overlapSeconds, scheduleFade } from "../src/lib/audio-transition.ts";
 import { setImmediate } from "node:timers/promises";
 import { confirmSource, matchingSources, nextSource, preferredSource, rememberSearchSources }
   from "../src/lib/playback-sources.ts";
@@ -7,6 +8,32 @@ import {
   loadYtFallbackVideo, pauseYtFallback, stopYtFallback,
   subscribeYtFallbackEvents, YT_STATE,
 } from "../src/lib/yt-iframe-player.ts";
+
+test("equal-power fades align both gain ramps and leave room on short tracks", () => {
+  assert.equal(overlapSeconds(12, 120, 6), 2);
+  assert.equal(overlapSeconds(12, 9, 180), 3);
+  assert.equal(overlapSeconds(4, 80, 60), 4);
+  assert.equal(overlapSeconds(4, 80, NaN), 0);
+  assert.deepEqual(gainsAt(0), [1, 0]);
+  assert.deepEqual(gainsAt(1), [0, 1]);
+  const param = () => ({
+    values: [],
+    cancelScheduledValues(t) { assert.equal(t, 7); },
+    setValueAtTime(value, time) { this.values.push({ value, time }); },
+    linearRampToValueAtTime(value, time) { this.values.push({ value, time }); },
+  });
+  const out = param();
+  const incoming = param();
+  scheduleFade(out, incoming, 7, 4);
+  for (const [i, point] of out.values.entries()) {
+    const other = incoming.values[i];
+    assert.equal(point.time, other.time);
+    assert.ok(Math.abs(point.value ** 2 + other.value ** 2 - 1) < 1e-6);
+    if (i) assert.ok(point.value < out.values[i - 1].value);
+  }
+  assert.deepEqual(out.values.at(-1), { time: 11, value: 0 });
+  assert.deepEqual(incoming.values.at(-1), { time: 11, value: 1 });
+});
 
 test("retry only matching recordings and remember a successful replacement", async () => {
   const track = { title: "Attention", artist: "Charlie Puth", durationSeconds: 212, videoId: "original" };

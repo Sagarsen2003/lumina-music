@@ -1,5 +1,6 @@
 "use client";
 
+import { gainsAt, overlapSeconds, scheduleFade } from "@/lib/audio-transition";
 import { confirmSource, nextSource, preferredSource } from "@/lib/playback-sources";
 import { isNativeTrack, isImport, inCollection } from "@/lib/collection";
 import React, {
@@ -58,8 +59,8 @@ const DEFAULT_DSP: DspSettings = {
   eqPreset: "flat",
   normalizationEnabled: true,
   isAutoplayEnabled: true,
-  crossfadeEnabled: false,
-  crossfadeSeconds: 6,
+  crossfadeEnabled: true,
+  crossfadeSeconds: 4,
 };
 
 const dspListeners = new Set<() => void>();
@@ -87,7 +88,7 @@ function parseDspSnapshot(raw: string | null): DspSettings {
       crossfadeEnabled:
         typeof parsed.crossfadeEnabled === "boolean"
           ? parsed.crossfadeEnabled
-          : false,
+          : DEFAULT_DSP.crossfadeEnabled,
       crossfadeSeconds:
         Number.isFinite(rawFadeSec) && rawFadeSec >= 1 && rawFadeSec <= 12
           ? Math.round(rawFadeSec)
@@ -388,7 +389,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
     if (webAudioRef.current) {
       const { deckGains, ctx } = webAudioRef.current;
-      deckGains[deckIdx].gain.setTargetAtTime(clamped, ctx.currentTime, 0.012);
+      const gain = deckGains[deckIdx].gain;
+      gain.cancelScheduledValues(ctx.currentTime);
+      gain.setValueAtTime(clamped, ctx.currentTime);
       const audio = deckIdx === 0 ? deckARef.current : deckBRef.current;
       if (audio) audio.volume = 1;
     } else {
@@ -402,7 +405,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       crossfadeTokenRef.current += 1;
       const cf = crossfadeRef.current;
       if (cf.timerId !== null && typeof window !== "undefined") {
-        window.clearInterval(cf.timerId);
+        window.clearTimeout(cf.timerId);
         cf.timerId = null;
       }
       if (cf.active) {
@@ -509,7 +512,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     (fromUserGesture = false) => {
       if (typeof window === "undefined") return;
       if (webAudioRef.current) {
-        if (webAudioRef.current.ctx.state === "suspended") {
+        if (webAudioRef.current.ctx.state !== "running" && webAudioRef.current.ctx.state !== "closed") {
           void webAudioRef.current.ctx.resume().catch(() => {});
         }
         return;
@@ -641,11 +644,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleCrossfade = useCallback(() => {
+    if (crossfadeRef.current.active) cancelCrossfade();
     updateStoredDsp((prev) => ({
       ...prev,
       crossfadeEnabled: !prev.crossfadeEnabled,
     }));
-  }, []);
+  }, [cancelCrossfade]);
 
   const setCrossfadeSeconds = useCallback((seconds: number) => {
     const clamped = Math.max(1, Math.min(12, Math.round(seconds)));
@@ -729,7 +733,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     const list = queueRef.current;
     const idx = currentIndexRef.current;
     const mode = repeatModeRef.current;
-    if (mode === "one") return;
+    if (mode === "one" || crossfadeRef.current.active) return;
 
     const nextIdx = getNextIndex(idx, list, mode);
     const next = nextIdx >= 0 ? list[nextIdx] : null;
@@ -791,7 +795,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   // Make quick skips inexpensive for saved audio and the small built-in collection.
   // Delay speculative work until the first track is playing, and respect Data Saver.
   useEffect(() => {
-    if (!isPlaying || activeEngine !== "audio" || repeatMode === "one") return;
+    if (!isPlaying || activeEngine !== "audio" || repeatMode === "one" || crossfadeRef.current.active) return;
     const next = queue[getNextIndex(currentIndex, queue, repeatMode)];
     if (!next || preloadedVideoIdRef.current === next.videoId) return;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
@@ -804,6 +808,73 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     }, 500);
     return () => window.clearTimeout(timer);
   }, [activeEngine, currentIndex, getNextIndex, isPlaying, preloadNextTrack, queue, repeatMode]);
+
+  // Both automatic transitions and a manual Next use the same two decks.
+  // The audio thread runs the ramps even while the UI thread is busy.
+  const blendDecks = useCallback((from: 0 | 1, to: 0 | 1, duration: number) => {
+    const outgoing = getDeck(from);
+    if (!outgoing) return;
+    const cf = crossfadeRef.current;
+    const token = ++crossfadeTokenRef.current;
+    cf.active = true;
+    cf.fromDeck = from;
+    cf.toDeck = to;
+    const finalize = () => {
+      if (token !== crossfadeTokenRef.current || !cf.active || activeDeckRef.current !== to) return;
+      cf.timerId = null;
+      cf.active = false;
+      outgoing.pause();
+      outgoing.removeAttribute("src");
+      outgoing.load();
+      revokeDeckBlob(from);
+      setDeckGain(from, 1);
+      setDeckGain(to, 1);
+      // The outgoing deck is now available to prepare the following song.
+      const list = queueRef.current;
+      const next = list[getNextIndex(currentIndexRef.current, list, repeatModeRef.current)];
+      if (next && (isOfflineRef.current(next.videoId) || inCollection(next.videoId))) {
+        const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+        if (!saveData || isOfflineRef.current(next.videoId)) void preloadNextTrack();
+      }
+    };
+    if (duration <= 0) {
+      // The incoming deck is already playing. Allow the last audio frame to finish.
+      setDeckGain(to, 1);
+      // Some audio drivers report ended after the output buffer drains.
+      // Releasing the element earlier can cut off the final samples.
+      cf.timerId = window.setTimeout(finalize, 200);
+      return;
+    }
+    const graph = webAudioRef.current;
+    if (graph && graph.ctx.state === "running") {
+      scheduleFade(graph.deckGains[from].gain, graph.deckGains[to].gain, graph.ctx.currentTime, duration);
+      // The context clock stops while the browser suspends audio.
+      const end = graph.ctx.currentTime + duration;
+      const finishWhenAudible = () => {
+        if (token !== crossfadeTokenRef.current || !cf.active) return;
+        const left = end - graph.ctx.currentTime;
+        if (left <= 0 || outgoing.ended) finalize();
+        else cf.timerId = window.setTimeout(finishWhenAudible, Math.max(100, left * 1000));
+      };
+      cf.timerId = window.setTimeout(finishWhenAudible, duration * 1000 + 25);
+      return;
+    }
+    // Native volume fallback for browsers without a running AudioContext.
+    const startedAt = performance.now();
+    const tick = () => {
+      if (token !== crossfadeTokenRef.current || !cf.active) return;
+      const elapsed = (performance.now() - startedAt) / 1000;
+      if (elapsed >= duration || outgoing.ended) {
+        finalize();
+        return;
+      }
+      const [outGain, inGain] = gainsAt(elapsed / duration);
+      setDeckGain(from, outGain);
+      setDeckGain(to, inGain);
+      cf.timerId = window.setTimeout(tick, 16);
+    };
+    tick();
+  }, [getDeck, getNextIndex, preloadNextTrack, revokeDeckBlob, setDeckGain]);
 
   const safePlayAudio = useCallback(
     async (
@@ -989,10 +1060,17 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         preloadedVideoIdRef.current === track.videoId &&
         standby.src && !standby.error && (seekTo === 0 || standby.readyState >= 2)
       ) {
-        active.pause();
-        active.removeAttribute("src");
-        active.load();
-        revokeDeckBlob(activeIdx);
+        const smoothSkip = fromGesture && autoPlay && dspRef.current.crossfadeEnabled &&
+          !active.paused && !active.ended && standby.readyState >= 3 && seekTo === 0 &&
+          active.duration - active.currentTime > 0.4;
+        if (smoothSkip) {
+          setDeckGain(standbyIdx, 0);
+        } else {
+          active.pause();
+          active.removeAttribute("src");
+          active.load();
+          revokeDeckBlob(activeIdx);
+        }
 
         activeDeckRef.current = standbyIdx;
         preloadedVideoIdRef.current = null;
@@ -1000,6 +1078,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
         if (seekTo > 0) {
           safeSeekElement(standby, seekTo);
+        }
+        if (smoothSkip) {
+          blendDecks(activeIdx, standbyIdx, 0.32);
         }
         if (autoPlay) {
           void safePlayAudio(standby);
@@ -1074,6 +1155,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     },
     [
       activateYouTubeFallback,
+      blendDecks,
       buildStreamUrl,
       cancelCrossfade,
       clearPendingMetaSeek,
@@ -1103,7 +1185,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       if (!toAudio || !toAudio.src || toAudio.readyState < 2) return;
 
       ensureWebAudio(false);
-      const fadeMs = Math.max(400, fadeSeconds * 1000);
+      const selectedTrack = queueRef.current[currentIndexRef.current];
       const myToken = crossfadeTokenRef.current + 1;
       crossfadeTokenRef.current = myToken;
       const cf = crossfadeRef.current;
@@ -1113,8 +1195,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       cf.toDeck = toDeckIdx;
 
       setDeckGain(fromDeckIdx, 1);
-      setDeckGain(toDeckIdx, 0);
-      safeSeekElement(toAudio, 0);
+      setDeckGain(toDeckIdx, fadeSeconds > 0 ? 0 : 1);
+      if (toAudio.currentTime > 0) safeSeekElement(toAudio, 0);
 
       try {
         await toAudio.play();
@@ -1138,6 +1220,13 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      if (queueRef.current[currentIndexRef.current] !== selectedTrack ||
+          queueRef.current[nextIdx]?.videoId !== nextTrackObj.videoId ||
+          preloadedVideoIdRef.current !== nextTrackObj.videoId || repeatModeRef.current === "one") {
+        cancelCrossfade();
+        return;
+      }
+
       // Commit UI & active deck state only after standby deck playback starts
       activeDeckRef.current = toDeckIdx;
       currentIndexRef.current = nextIdx;
@@ -1148,57 +1237,17 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         resumeTime: 0,
       };
       setCurrentIndex(nextIdx);
-      setCurrentTime(0);
+      setCurrentTime(toAudio.currentTime);
       setDuration(nextTrackObj.durationSeconds || 0);
       setIsPlaying(true);
       setIsBuffering(false);
       setPlaySessionId((id) => id + 1);
       recordPlayRef.current(nextTrackObj);
 
-      const startedAt = performance.now();
-      const finalize = () => {
-        if (crossfadeRef.current.timerId !== null) {
-          window.clearInterval(crossfadeRef.current.timerId);
-          crossfadeRef.current.timerId = null;
-        }
-        crossfadeRef.current.active = false;
-        fromAudio.pause();
-        fromAudio.removeAttribute("src");
-        fromAudio.load();
-        revokeDeckBlob(fromDeckIdx);
-        setDeckGain(fromDeckIdx, 1);
-        setDeckGain(toDeckIdx, 1);
-      };
-
-      crossfadeRef.current.timerId = window.setInterval(() => {
-        if (
-          !crossfadeRef.current.active ||
-          crossfadeTokenRef.current !== myToken
-        ) {
-          finalize();
-          return;
-        }
-        const elapsed = performance.now() - startedAt;
-        const progress = Math.min(1, elapsed / fadeMs);
-        // Apple Music equal-power cosine/sine fade
-        const outGain = Math.cos(progress * Math.PI * 0.5);
-        const inGain = Math.sin(progress * Math.PI * 0.5);
-
-        setDeckGain(fromDeckIdx, outGain);
-        setDeckGain(toDeckIdx, inGain);
-
-        if (progress >= 1 || fromAudio.ended) {
-          finalize();
-        }
-      }, 35);
+      const left = Math.max(0, fromAudio.duration - fromAudio.currentTime);
+      blendDecks(fromDeckIdx, toDeckIdx, Math.min(left, fadeSeconds));
     },
-    [
-      ensureWebAudio,
-      getDeck,
-      revokeDeckBlob,
-      safeSeekElement,
-      setDeckGain,
-    ]
+    [blendDecks, cancelCrossfade, ensureWebAudio, getDeck, safeSeekElement, setDeckGain]
   );
 
   const playQueue = useCallback(
@@ -1424,6 +1473,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       if (activeEngineRef.current === "youtube") {
         seekYtFallback(0);
       } else {
+        if (crossfadeRef.current.active) cancelCrossfade();
         const active = getActiveDeck();
         if (active) safeSeekElement(active, 0);
       }
@@ -1439,6 +1489,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     setCurrentIndex(prevIdx);
     loadTrackOnDeck(list[prevIdx], { autoPlay: true, fromGesture: true });
   }, [
+    cancelCrossfade,
     ensureWebAudio,
     getActiveCurrentTime,
     getActiveDeck,
@@ -1461,6 +1512,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       }
       const active = getActiveDeck();
       if (!active) return;
+      if (crossfadeRef.current.active) cancelCrossfade();
       const maxDur =
         Number.isFinite(active.duration) && active.duration > 0
           ? active.duration
@@ -1471,7 +1523,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       safeSeekElement(active, clamped);
       setCurrentTime(clamped);
     },
-    [duration, ensureWebAudio, getActiveDeck, safeSeekElement]
+    [cancelCrossfade, duration, ensureWebAudio, getActiveDeck, safeSeekElement]
   );
 
   const setVolume = useCallback(
@@ -1906,6 +1958,41 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     const attachEvents = (deckIdx: 0 | 1, audio: HTMLAudioElement) => {
       const isThisActive = () => activeEngineRef.current === "audio" && activeDeckRef.current === deckIdx;
 
+      // timeupdate events can be hundreds of milliseconds apart. Set one
+      // deadline near the boundary, then recheck the actual media position.
+      let boundaryTimer: number | undefined;
+      const disarmTransition = () => {
+        window.clearTimeout(boundaryTimer);
+        boundaryTimer = undefined;
+      };
+      const armTransition = () => {
+        disarmTransition();
+        if (!isThisActive() || audio.paused || audio.seeking || audio.ended ||
+            audio.readyState < 2 || !Number.isFinite(audio.duration) ||
+            repeatModeRef.current === "one" || crossfadeRef.current.active) return;
+        const handlers = engineHandlersRef.current;
+        if (!handlers) return;
+        const list = queueRef.current;
+        const nextIdx = handlers.getNextIndex(currentIndexRef.current, list, repeatModeRef.current);
+        const next = list[nextIdx];
+        const standby = handlers.getDeck(deckIdx === 0 ? 1 : 0);
+        if (!next || !standby || standby.error || standby.readyState < 2 ||
+            preloadedVideoIdRef.current !== next.videoId) return;
+        const remaining = audio.duration - audio.currentTime;
+        const fade = dspRef.current.crossfadeEnabled && standby.readyState >= 3
+          ? overlapSeconds(dspRef.current.crossfadeSeconds, audio.duration, standby.duration)
+          : 0;
+        // Start a buffered, non-fading deck one audio frame before the end.
+        // Keep the outgoing deck alive until its final samples have played.
+        const delay = (remaining - (fade || 0.012)) / audio.playbackRate;
+        if (delay > 1.5 || remaining <= 0) return;
+        if (delay > 0.004) {
+          boundaryTimer = window.setTimeout(armTransition, Math.max(8, delay * 1000));
+          return;
+        }
+        void handlers.startDeckCrossfade(deckIdx, audio, next, nextIdx, Math.min(remaining, fade));
+      };
+
       const onTimeUpdate = () => {
         if (!isThisActive()) return;
         const handlers = engineHandlersRef.current;
@@ -1925,39 +2012,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
           }
           if (remaining <= preloadWindow) {
             void handlers.preloadNextTrack();
-          }
-
-          // Equal-power Apple Music Song Crossfade
-          if (
-            fadeSec > 0 &&
-            repeatModeRef.current !== "one" &&
-            !crossfadeRef.current.active &&
-            audio.duration > fadeSec + 4 &&
-            remaining <= fadeSec &&
-            remaining > 0.2
-          ) {
-            const nextIdx = handlers.getNextIndex(
-              currentIndexRef.current,
-              queueRef.current,
-              repeatModeRef.current
-            );
-            const nextItem = nextIdx >= 0 ? queueRef.current[nextIdx] : null;
-            const standbyIdx: 0 | 1 = deckIdx === 0 ? 1 : 0;
-            const standbyAudio = handlers.getDeck(standbyIdx);
-            if (
-              nextItem &&
-              standbyAudio &&
-              preloadedVideoIdRef.current === nextItem.videoId &&
-              standbyAudio.readyState >= 2
-            ) {
-              void handlers.startDeckCrossfade(
-                deckIdx,
-                audio,
-                nextItem,
-                nextIdx,
-                Math.min(fadeSec, remaining)
-              );
-            }
+            armTransition();
           }
         }
       };
@@ -1985,6 +2040,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
       const onPause = () => {
         if (!isThisActive() || !audio.paused) return;
+        disarmTransition();
         clearStall();
         if (!audio.ended) {
           setIsPlaying(false);
@@ -2018,6 +2074,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
       const onWaiting = () => {
         if (!isThisActive() || audio.paused) return;
+        disarmTransition();
         setIsBuffering(true);
         watchDeck();
       };
@@ -2086,6 +2143,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         );
       };
 
+      audio.addEventListener("seeking", disarmTransition);
+      audio.addEventListener("seeked", armTransition);
+      audio.addEventListener("playing", armTransition);
       audio.addEventListener("timeupdate", onTimeUpdate);
       audio.addEventListener("durationchange", onDurationChange);
       audio.addEventListener("play", watchDeck);
@@ -2098,6 +2158,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
       return () => {
         clearStall();
+        disarmTransition();
+        audio.removeEventListener("seeking", disarmTransition);
+        audio.removeEventListener("seeked", armTransition);
+        audio.removeEventListener("playing", armTransition);
         audio.removeEventListener("timeupdate", onTimeUpdate);
         audio.removeEventListener("durationchange", onDurationChange);
         audio.removeEventListener("play", watchDeck);
@@ -2118,7 +2182,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       if (crossfadeStateSnapshot.timerId !== null) {
-        window.clearInterval(crossfadeStateSnapshot.timerId);
+        window.clearTimeout(crossfadeStateSnapshot.timerId);
         crossfadeStateSnapshot.timerId = null;
       }
       crossfadeStateSnapshot.active = false;

@@ -126,9 +126,15 @@ Swipe up on the phone mini-player to expand it. Drag the artwork or top handle d
 - **Appearance** — Switch between light and dark themes and adjust glass transparency in account settings.
 - **Motion** — The navigation highlight follows your selection. Pages, search filters, menus and playlist controls use the player's easing and springs. Turn on Reduce Motion in your device settings to skip sliding and scaling transitions.
 
+### Song transitions
+
+Open **Equalizer → Song transitions** or use the account menu. Choose **Gapless** to play tracks back to back or **Crossfade** to blend them over 1–12 seconds. New profiles start with a four-second crossfade. Existing choices are preserved. Try both modes in **Library → Downloads & Imports → Lumina Originals → Play all**.
+
+Lumina prepares the next track in a second audio player. It uses the Web Audio clock for equal-power fades when available, shortens the overlap for short clips and uses a brief fade when you skip to a prepared song. Gapless playback depends on browser timing, buffering and the source files. Silence encoded in a recording is preserved. The YouTube embed handles its own transitions and cannot participate in the two-player mix.
+
 ## How the Site Works
 
-| Audio source | Playback | Offline listening | EQ, Sound Check and crossfade |
+| Audio source | Playback | Offline listening | EQ, Sound Check and transitions |
 | --- | --- | --- | --- |
 | YouTube catalog | Embedded YouTube player | Online only | Unavailable |
 | Lumina Originals | MP3 streaming from the site | After saving | Supported |
@@ -203,7 +209,7 @@ Uploads are limited to 2 MiB per library. The browser keeps up to 25 recent trac
 
 ### Checks and production build
 
-On Node.js 22.18 or newer, run `node --test scripts/check-library.mjs` for the library merge tests.
+On Node.js 22.18 or newer, run `node --test scripts/check-library.mjs scripts/check-switching.mjs` for library merging, source selection, playback recovery and fade timing.
 
 ```sh
 npm run typecheck
@@ -220,7 +226,7 @@ node scripts/check-explore.mjs http://localhost:3000
 node scripts/check-sign-in.mjs http://localhost:3000
 ```
 
-To test Home, Radio, Search and Library in fresh guest sessions, install Chrome and the optional browser test tools. The script covers desktop, phone and tablet layouts, including landscape. It checks offline playback in Chrome and skips local file playback on Windows WebKit.
+To test Home, Radio, Search and Library in fresh guest sessions, install Chrome and the optional browser test tools. The script covers desktop, phone and tablet layouts, including landscape. It measures the overlap and gapless handoff between Originals, checks offline playback in Chrome and skips local file playback on Windows WebKit.
 
 ```sh
 npm install --no-save --package-lock=false playwright-core@1.66.0
