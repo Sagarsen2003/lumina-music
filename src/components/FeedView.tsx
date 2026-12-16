@@ -19,7 +19,7 @@ import type {
   PlaylistSummary,
   Track,
 } from "@/types/music";
-import { useAudio } from "@/context/AudioContext";
+import { shuffleTracks, useAudio } from "@/context/AudioContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { prefetchCollection } from "@/lib/collection-cache";
 import { warmStreamBatch, warmStreamUrl } from "@/lib/stream-prefetch";
@@ -185,7 +185,7 @@ export function FeedView({
   onOpenPlaylist,
   onStartRadio,
 }: FeedViewProps) {
-  const { playTrack, playQueue, palette } = useAudio();
+  const { playTrack, playQueue, playRadio, palette } = useAudio();
   const {
     recentlyPlayed,
     clearRecentlyPlayed,
@@ -231,10 +231,15 @@ export function FeedView({
       const siblingTracks = (sectionItems ?? [])
         .map((s) => s.track)
         .filter((t): t is Track => Boolean(t));
-      playTrack(
-        item.track,
-        siblingTracks.length > 0 ? siblingTracks : [item.track]
-      );
+      if (tab === "radio") {
+        const seed = item.track;
+        const index = siblingTracks.findIndex(t => t.videoId === seed.videoId);
+        const remaining = index < 0 ? siblingTracks
+          : [...siblingTracks.slice(index + 1), ...siblingTracks.slice(0, index)];
+        playRadio(seed, remaining);
+      } else {
+        playTrack(item.track, siblingTracks);
+      }
       return;
     }
     if (item.kind === "album" && item.album) {
@@ -466,12 +471,7 @@ export function FeedView({
                         .flatMap((s) => s.items)
                         .map((i) => i.track)
                         .filter((t): t is Track => Boolean(t));
-                      if (tracks.length > 0) {
-                        const randomIdx = Math.floor(
-                          Math.random() * tracks.length
-                        );
-                        playQueue(tracks, randomIdx);
-                      }
+                      playQueue(shuffleTracks(tracks));
                     }}
                     className="px-4 py-2.5 rounded-full text-sm font-medium text-ink gap-2"
                   >

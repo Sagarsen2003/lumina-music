@@ -24,7 +24,7 @@ import type {
   Track,
   UserPlaylist,
 } from "@/types/music";
-import { useAudio } from "@/context/AudioContext";
+import { shuffleTracks, useAudio } from "@/context/AudioContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 import { useLiveHistory } from "@/lib/live-history";
@@ -252,10 +252,7 @@ export function LibraryView({
                 variant="pill"
                 disabled={likedSongs.length === 0}
                 onClick={() =>
-                  playQueue(
-                    likedSongs,
-                    Math.floor(Math.random() * likedSongs.length)
-                  )
+                  playQueue(shuffleTracks(likedSongs))
                 }
                 className="px-5 py-2.5 rounded-full text-sm font-medium text-ink gap-2"
               >

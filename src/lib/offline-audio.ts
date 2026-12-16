@@ -17,7 +17,8 @@ interface OfflineAudioDB extends DBSchema {
     key: string;
     value: {
       videoId: string;
-      blob: Blob;
+      // Keep existing Blob downloads readable on upgrade.
+      blob: Blob | ArrayBuffer;
       mimeType: string;
     };
   };
@@ -64,7 +65,10 @@ export async function getOfflineBlobUrl(
     const db = await getDb();
     const record = await db.get("blobs", videoId);
     if (!record?.blob) return null;
-    return URL.createObjectURL(record.blob);
+    const audio = record.blob instanceof Blob
+      ? record.blob
+      : new Blob([record.blob], { type: record.mimeType });
+    return URL.createObjectURL(audio);
   } catch {
     return null;
   }
@@ -81,12 +85,12 @@ export async function saveTrackOffline(
     throw new Error(`Download failed (HTTP ${res.status})`);
   }
 
-  const blob = await res.blob();
+  const bytes = await res.arrayBuffer();
   const size = Number(res.headers.get("content-length"));
-  if (!blob.size || (size && blob.size !== size)) {
+  if (!bytes.byteLength || (size && bytes.byteLength !== size)) {
     throw new Error("Incomplete audio download. Try again.");
   }
-  return storeAudio(track, blob);
+  return storeAudio(track, bytes, res.headers.get("content-type")!);
 }
 
 export async function importAudio(file: File): Promise<OfflineTrackRecord> {
@@ -116,7 +120,7 @@ export async function importAudio(file: File): Promise<OfflineTrackRecord> {
       durationSeconds,
       durationLabel: formatTime(durationSeconds),
       thumbnail: "/lumina-logo.png",
-    }, file.slice(0, file.size, file.type));
+    }, file.slice(0, file.size, file.type), file.type);
   } finally {
     audio.onerror = audio.onloadedmetadata = null;
     audio.removeAttribute("src");
@@ -125,26 +129,30 @@ export async function importAudio(file: File): Promise<OfflineTrackRecord> {
   }
 }
 
-async function storeAudio(track: Track, blob: Blob): Promise<OfflineTrackRecord> {
-  const mimeType = blob.type;
+async function storeAudio(track: Track, blob: Blob | ArrayBuffer, mimeType: string): Promise<OfflineTrackRecord> {
   const record: OfflineTrackRecord = {
     track,
     savedAt: Date.now(),
-    bytes: blob.size,
+    bytes: blob instanceof Blob ? blob.size : blob.byteLength,
   };
 
   const db = await getDb();
-  const tx = db.transaction(["tracks", "blobs"], "readwrite");
-  await Promise.all([
-    tx.objectStore("tracks").put(record),
-    tx.objectStore("blobs").put({
-      videoId: track.videoId,
-      blob,
-      mimeType,
-    }),
-    tx.done,
-  ]);
-
+  async function save(data: Blob | ArrayBuffer) {
+    const tx = db.transaction(["tracks", "blobs"], "readwrite");
+    await Promise.all([
+      tx.done,
+      tx.objectStore("tracks").put(record),
+      tx.objectStore("blobs").put({ videoId: track.videoId, blob: data, mimeType }),
+    ]);
+  }
+  try {
+    await save(blob);
+  } catch (error) {
+    // Some WebKit storage backends cannot serialize Blob objects.
+    if (!(blob instanceof Blob) || !(error instanceof DOMException) ||
+        !["UnknownError", "DataCloneError"].includes(error.name)) throw error;
+    await save(await blob.arrayBuffer());
+  }
   return record;
 }
 

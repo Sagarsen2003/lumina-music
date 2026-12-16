@@ -62,6 +62,8 @@ import { ArtworkImage, GlassCard } from "@/components/ui/LiquidGlass";
 import { ArtistLinks } from "@/components/ArtistLinks";
 
 interface HomeViewProps {
+  activeMood: MoodChip;
+  onMoodChange: (mood: MoodChip) => void;
   sections: HomeSection[];
   loading: boolean;
   onRetry: () => void;
@@ -484,6 +486,8 @@ function MediaCarousel({
 
 /** YouTube Music Home Tab replicated in Apple "Liquid Glass 27". */
 export function HomeView({
+  activeMood,
+  onMoodChange,
   sections,
   loading,
   onRetry,
@@ -534,12 +538,14 @@ export function HomeView({
   const hasPersonalFeed = Boolean(effectiveRecentTracks.length || likedSongs.length || playlistSeeds.length);
 
   // Mood filter state
-  const [activeMood, setActiveMood] = useState<MoodChip>("All");
   const [moodResponse, setMoodResponse] = useState<{
     mood: string;
     data: SearchSuggestionsResponse | null;
     error: boolean;
-  } | null>(null);
+  } | null>(() => {
+    const data = MOOD_SEARCH_CACHE.get(activeMood);
+    return data ? { mood: activeMood, data, error: false } : null;
+  });
 
   const dialRef = useRef<HTMLDivElement>(null);
   const [contextMenu, setContextMenu] = useState<{
@@ -772,47 +778,36 @@ export function HomeView({
     });
   }, [sections, newReleasesSection?.id, trendingChartsSection?.id]);
 
-  const moodReqIdRef = useRef(0);
+  const [moodRetry, setMoodRetry] = useState(0);
+  const handleSelectMood = (mood: MoodChip) => {
+    onMoodChange(mood === activeMood ? "All" : mood);
+  };
 
-  // Handle Mood selection + /api/search?q=<mood>+music
-  const handleSelectMood = useCallback(
-    async (mood: MoodChip, forceRetry = false) => {
-      if (mood === "All" || (!forceRetry && mood === activeMood)) {
-        moodReqIdRef.current += 1;
-        setActiveMood("All");
-        return;
-      }
-      const reqId = ++moodReqIdRef.current;
-      setActiveMood(mood);
-
-      const cached = forceRetry ? undefined : MOOD_SEARCH_CACHE.get(mood);
-      if (cached) {
-        setMoodResponse({ mood, data: cached, error: false });
-        return;
-      }
-      if (forceRetry) {
-        setMoodResponse(null);
-      }
-
+  useEffect(() => {
+    if (activeMood === "All" || MOOD_SEARCH_CACHE.has(activeMood)) return;
+    const controller = new AbortController();
+    const mood = activeMood;
+    async function loadMood() {
       try {
-        const res = await fetch(
-          `/api/search?q=${encodeURIComponent(`${mood} music`)}`
-        );
+        const res = await fetch("/api/search?q=" + encodeURIComponent(mood + " music"), {
+          signal: controller.signal,
+        });
         if (!res.ok) throw new Error("Mood search failed");
         const data = (await res.json()) as SearchSuggestionsResponse;
-        if (moodReqIdRef.current !== reqId) return;
-        MOOD_SEARCH_CACHE.set(mood, data);
-        setMoodResponse({ mood, data, error: false });
-        if (data.songs?.length) {
-          warmStreamBatch(data.songs.slice(0, 6).map((t) => t.videoId));
+        if (controller.signal.aborted) return;
+        if (!data.songs.length && !data.playlists.length && !data.albums.length && !data.artists.length) {
+          throw new Error("No mood results");
         }
+        if (!data.partial) MOOD_SEARCH_CACHE.set(mood, data);
+        setMoodResponse({ mood, data, error: false });
+        warmStreamBatch(data.songs.slice(0, 6).map(t => t.videoId));
       } catch {
-        if (moodReqIdRef.current !== reqId) return;
-        setMoodResponse({ mood, data: null, error: true });
+        if (!controller.signal.aborted) setMoodResponse({ mood, data: null, error: true });
       }
-    },
-    [activeMood]
-  );
+    }
+    void loadMood();
+    return () => controller.abort();
+  }, [activeMood, moodRetry]);
 
   // Quick Picks playback + related radio queue appending
   const handlePlayQuickPickWithRadio = useCallback(
@@ -1158,16 +1153,10 @@ export function HomeView({
   );
 
   // Mood view resolved payload
-  const moodLoading =
-    activeMood !== "All" && moodResponse?.mood !== activeMood;
-  const activeMoodData =
-    activeMood !== "All" && moodResponse?.mood === activeMood
-      ? moodResponse.data
-      : null;
-  const activeMoodError =
-    activeMood !== "All" &&
-    moodResponse?.mood === activeMood &&
-    moodResponse.error;
+  const activeMoodData = MOOD_SEARCH_CACHE.get(activeMood) ??
+    (moodResponse?.mood === activeMood ? moodResponse.data : null);
+  const activeMoodError = moodResponse?.mood === activeMood && moodResponse.error;
+  const moodLoading = activeMood !== "All" && !activeMoodError && !activeMoodData;
 
   const libraryScrollerRef = useRef<HTMLDivElement>(null);
 
@@ -1255,7 +1244,8 @@ export function HomeView({
                   type="button"
                   onClick={() => {
                     MOOD_SEARCH_CACHE.delete(activeMood);
-                    void handleSelectMood(activeMood, true);
+                    setMoodResponse(null);
+                    setMoodRetry(n => n + 1);
                   }}
                   className="liquid-glass-pill px-5 py-2 rounded-full text-xs font-semibold text-ink cursor-pointer"
                 >
@@ -1264,6 +1254,12 @@ export function HomeView({
               </div>
             ) : (
               <>
+                {activeMoodData.partial && (
+                  <button type="button" className="liquid-glass-pill px-4 py-2 text-sm"
+                    onClick={() => { setMoodResponse(null); setMoodRetry(n => n + 1); }}>
+                    Retry missing results
+                  </button>
+                )}
                 <QuickPicksGrid
                   title={`${activeMood} Quick Picks`}
                   subtitle="Start radio based on mood tracks"

@@ -220,6 +220,14 @@ node scripts/check-explore.mjs http://localhost:3000
 node scripts/check-sign-in.mjs http://localhost:3000
 ```
 
+To test Home, Radio, Search and Library in fresh guest sessions, install Chrome and the optional browser test tools. The script covers desktop, phone and tablet layouts, including landscape. It checks offline playback in Chrome and skips local file playback on Windows WebKit.
+
+```sh
+npm install --no-save --package-lock=false playwright-core@1.66.0
+npx playwright-core install webkit
+node scripts/check-player.mjs http://localhost:3000
+```
+
 ### Deploy on Vercel
 
 Import the repository as a Next.js project. For Google sign-in, set the four environment variables in the project settings and register your own production callback URL. Add the three Supabase variables above for cross-device sync. Deploy and open `/downloads` to test the built-in collection. Lumina Originals need no separate audio server.

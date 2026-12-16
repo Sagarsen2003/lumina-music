@@ -202,7 +202,7 @@ const AudioTimeContext = createContext<AudioTimeContextValue>({
   duration: 0,
 });
 
-function shuffleRemaining(tracks: Track[], keepIndex: number): Track[] {
+export function shuffleTracks(tracks: Track[], keepIndex = -1): Track[] {
   if (tracks.length <= 1) return [...tracks];
   const active = tracks[keepIndex];
   const rest = tracks.filter((_, idx) => idx !== keepIndex);
@@ -916,7 +916,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      const offlineAvailable = isImport(track.videoId) || isOfflineRef.current(track.videoId);
+      // Retry a damaged or unsupported cached Original over HTTP while online.
+      const retryOnline = refresh && inCollection(track.videoId) && navigator.onLine;
+      const offlineAvailable = isImport(track.videoId) ||
+        (isOfflineRef.current(track.videoId) && !retryOnline);
       if (!offlineAvailable && !inCollection(track.videoId) && directStreamAvailableRef.current === false) {
         activateYouTubeFallback(track, {
           autoPlay,
@@ -1180,7 +1183,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       let nextQueue = tracks;
       let nextIdx = safeIdx;
       if (isShuffledRef.current) {
-        nextQueue = shuffleRemaining(tracks, safeIdx);
+        nextQueue = shuffleTracks(tracks, safeIdx);
         nextIdx = 0;
       }
 
@@ -1213,14 +1216,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     (track: Track, newQueue?: Track[], startIndex?: number) => {
       ensureWebAudio(true);
       if (newQueue && newQueue.length > 0) {
-        const idx =
-          startIndex !== undefined
-            ? startIndex
-            : Math.max(
-                0,
-                newQueue.findIndex((t) => t.videoId === track.videoId)
-              );
-        playQueue(newQueue, idx);
+        const idx = startIndex !== undefined && newQueue[startIndex]?.videoId === track.videoId
+          ? startIndex
+          : newQueue.findIndex(t => t.videoId === track.videoId);
+        // The selected top result can be absent from the filtered list.
+        if (idx < 0) playQueue([track, ...newQueue]);
+        else playQueue(newQueue, idx);
         return;
       }
 
@@ -1473,7 +1474,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     const activeTrack = idx >= 0 ? list[idx] : null;
 
     if (next) {
-      const shuffled = shuffleRemaining(list, idx >= 0 ? idx : 0);
+      const shuffled = shuffleTracks(list, idx >= 0 ? idx : 0);
       queueRef.current = shuffled;
       const nextIdx = activeTrack ? 0 : -1;
       currentIndexRef.current = nextIdx;

@@ -126,6 +126,7 @@ export interface ExplorePagePayload {
 
 export interface SearchSuggestionsResponse {
   query: string;
+  partial?: boolean;
   suggestions: string[];
   topResult: {
     kind: "song" | "video" | "album" | "artist" | "playlist";
