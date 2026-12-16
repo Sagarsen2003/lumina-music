@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmSource, nextSource, preferredSource } from "@/lib/playback-sources";
 import { isNativeTrack, isImport, inCollection } from "@/lib/collection";
 import React, {
   createContext,
@@ -284,7 +285,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const ytFallbackSessionRef = useRef<{
     track: Track;
     playVideoId: string;
-    altTried: boolean;
+    attempted: string[];
+    resolving?: AbortController;
   } | null>(null);
   const ytTimerRef = useRef<number | null>(null);
 
@@ -722,7 +724,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     await extendWithRadio(list[idx], list, 12);
   }, [extendWithRadio]);
 
-  // Pre-warm next track stream metadata + buffer standby audio deck (15s before end)
+  // Prepare one standby deck without disturbing the active track.
   const preloadNextTrack = useCallback(async () => {
     const list = queueRef.current;
     const idx = currentIndexRef.current;
@@ -755,10 +757,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       standby.load();
       revokeDeckBlob(standbyIdx);
     }
+    const token = deckLoadTokenRef.current[standbyIdx];
     const offlineUrl = isOfflineRef.current(next.videoId)
       ? await getOfflineBlobUrl(next.videoId)
       : null;
-    if (preloadedVideoIdRef.current !== next.videoId) {
+    if (preloadedVideoIdRef.current !== next.videoId || activeDeckRef.current === standbyIdx ||
+        deckLoadTokenRef.current[standbyIdx] !== token) {
       if (offlineUrl) URL.revokeObjectURL(offlineUrl);
       return;
     }
@@ -784,16 +788,39 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     standby.load();
   }, [buildStreamUrl, getDeck, getNextIndex, revokeDeckBlob]);
 
+  // Make quick skips inexpensive for saved audio and the small built-in collection.
+  // Delay speculative work until the first track is playing, and respect Data Saver.
+  useEffect(() => {
+    if (!isPlaying || activeEngine !== "audio" || repeatMode === "one") return;
+    const next = queue[getNextIndex(currentIndex, queue, repeatMode)];
+    if (!next || preloadedVideoIdRef.current === next.videoId) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (!isOfflineRef.current(next.videoId) && (!inCollection(next.videoId) || connection?.saveData)) return;
+    const timer = window.setTimeout(() => {
+      if (!crossfadeRef.current.active && activeEngineRef.current === "audio" &&
+          queueRef.current === queue && currentIndexRef.current === currentIndex) {
+        void preloadNextTrack();
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [activeEngine, currentIndex, getNextIndex, isPlaying, preloadNextTrack, queue, repeatMode]);
+
   const safePlayAudio = useCallback(
     async (
       audio: HTMLAudioElement,
       onBlockedOrError?: (err: unknown) => void
     ) => {
+      const idx = activeDeckRef.current;
+      const token = deckLoadTokenRef.current[idx];
+      const current = () => activeEngineRef.current === "audio" &&
+        idx === activeDeckRef.current && token === deckLoadTokenRef.current[idx];
       try {
         await audio.play();
+        if (!current() || audio.paused) return;
         setIsPlaying(true);
         setIsBuffering(false);
       } catch (err) {
+        if (!current()) return;
         const name = err instanceof Error ? err.name : "";
         if (name === "AbortError") {
           // Rapid skip replaced the audio source; do not treat as failure
@@ -842,15 +869,15 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         autoPlay?: boolean;
         seekTo?: number;
         targetVideoId?: string;
-        altTried?: boolean;
+        attempted?: string[];
         recordHistory?: boolean;
       } = {}
     ) => {
       const {
         autoPlay = true,
         seekTo = 0,
-        targetVideoId = track.videoId,
-        altTried = false,
+        targetVideoId = preferredSource(track.videoId),
+        attempted = [],
         recordHistory = true,
       } = options;
 
@@ -858,20 +885,19 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       deckLoadTokenRef.current[1] += 1;
       activeEngineRef.current = "youtube";
       setActiveEngine("youtube");
-      pauseHtmlAudioDecks();
+      if (deckARef.current?.src || deckBRef.current?.src) pauseHtmlAudioDecks();
+      ytFallbackSessionRef.current?.resolving?.abort();
       ytFallbackSessionRef.current = {
         track,
         playVideoId: targetVideoId,
-        altTried,
+        attempted: [...attempted, targetVideoId],
       };
 
       setStreamError(null);
       setIsBuffering(autoPlay);
       setIsPlaying(false);
       setCurrentTime(seekTo);
-      if (targetVideoId === track.videoId) {
-        setDuration(track.durationSeconds || 0);
-      }
+      setDuration(track.durationSeconds || 0);
 
       loadYtFallbackVideo({
         videoId: targetVideoId,
@@ -933,6 +959,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       setActiveEngine("audio");
       stopYtTimer();
       stopYtFallback();
+      ytFallbackSessionRef.current?.resolving?.abort();
       ytFallbackSessionRef.current = null;
 
       const activeIdx = activeDeckRef.current;
@@ -944,6 +971,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       ensureWebAudio(fromGesture);
       clearPendingMetaSeek(activeIdx);
       clearPendingMetaSeek(standbyIdx);
+      deckLoadTokenRef.current[standbyIdx] += 1;
       deckLoadTokenRef.current[activeIdx] += 1;
       const myLoadToken = deckLoadTokenRef.current[activeIdx];
 
@@ -959,7 +987,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         !refresh &&
         standby &&
         preloadedVideoIdRef.current === track.videoId &&
-        standby.readyState >= 2
+        standby.src && !standby.error && (seekTo === 0 || standby.readyState >= 2)
       ) {
         active.pause();
         active.removeAttribute("src");
@@ -1105,7 +1133,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         crossfadeTokenRef.current !== myToken ||
         !crossfadeRef.current.active
       ) {
-        toAudio.pause();
+        // A manual skip may have promoted this very deck while play() settled.
+        if (activeDeckRef.current !== toDeckIdx) toAudio.pause();
         return;
       }
 
@@ -1267,16 +1296,15 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     ensureWebAudio(true);
 
     if (activeEngineRef.current === "youtube") {
-      const state = getYtFallbackState();
-      if (
-        isPlaying ||
-        state === YT_STATE.PLAYING ||
-        (state === YT_STATE.UNSTARTED && isBuffering)
-      ) {
+      if (isPlaying || isBuffering || getYtFallbackState() === YT_STATE.PLAYING) {
         pauseYtFallback();
+        if (ytFallbackSessionRef.current?.resolving) {
+          ytFallbackSessionRef.current.resolving.abort();
+          ytFallbackSessionRef.current = null;
+        }
         setIsPlaying(false);
         setIsBuffering(false);
-      } else if (!ytFallbackSessionRef.current) {
+      } else if (!ytFallbackSessionRef.current || streamError) {
         activateYouTubeFallback(currentTrack, {
           autoPlay: true,
           seekTo: getActiveCurrentTime(),
@@ -1292,6 +1320,13 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     const active = getActiveDeck();
     if (!active) return;
 
+    if (isBuffering && active.paused && !streamError) {
+      // Cancel an in-flight offline lookup or delayed retry before it can autoplay.
+      deckLoadTokenRef.current[activeDeckRef.current] += 1;
+      setIsPlaying(false);
+      setIsBuffering(false);
+      return;
+    }
     if (active.paused) {
       if (!active.src) {
         loadTrackOnDeck(currentTrack, {
@@ -1314,6 +1349,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       deckARef.current?.pause();
       deckBRef.current?.pause();
       setIsPlaying(false);
+      setIsBuffering(false);
     }
   }, [
     activateYouTubeFallback,
@@ -1324,6 +1360,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     getActiveDeck,
     isBuffering,
     isPlaying,
+    streamError,
     loadTrackOnDeck,
     safePlayAudio,
   ]);
@@ -1786,6 +1823,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         if (activeEngineRef.current !== "youtube") return;
         const handlers = engineHandlersRef.current;
         if (state === YT_STATE.PLAYING) {
+          const session = ytFallbackSessionRef.current;
+          if (session) confirmSource(session.track.videoId, session.playVideoId);
           startYtTimer();
           setIsPlaying(true);
           setIsBuffering(false);
@@ -1809,54 +1848,31 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         if (activeEngineRef.current !== "youtube") return;
         stopYtTimer();
         const session = ytFallbackSessionRef.current;
-        if (
-          session &&
-          !session.altTried &&
-          (errorCode === 101 ||
-            errorCode === 150 ||
-            errorCode === 100 ||
-            errorCode === 2)
-        ) {
-          ytFallbackSessionRef.current = { ...session, altTried: true };
-          const q = `${session.track.title} ${session.track.artist}`.trim();
-          void fetch(`/api/search?q=${encodeURIComponent(q)}`)
-            .then((r) => (r.ok ? r.json() : null))
-            .then((data: { songs?: Track[] } | null) => {
-              if (
-                activeEngineRef.current !== "youtube" ||
-                ytFallbackSessionRef.current?.track.videoId !==
-                  session.track.videoId
-              ) {
+        if (session && session.attempted.length < 4 && [101, 150, 100, 2].includes(errorCode)) {
+          const resolving = new AbortController();
+          const attempt = { ...session, resolving };
+          setIsBuffering(true);
+          ytFallbackSessionRef.current = attempt;
+          void nextSource(session.track, session.attempted, resolving.signal)
+            .then(id => {
+              if (resolving.signal.aborted || ytFallbackSessionRef.current !== attempt) return;
+              if (!id) {
+                setIsBuffering(false);
+                setIsPlaying(false);
+                setStreamError("No playable version available. Try another track.");
                 return;
               }
-              const alt = (data?.songs ?? []).find(
-                (s) => s.videoId && s.videoId !== session.playVideoId
-              );
-              if (alt) {
-                engineHandlersRef.current?.activateYouTubeFallback(
-                  session.track,
-                  {
-                    autoPlay: true,
-                    seekTo: 0,
-                    targetVideoId: alt.videoId,
-                    altTried: true,
-                    recordHistory: false,
-                  }
-                );
-                return;
-              }
-              setIsBuffering(false);
-              setIsPlaying(false);
-              setStreamError(
-                "Playback blocked by embed restrictions — try another track."
-              );
+              engineHandlersRef.current?.activateYouTubeFallback(session.track, {
+                targetVideoId: id,
+                attempted: session.attempted,
+                recordHistory: false,
+              });
             })
             .catch(() => {
+              if (resolving.signal.aborted || ytFallbackSessionRef.current !== attempt) return;
               setIsBuffering(false);
               setIsPlaying(false);
-              setStreamError(
-                "Audio stream unavailable — click retry to refresh source."
-              );
+              setStreamError("Unable to load this song. Tap retry.");
             });
           return;
         }
@@ -1871,6 +1887,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       cancelled = true;
+      ytFallbackSessionRef.current?.resolving?.abort();
       unsubscribeYt();
       stopYtTimer();
     };
@@ -1952,23 +1969,57 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         }
       };
 
+      let stallTimer: number | undefined;
+      const clearStall = () => {
+        window.clearTimeout(stallTimer);
+        stallTimer = undefined;
+      };
+
       const onPlaying = () => {
-        if (!isThisActive()) return;
+        clearStall();
+        if (!isThisActive() || audio.paused) return;
         setIsPlaying(true);
         setIsBuffering(false);
         setStreamError(null);
       };
 
       const onPause = () => {
-        if (!isThisActive()) return;
+        if (!isThisActive() || !audio.paused) return;
+        clearStall();
         if (!audio.ended) {
           setIsPlaying(false);
         }
       };
 
+      const watchDeck = () => {
+        if (!isThisActive() || audio.paused) return;
+        const track = queueRef.current[currentIndexRef.current];
+        if (!track) return;
+        const token = deckLoadTokenRef.current[deckIdx];
+        const position = audio.currentTime;
+        const onlineStream = !isNativeTrack(track.videoId) && !isOfflineRef.current(track.videoId);
+        clearStall();
+        stallTimer = window.setTimeout(() => {
+          if (!isThisActive() || audio.paused || audio.ended ||
+              deckLoadTokenRef.current[deckIdx] !== token || audio.currentTime > position + 0.15) return;
+          // A direct server can accept a request but never deliver playable audio.
+          // Switch engines instead of retrying that same slow endpoint.
+          if (onlineStream) {
+            engineHandlersRef.current?.activateYouTubeFallback(track, {
+              autoPlay: true,
+              seekTo: audio.currentTime || retryStateRef.current.resumeTime,
+              recordHistory: false,
+            });
+          } else {
+            onError();
+          }
+        }, onlineStream ? 4000 : 9000);
+      };
+
       const onWaiting = () => {
-        if (!isThisActive()) return;
+        if (!isThisActive() || audio.paused) return;
         setIsBuffering(true);
+        watchDeck();
       };
 
       const onCanPlay = () => {
@@ -1977,13 +2028,15 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       };
 
       const onEnded = () => {
-        if (!isThisActive() || activeEngineRef.current !== "audio") return;
+        if (!isThisActive() || !audio.ended) return;
         engineHandlersRef.current?.advanceAfterTrackEnd();
       };
 
       const onError = () => {
+        clearStall();
         if (!isThisActive()) return;
         const failedToken = deckLoadTokenRef.current[deckIdx];
+        const wasPaused = audio.paused;
         const list = queueRef.current;
         const idx = currentIndexRef.current;
         const track = idx >= 0 ? list[idx] : null;
@@ -2001,7 +2054,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
           setIsBuffering(true);
           window.setTimeout(() => {
             if (
-              isThisActive() && deckLoadTokenRef.current[deckIdx] === failedToken &&
+              isThisActive() && (wasPaused || !audio.paused) && deckLoadTokenRef.current[deckIdx] === failedToken &&
               currentIndexRef.current === idx &&
               queueRef.current[idx]?.videoId === track.videoId
             ) {
@@ -2035,6 +2088,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
       audio.addEventListener("timeupdate", onTimeUpdate);
       audio.addEventListener("durationchange", onDurationChange);
+      audio.addEventListener("play", watchDeck);
       audio.addEventListener("playing", onPlaying);
       audio.addEventListener("pause", onPause);
       audio.addEventListener("waiting", onWaiting);
@@ -2043,8 +2097,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       audio.addEventListener("error", onError);
 
       return () => {
+        clearStall();
         audio.removeEventListener("timeupdate", onTimeUpdate);
         audio.removeEventListener("durationchange", onDurationChange);
+        audio.removeEventListener("play", watchDeck);
         audio.removeEventListener("playing", onPlaying);
         audio.removeEventListener("pause", onPause);
         audio.removeEventListener("waiting", onWaiting);
@@ -2205,8 +2261,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     }
     const ms = navigator.mediaSession;
     try {
-      ms.setActionHandler("play", () => togglePlayPause());
-      ms.setActionHandler("pause", () => togglePlayPause());
+      ms.setActionHandler("play", () => {
+        if (!isPlaying && !isBuffering) togglePlayPause();
+      });
+      ms.setActionHandler("pause", () => {
+        if (isPlaying || isBuffering) togglePlayPause();
+      });
       ms.setActionHandler("previoustrack", () => previousTrack());
       ms.setActionHandler("nexttrack", () => nextTrack());
       ms.setActionHandler("seekto", (details) => {
@@ -2239,7 +2299,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         // Ignore cleanup errors
       }
     };
-  }, [getActiveCurrentTime, nextTrack, previousTrack, seek, togglePlayPause]);
+  }, [getActiveCurrentTime, isPlaying, isBuffering, nextTrack, previousTrack, seek, togglePlayPause]);
 
   useEffect(() => {
     if (

@@ -25,6 +25,8 @@ interface YtPlayerInstance {
   getCurrentTime: () => number;
   getDuration: () => number;
   getPlayerState: () => number;
+  getVideoData?: () => { video_id?: string };
+  destroy?: () => void;
   getIframe: () => HTMLIFrameElement | null;
 }
 
@@ -38,6 +40,7 @@ interface YtGlobalNamespace {
       playerVars?: Record<string, string | number>;
       events?: {
         onReady?: () => void;
+        onAutoplayBlocked?: () => void;
         onStateChange?: (event: { data: number }) => void;
         onError?: (event: { data: number }) => void;
       };
@@ -63,11 +66,98 @@ let creatingPlayer = false;
 let activeListeners: YtFallbackListeners = {};
 let desiredVolume = 0.85;
 let desiredMuted = false;
-let pendingLoad: {
+interface LoadCommand {
   videoId: string;
   startSeconds: number;
   autoPlay: boolean;
-} | null = null;
+  started: boolean;
+}
+let pendingLoad: LoadCommand | null = null;
+
+// Keep a single startup/rebuffer check. Play, pause and skip supersede older loads.
+let activeLoad: LoadCommand | null = null;
+let recoveryTimer: number | undefined;
+
+function cancelRecovery() {
+  window.clearTimeout(recoveryTimer);
+  recoveryTimer = undefined;
+}
+
+function matchesLoad(player: YtPlayerInstance, load: LoadCommand) {
+  const id = player.getVideoData?.()?.video_id;
+  return !id || id === load.videoId;
+}
+
+function watchProgress(load: LoadCommand, stage = 0) {
+  cancelRecovery();
+  if (!load.autoPlay) return;
+  const initial = load.startSeconds;
+  recoveryTimer = window.setTimeout(() => {
+    recoveryTimer = undefined;
+    if (activeLoad !== load || !load.autoPlay) return;
+    const player = playerReady ? playerInstance : null;
+    const state = getYtFallbackState();
+    const current = player && matchesLoad(player, load);
+    const position = current ? getYtFallbackCurrentTime() : 0;
+    if (current && state === YT_STATE.PLAYING && position > initial + 0.15) {
+      // A missed PLAYING event must not leave the UI spinning.
+      if (!load.started) handlePlayerState(player, YT_STATE.PLAYING);
+      return;
+    }
+
+    if (stage === 0) {
+      // Give a buffering player time to finish. Nudge a load that never started.
+      if (current && (state === YT_STATE.CUED || state === YT_STATE.PAUSED ||
+          state === YT_STATE.UNSTARTED)) player.playVideo();
+    } else if (stage === 1 && player) {
+      if (current && load.started && position > 0) load.startSeconds = position;
+      load.started = false;
+      dispatchLoad(player, load);
+    } else if (stage === 2) {
+      activeLoad = null;
+      pendingLoad = null;
+      if (!playerReady && playerInstance) {
+        playerInstance.destroy?.();
+        playerInstance = null;
+        creatingPlayer = false;
+        document.getElementById(WRAPPER_ID)?.remove();
+      } else {
+        player?.pauseVideo();
+      }
+      activeListeners.onError?.(-1);
+      return;
+    }
+    if (activeLoad === load) watchProgress(load, stage + 1);
+  }, [3000, 5000, 12000][stage]);
+}
+
+function handlePlayerState(player: YtPlayerInstance, state: number) {
+  const load = activeLoad;
+  if (!load || !matchesLoad(player, load)) return;
+  if (!load.autoPlay && state === YT_STATE.PLAYING) {
+    player.pauseVideo();
+    return;
+  }
+  if (state === YT_STATE.PLAYING) {
+    load.started = true;
+  } else if (state === YT_STATE.BUFFERING) {
+    if (!load.autoPlay) return;
+    if (recoveryTimer === undefined) {
+      load.startSeconds = getYtFallbackCurrentTime();
+      watchProgress(load);
+    }
+  } else if (state === YT_STATE.PAUSED || state === YT_STATE.CUED) {
+    // A switch can emit PAUSED for the previous video before the new one starts.
+    if (load.autoPlay && !load.started && recoveryTimer !== undefined) return;
+    cancelRecovery();
+    load.autoPlay = false;
+  } else if (state === YT_STATE.ENDED) {
+    if (!load.started || !load.autoPlay || player.getPlayerState() !== YT_STATE.ENDED) return;
+    cancelRecovery();
+    load.autoPlay = false;
+  }
+  activeListeners.onStateChange?.(state);
+}
 
 function ensureHostElement(): string {
   let wrapper = document.getElementById(WRAPPER_ID);
@@ -208,7 +298,7 @@ function ensurePlayerCreated(): void {
         return;
       }
       const hostId = ensureHostElement();
-      playerInstance = new YT.Player(hostId, {
+      const player = new YT.Player(hostId, {
         width: "200",
         height: "200",
         playerVars: {
@@ -225,6 +315,7 @@ function ensurePlayerCreated(): void {
         },
         events: {
           onReady: () => {
+            if (playerInstance !== player) return;
             creatingPlayer = false;
             playerReady = true;
             const iframe = playerInstance?.getIframe();
@@ -247,19 +338,32 @@ function ensurePlayerCreated(): void {
             }
           },
           onStateChange: (event) => {
-            activeListeners.onStateChange?.(event.data);
+            if (playerInstance === player) handlePlayerState(player, event.data);
+          },
+          onAutoplayBlocked: () => {
+            if (playerInstance !== player || !activeLoad || !matchesLoad(player, activeLoad)) return;
+            cancelRecovery();
+            activeLoad.autoPlay = false;
+            activeLoad.started = false;
+            activeListeners.onStateChange?.(YT_STATE.PAUSED);
           },
           onError: (event) => {
+            if (playerInstance !== player || !activeLoad || !matchesLoad(player, activeLoad)) return;
+            cancelRecovery();
+            activeLoad = null;
             activeListeners.onError?.(event.data);
           },
         },
       });
+      playerInstance = player;
     })
     .catch(() => {
       creatingPlayer = false;
       if (pendingLoad) {
         pendingLoad = null;
-        activeListeners.onError?.(2);
+        activeLoad = null;
+        cancelRecovery();
+        activeListeners.onError?.(-1);
       }
     });
 }
@@ -295,10 +399,13 @@ export function loadYtFallbackVideo(options: {
 
   const cmd = {
     videoId: options.videoId,
+    started: false,
     startSeconds: Math.max(0, options.startSeconds ?? 0),
     autoPlay: options.autoPlay ?? true,
   };
 
+  activeLoad = cmd;
+  watchProgress(cmd);
   if (playerInstance && playerReady) {
     pendingLoad = null;
     dispatchLoad(playerInstance, cmd);
@@ -310,8 +417,12 @@ export function loadYtFallbackVideo(options: {
 }
 
 export function playYtFallback(): void {
+  if (!activeLoad) return;
+  activeLoad.autoPlay = true;
+  activeLoad.started = false;
+  if (playerReady) activeLoad.startSeconds = getYtFallbackCurrentTime();
+  watchProgress(activeLoad);
   if (pendingLoad && !playerReady) {
-    pendingLoad = { ...pendingLoad, autoPlay: true };
     ensurePlayerCreated();
     return;
   }
@@ -326,10 +437,9 @@ export function playYtFallback(): void {
 }
 
 export function pauseYtFallback(): void {
-  if (pendingLoad && !playerReady) {
-    pendingLoad = { ...pendingLoad, autoPlay: false };
-    return;
-  }
+  cancelRecovery();
+  if (activeLoad) activeLoad.autoPlay = false;
+  if (pendingLoad && !playerReady) return;
   try {
     if (playerInstance && playerReady) {
       playerInstance.pauseVideo();
@@ -340,6 +450,8 @@ export function pauseYtFallback(): void {
 }
 
 export function stopYtFallback(): void {
+  cancelRecovery();
+  activeLoad = null;
   pendingLoad = null;
   try {
     if (playerInstance && playerReady) {
@@ -352,10 +464,11 @@ export function stopYtFallback(): void {
 
 export function seekYtFallback(seconds: number): void {
   if (!Number.isFinite(seconds) || seconds < 0) return;
-  if (pendingLoad && !playerReady) {
-    pendingLoad = { ...pendingLoad, startSeconds: Math.max(0, seconds) };
-    return;
+  if (activeLoad) {
+    activeLoad.startSeconds = seconds;
+    if (activeLoad.autoPlay) watchProgress(activeLoad);
   }
+  if (pendingLoad && !playerReady) return;
   try {
     if (playerInstance && playerReady) {
       playerInstance.seekTo(seconds, true);
@@ -376,6 +489,7 @@ export function setYtFallbackVolume(volume: number, muted: boolean): void {
 export function getYtFallbackCurrentTime(): number {
   try {
     if (playerInstance && playerReady) {
+      if (activeLoad && !matchesLoad(playerInstance, activeLoad)) return activeLoad.startSeconds;
       const t = playerInstance.getCurrentTime();
       return Number.isFinite(t) && t >= 0 ? t : 0;
     }
@@ -388,6 +502,7 @@ export function getYtFallbackCurrentTime(): number {
 export function getYtFallbackDuration(): number {
   try {
     if (playerInstance && playerReady) {
+      if (activeLoad && !matchesLoad(playerInstance, activeLoad)) return 0;
       const d = playerInstance.getDuration();
       return Number.isFinite(d) && d > 0 ? d : 0;
     }

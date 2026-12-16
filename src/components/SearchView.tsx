@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { rememberSearchSources } from "@/lib/playback-sources";
 import { APPLE_SPRING_SNAPPY } from "@/lib/motion";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -243,6 +244,7 @@ export function SearchView({
         .then((data) => {
           if (!controller.signal.aborted) {
             if (data) {
+              rememberSearchSources(data);
               if (SEARCH_RESULT_CACHE.size > 60) SEARCH_RESULT_CACHE.clear();
               if (!data.partial) SEARCH_RESULT_CACHE.set(trimmed.toLowerCase(), data);
               setSettledSearch({ query: trimmed, data, failed: false });

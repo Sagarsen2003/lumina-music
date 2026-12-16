@@ -40,6 +40,7 @@ async function check([profile, width, height, engine]) {
     if (process.env.CAPTURE) await page.screenshot({path:"out/" + profile + "-" + label + ".png"});
   };
   const step = async (label, action) => {
+    if (process.env.SWITCH_ONLY && label !== "playback") return;
     try {
       await action();
       console.log(profile, label, "passed");
@@ -196,8 +197,27 @@ async function check([profile, width, height, engine]) {
       await nav("Library");
       await tap(text("Downloads & Imports"));
       await tap(btn("Play all"));
-      await btn("Pause", page).first().waitFor();
-      await page.waitForFunction(() => Number(document.querySelector("input[aria-label='Seek audio position']")?.value) > 1);
+      const originals = main.locator(".originals-list");
+      const advancing = async title => {
+        await btn("Pause " + title, originals).waitFor();
+        const position = await page.getByLabel("Seek audio position").first().inputValue();
+        await page.waitForFunction(start =>
+          Number(document.querySelector("input[aria-label='Seek audio position']")?.value) > start + 0.6,
+          Number(position), { timeout: 12000 });
+      };
+      await advancing("Afterglow");
+      await tap(btn("Next Track", page));
+      await advancing("Blue Hour");
+      await tap(btn("Pause", page));
+      await btn("Play Blue Hour", originals).waitFor();
+      await tap(btn("Play", page).first());
+      await advancing("Blue Hour");
+
+      // Rapid changes should leave just the final selection playing.
+      await tap(btn("Play Afterglow", originals));
+      await tap(btn("Next Track", page));
+      await tap(btn("Next Track", page));
+      await advancing("Daybreak");
       await tap(btn("Expand Now Playing", page));
       await btn("Collapse", page).waitFor();
       await tap(btn("Collapse", page));
