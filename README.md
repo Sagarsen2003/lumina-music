@@ -6,7 +6,7 @@
 
 **A glass-style web player for streaming, local music and offline listening**
 
-Search for songs, build a queue and open full-screen lyrics. Play Lumina Originals or import audio to use the 10-band equalizer, Sound Check and crossfade.
+Sign in with Google to carry your music library across devices, or listen as a guest. Search for songs, build a queue and open full-screen lyrics. Play Lumina Originals or import audio to use the 10-band equalizer, Sound Check and crossfade.
 
 ### [Live Demo — Launch Lumina Music](https://lumina-music-seven.vercel.app/)
 
@@ -81,7 +81,17 @@ Watch **Afterglow** keep playing while you open the Library, start a playlist, c
 | --- | --- |
 | ![Library in dark mode](./docs/screenshots/saved.webp) | ![One Google sign-in option in the account menu](./docs/screenshots/account.webp) |
 
-Use Lumina as a guest or choose **Sign in with Google** in the account menu. Google supplies your name, email and profile photo. Lumina keeps likes, playlists and recent plays in this browser, separated by profile. Signing in on another device starts a separate library.
+Choose **Sign in with Google** in [Lumina](https://lumina-music-seven.vercel.app/). Your Google account has its own library. Lumina brings in your existing signed-in library from this browser on first sync. Guest activity stays separate.
+
+| Synced with Supabase | Kept on this device |
+| --- | --- |
+| Playlists, track order and liked songs | Downloaded audio, imported files and their local entries |
+| Recent songs, albums and playlists played in Lumina | Current queue, playback position and volume |
+| Light or dark theme, glass transparency, EQ, normalization, autoplay and crossfade | Guest library and guest preferences |
+
+**Try it on two devices.** Like a song, create a playlist and change the theme. Open the account menu and wait for **Library and settings synced**. Sign in on a second device with the same Google account and open Library. Changes sync after edits, on reconnect, when you return to the tab and once a minute while active. Select **Sync now** to refresh immediately.
+
+Use **Clear history** in Library to remove recent plays across devices. Signing out leaves a local cache. On a shared computer, clear site data after signing out. [Read the privacy policy](https://lumina-music-seven.vercel.app/privacy).
 
 [See the Library in light mode](./docs/screenshots/light.webp)
 
@@ -112,7 +122,7 @@ Swipe up on the phone mini-player to expand it. Drag the artwork or top handle d
 
 - **Discovery** — Top Picks, Speed Dial, mood filters, Quick picks and mixes based on music you play in Lumina.
 - **Playback** — [Full-screen artwork](./docs/screenshots/02-now-playing.png), a floating mini-player, shuffle, repeat, queue controls and time-synced lyrics where available.
-- **Personal library** — Like songs, create playlists and find recently played music in this browser.
+- **Personal library** — Sync your playlists, likes, recent listening and preferences with your Google account.
 - **Appearance** — Switch between light and dark themes and adjust glass transparency in account settings.
 - **Motion** — The navigation highlight follows your selection. Pages, search filters, menus and playlist controls use the player's easing and springs. Turn on Reduce Motion in your device settings to skip sliding and scaling transitions.
 
@@ -132,7 +142,7 @@ Downloads and imports use IndexedDB. They are shared across profiles in this bro
 | --- | --- |
 | [App Router](./src/app) | Next.js pages and route handlers for the public catalog, search, lyrics, streaming and sign-in |
 | [Player](./src/context/AudioContext.tsx) | React playback state, queue, audio decks and Web Audio processing |
-| [Library](./src/context/LibraryContext.tsx) | Profile-specific likes, playlists and recent plays in local storage |
+| [Library](./src/context/LibraryContext.tsx) | Per-account browser cache and [Supabase sync](./src/lib/library-sync.ts) |
 | [Offline storage](./src/lib/offline-audio.ts) | IndexedDB for saved audio and metadata |
 | [Service worker](./public/sw.js) | Caches the public Downloads page and its static assets for offline reopening |
 | [Google sign-in](./src/lib/auth.ts) | NextAuth sessions with `openid email profile` scopes |
@@ -168,7 +178,32 @@ Create a Google OAuth web application client and register the exact callback add
 
 Copy [the environment template](./.env.local.example) to `.env.local`. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL`. Use a random session secret and the base URL of your deployment. Keep credentials out of Git.
 
+### Supabase library sync
+
+Google sign-in stays with NextAuth. No second Google login or YouTube account permissions are needed. For a separate deployment, use a fresh Supabase project and keep all three sync variables on the server.
+
+1. Run [the schema](./supabase/migrations/20261216000100_lumina_sync.sql) and then [the owner policies](./supabase/migrations/20261216000200_enforce_library_owner.sql) in the Supabase SQL Editor. Keep the `lumina_private` schema outside the exposed Data API schemas. Row-level security restricts library access to the owner identified by the server.
+2. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from your project. Generate a unique 32-byte random secret with `openssl rand -hex 32` and set it as `LUMINA_SYNC_SECRET`. Keep it separate from the NextAuth secret. Never use a `NEXT_PUBLIC_` prefix.
+3. With those values in `.env.local`, print **only the digest** on Node 20.12 or newer.
+
+```sh
+node --env-file=.env.local -e "console.log(require('node:crypto').createHash('sha256').update(process.env.LUMINA_SYNC_SECRET).digest('hex'))"
+```
+
+4. Replace the placeholder below with the 64-character digest and run the statement in the SQL Editor. Restart the app or redeploy after configuring the server variables.
+
+```sql
+insert into lumina_private.config (secret_sha256) values ('<digest>')
+on conflict (singleton) do update set secret_sha256 = excluded.secret_sha256;
+```
+
+The [sync route](./src/app/api/library/route.ts) derives the owner from the signed Google subject. The database verifies the server secret and rejects stale revisions. Lumina compares the last confirmed snapshot against both devices' edits to merge changes. Deletions win over edits to an existing item. Simultaneous changes to the same setting use the last successful update.
+
+Uploads are limited to 2 MiB per library. The browser keeps up to 25 recent tracks and 36 listening activities. Without Supabase configuration, signed-in changes remain in the browser and the account menu reports paused sync. Clearing site data removes local changes that haven't synced yet.
+
 ### Checks and production build
+
+On Node.js 22.18 or newer, run `node --test scripts/check-library.mjs` for the library merge tests.
 
 ```sh
 npm run typecheck
@@ -186,7 +221,7 @@ node scripts/check-sign-in.mjs http://localhost:3000
 
 ### Deploy on Vercel
 
-Import the repository as a Next.js project. For Google sign-in, set the four environment variables in the project settings and register your own production callback URL. Deploy and open `/downloads` to test the built-in collection. Lumina Originals need no separate audio server.
+Import the repository as a Next.js project. For Google sign-in, set the four environment variables in the project settings and register your own production callback URL. Add the three Supabase variables above for cross-device sync. Deploy and open `/downloads` to test the built-in collection. Lumina Originals need no separate audio server.
 
 ---
 

@@ -22,7 +22,8 @@
     "react-dom": "19.3.0",
     "youtubei.js": "^18.3.0",
     "yt-dlp-exec": "^1.0.2",
-    "ytmusic-api": "^6.0.0"
+    "ytmusic-api": "^6.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

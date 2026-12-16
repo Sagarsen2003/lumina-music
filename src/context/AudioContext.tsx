@@ -12,6 +12,8 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import type { PaletteColors, RepeatMode, Track } from "@/types/music";
+import { readSetting, writeSetting } from "@/lib/profile-settings";
+import type { DspSettings } from "@/lib/library-merge";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 import { upgradeArtworkUrl } from "@/lib/format";
@@ -49,17 +51,6 @@ export const DEFAULT_PALETTE: PaletteColors = {
   darkMuted: "#1a183b",
   accent: "#32ade6",
 };
-
-const DSP_STORAGE_KEY = "liquid-glass-music:audio-dsp:v1";
-
-interface DspSettings {
-  eqBands: number[];
-  eqPreset: EqPresetId;
-  normalizationEnabled: boolean;
-  isAutoplayEnabled: boolean;
-  crossfadeEnabled: boolean;
-  crossfadeSeconds: number;
-}
 
 const DEFAULT_DSP: DspSettings = {
   eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -109,7 +100,7 @@ function parseDspSnapshot(raw: string | null): DspSettings {
 function getDspClientSnapshot(): DspSettings {
   if (typeof window === "undefined") return DEFAULT_DSP;
   try {
-    const raw = window.localStorage.getItem(DSP_STORAGE_KEY);
+    const raw = readSetting("dsp");
     if (dspMemo && dspMemo.raw === raw) return dspMemo.value;
     const value = parseDspSnapshot(raw);
     dspMemo = { raw, value };
@@ -125,15 +116,10 @@ function getDspServerSnapshot(): DspSettings {
 
 function subscribeDsp(listener: () => void): () => void {
   dspListeners.add(listener);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === DSP_STORAGE_KEY) {
-      listener();
-    }
-  };
-  window.addEventListener("storage", onStorage);
+  window.addEventListener("lumina-settings", listener);
   return () => {
     dspListeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
+    window.removeEventListener("lumina-settings", listener);
   };
 }
 
@@ -143,7 +129,7 @@ function updateStoredDsp(updater: (prev: DspSettings) => DspSettings): void {
   try {
     const serialized = JSON.stringify(next);
     dspMemo = { raw: serialized, value: next };
-    window.localStorage.setItem(DSP_STORAGE_KEY, serialized);
+    writeSetting("dsp", serialized);
   } catch {
     dspMemo = { raw: dspMemo?.raw ?? null, value: next };
   }

@@ -84,7 +84,7 @@ function isValidEntry(candidate: unknown): candidate is LiveHistoryEntry {
   return true;
 }
 
-function getScopedStoreSnapshot(scopeKey: string): StoredLiveHistory {
+export function getScopedStoreSnapshot(scopeKey: string): StoredLiveHistory {
   if (typeof window === "undefined") return DEFAULT_STORE;
   try {
     const raw = window.localStorage.getItem(getStorageKey(scopeKey));
@@ -114,7 +114,7 @@ function getServerStoreSnapshot(): StoredLiveHistory {
   return DEFAULT_STORE;
 }
 
-function subscribeLiveStore(listener: () => void): () => void {
+export function subscribeLiveStore(listener: () => void): () => void {
   storeListeners.add(listener);
   const onStorage = (e: StorageEvent) => {
     if (e.key === getStorageKey(currentScopeKey)) {
@@ -128,7 +128,7 @@ function subscribeLiveStore(listener: () => void): () => void {
   };
 }
 
-function writeScopedLiveStore(scopeKey: string, next: StoredLiveHistory): void {
+export function writeScopedLiveStore(scopeKey: string, next: StoredLiveHistory): void {
   const deduped = new Map<string, LiveHistoryEntry>();
   for (const item of next.entries) {
     const k = normalizeLiveHistoryKey(item.kind, item.id);

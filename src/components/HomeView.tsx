@@ -506,13 +506,12 @@ export function HomeView({
     likedSongs,
     playlists,
     recentlyPlayed,
-    userEmail,
+    scopeKey: speedDialScope,
     isLiked,
     toggleLike,
   } = useLibrary();
 
   const playlistSeeds = useMemo(() => playlists.flatMap(list => list.tracks.slice(0, 3)), [playlists]);
-  const speedDialScope = userEmail ? userEmail.toLowerCase() : "guest";
   const { entries: liveHistory, liveTracks } = useLiveHistory(speedDialScope);
   const { pinnedEntries, pinnedKeySet, togglePin } =
     useSpeedDialPins(speedDialScope);

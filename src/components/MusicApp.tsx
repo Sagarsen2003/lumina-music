@@ -26,6 +26,7 @@ import type {
   Track,
 } from "@/types/music";
 import { useAudio } from "@/context/AudioContext";
+import { writeSetting } from "@/lib/profile-settings";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 import { ArtistNavigationProvider } from "@/context/NavigationContext";
@@ -91,7 +92,7 @@ function ThemeToggle() {
         const theme = dark ? "light" : "dark";
         document.documentElement.dataset.theme = theme;
         try {
-          localStorage.setItem("lumina:theme", theme);
+          writeSetting("theme", theme);
         } catch { /* The current tab still uses the selected theme. */ }
         window.dispatchEvent(new Event("lumina-theme"));
       }}
@@ -184,10 +185,9 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
   } = useAudio();
   const {
     createPlaylist,
-    userEmail,
+    scopeKey,
   } = useLibrary();
   const { offlineError, clearOfflineError } = useOffline();
-  const scopeKey = userEmail ? userEmail.toLowerCase() : "guest";
   const toastTimerRef = useRef<number | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);

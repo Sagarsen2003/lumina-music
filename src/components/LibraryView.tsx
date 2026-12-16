@@ -63,14 +63,15 @@ export function LibraryView({
     likedSongs,
     playlists,
     recentlyPlayed,
-    userEmail,
+    scopeKey,
+    clearRecentlyPlayed,
     createPlaylist,
     renamePlaylist,
     deletePlaylist,
     removeFromPlaylist,
     reorderPlaylistTrack,
   } = useLibrary();
-  const { liveTracks } = useLiveHistory(userEmail?.toLowerCase() || "guest");
+  const { liveTracks } = useLiveHistory(scopeKey);
   const { offlineTracks, totalOfflineBytes, importFiles } =
     useOffline();
 
@@ -351,7 +352,7 @@ export function LibraryView({
             )}
 
             <p className="text-sm text-secondary">
-              {activePlaylist.description || "Saved locally in your browser"} ·{" "}
+              {activePlaylist.description || "Your playlist"} ·{" "}
               {activePlaylist.tracks.length} songs
             </p>
 
@@ -451,7 +452,7 @@ export function LibraryView({
             Library &amp; Downloads
           </h1>
           <p className="text-sm text-muted mt-1">
-            Liked Songs, Local Playlists &amp; Recently Played
+            Liked Songs, Playlists &amp; Recently Played
           </p>
         </div>
 
@@ -479,7 +480,7 @@ export function LibraryView({
           >
             <div className="liquid-glass-elevated rounded-[26px] p-5 space-y-3 mb-8">
               <div className="text-sm font-semibold text-ink">
-                Create Local Playlist
+                Create Playlist
               </div>
               <input
                 type="text"
@@ -605,7 +606,9 @@ export function LibraryView({
               <History className="w-4.5 h-4.5 text-secondary" />
               <h2>Recently Played</h2>
             </div>
-            <span className="text-xs text-muted">On this device</span>
+            <button type="button" className="text-xs text-muted hover:text-ink" onClick={() => {
+              if (window.confirm("Clear your recent listening history?")) clearRecentlyPlayed();
+            }}>Clear history</button>
           </div>
           <div className="liquid-glass rounded-[26px] p-2.5">
             {combinedRecents.slice(0, 12).map((track, idx) => (

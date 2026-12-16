@@ -8,6 +8,8 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import {
   AudioLines,
+  Cloud,
+  CloudOff,
   Check,
   Copy,
   Droplets,
@@ -197,10 +199,23 @@ function AccountMenu({ children, close }: { children: React.ReactNode; close: ()
   );
 }
 
+const syncLabels = {
+  local: "Saved on this device",
+  pending: "Changes pending",
+  syncing: "Syncing library…",
+  synced: "Library and settings synced",
+  offline: "Offline · sync resumes online",
+  large: "Library exceeds the 2 MB sync limit",
+  expired: "Sign in again to sync",
+  error: "Sync paused · check connection",
+};
+
 export function AuthControls() {
   const {
     userProfile,
     authLoading,
+    syncStatus,
+    syncNow,
     signOutAccount,
   } = useLibrary();
   const {
@@ -395,6 +410,17 @@ export function AuthControls() {
                 </div>
 
 
+                <div className="flex items-center gap-2 px-3 py-2 text-[11px] text-muted">
+                  {["error", "offline", "large", "expired"].includes(syncStatus)
+                    ? <CloudOff size={16} className="shrink-0" />
+                    : <Cloud size={16} className="shrink-0" />}
+                  <span role="status" className="flex-1">{syncLabels[syncStatus]}</span>
+                  <button type="button" disabled={syncStatus === "syncing"} onClick={() => void syncNow()}
+                    className="rounded-full bg-white/10 px-2.5 py-1.5 font-medium text-ink disabled:opacity-50">
+                    Sync now
+                  </button>
+                </div>
+
                 <AppearanceAndPlaybackControls
                   opacityPct={opacityPct}
                   minPct={minPct}
@@ -459,7 +485,7 @@ export function AuthControls() {
                 <div className="px-2 pt-1">
                   <h2 className="font-semibold text-base tracking-tight">Your music on Lumina</h2>
                   <p className="text-xs text-secondary leading-relaxed mt-1">
-                    Google shares your name, email and profile photo. Your music library stays in this browser.
+                    Google shares your name, email and profile photo. Sign in to sync your playlists, likes, history and settings across devices.
                   </p>
                 </div>
                 <button

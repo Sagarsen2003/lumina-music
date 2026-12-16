@@ -6,6 +6,8 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import { signOut, useSession } from "next-auth/react";
@@ -14,7 +16,10 @@ import type {
   Track,
   UserPlaylist,
 } from "@/types/music";
-import { setLiveHistoryScopeKey } from "@/lib/live-history";
+import { setLiveHistoryScopeKey, writeScopedLiveStore } from "@/lib/live-history";
+import { selectSettings } from "@/lib/profile-settings";
+import { startLibrarySync, type SyncStatus } from "@/lib/library-sync";
+import type { LibraryData as StoredLibraryState } from "@/lib/library-merge";
 
 export interface AccountUserProfile {
   name: string | null;
@@ -25,11 +30,6 @@ export interface AccountUserProfile {
 const LEGACY_V1_KEY = "liquid-glass-music:library:v1";
 const STORAGE_PREFIX = "liquid-glass-music:library:v2:";
 
-interface StoredLibraryState {
-  likedSongs: Track[];
-  playlists: UserPlaylist[];
-  recentlyPlayed: Track[];
-}
 
 const DEFAULT_STATE: StoredLibraryState = {
   likedSongs: [],
@@ -50,7 +50,9 @@ interface LibraryContextValue {
   likedSongs: Track[];
   playlists: UserPlaylist[];
   recentlyPlayed: Track[];
-  userEmail: string | null;
+  scopeKey: string;
+  syncStatus: SyncStatus;
+  syncNow: () => Promise<void>;
   userProfile: AccountUserProfile | null;
   authLoading: boolean;
   isHydrated: boolean;
@@ -231,13 +233,48 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     };
   }, [session?.user]);
 
-  const userEmail = userProfile?.email ?? userProfile?.name ?? null;
-  const scopeKey = userEmail ? userEmail.toLowerCase() : "guest";
+  const userEmail = userProfile?.email?.toLowerCase() ?? null;
+  const scopeKey = session?.profileId || "guest";
   const authLoading = status === "loading";
+  const syncRef = useRef<ReturnType<typeof startLibrarySync> | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("local");
+  const syncNow = useCallback(async () => { await syncRef.current?.sync(); }, []);
 
   useEffect(() => {
     setLiveHistoryScopeKey(scopeKey);
-  }, [scopeKey]);
+    const cleanup = selectSettings(scopeKey);
+    if (scopeKey === "guest" || authLoading) return cleanup;
+
+    // Claim the previous signed-in cache once. Guest data always stays separate.
+    if (userEmail) {
+      try {
+        for (const prefix of [STORAGE_PREFIX, "liquid-glass-music:live-history:v1:", "liquid-glass-music:speed-dial-pins:v1:"]) {
+          const legacy = localStorage.getItem(prefix + userEmail);
+          if (legacy && !localStorage.getItem(prefix + scopeKey)) {
+            localStorage.setItem(prefix + scopeKey, legacy);
+            localStorage.removeItem(prefix + userEmail);
+            window.dispatchEvent(new StorageEvent("storage", { key: prefix + scopeKey }));
+          }
+        }
+      } catch { /* Storage access will be retried by the sync controller. */ }
+    }
+    const controller = startLibrarySync(scopeKey, {
+      initial: DEFAULT_STATE,
+      read: () => {
+        // Never treat blocked storage as an intentionally empty library.
+        readRawWithLegacyMigration(scopeKey);
+        return getScopedSnapshot(scopeKey);
+      },
+      save: data => updateScopedLibraryStore(scopeKey, () => data),
+      subscribe: subscribeLibraryStore,
+    }, setSyncStatus);
+    syncRef.current = controller;
+    return () => {
+      controller.stop();
+      syncRef.current = null;
+      cleanup();
+    };
+  }, [scopeKey, authLoading, userEmail]);
 
   const state = useSyncExternalStore(
     subscribeLibraryStore,
@@ -252,8 +289,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOutAccount = useCallback(async () => {
+    await syncNow();
     await signOut({ redirect: false });
-  }, []);
+  }, [syncNow]);
 
   const likedIds = useMemo(
     () => new Set(state.likedSongs.map((t) => t.videoId)),
@@ -297,6 +335,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const clearRecentlyPlayed = useCallback(() => {
+    writeScopedLiveStore(scopeKey, { entries: [] });
     updateScopedLibraryStore(scopeKey, (prev) => ({
       ...prev,
       recentlyPlayed: [],
@@ -538,7 +577,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       likedSongs: state.likedSongs,
       playlists: state.playlists,
       recentlyPlayed: state.recentlyPlayed,
-      userEmail,
+      scopeKey,
+      syncStatus: scopeKey === "guest" ? "local" : syncStatus,
+      syncNow,
       userProfile,
       authLoading,
       isHydrated,
@@ -561,7 +602,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       state.likedSongs,
       state.playlists,
       state.recentlyPlayed,
-      userEmail,
+      scopeKey,
+      syncStatus,
+      syncNow,
       userProfile,
       authLoading,
       isHydrated,
