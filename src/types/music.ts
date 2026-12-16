@@ -82,6 +82,7 @@ export type ExploreSubView =
   | "podcasts";
 
 export interface ExploreMoodCategory {
+  view: "mood" | "charts";
   title: string;
   params: string;
   colorHex: string;

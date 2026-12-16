@@ -254,6 +254,10 @@ export function ExploreView({
 
   const handleOpenMood = useCallback(
     (mood: ExploreMoodCategory) => {
+      if (mood.view === "charts") {
+        navigateSubView({ view: "charts" });
+        return;
+      }
       navigateSubView({
         view: "mood",
         params: mood.params,
@@ -627,7 +631,7 @@ export function ExploreView({
         <div className="liquid-glass rounded-[28px] p-10 text-center space-y-4">
           <Sparkles className="w-10 h-10 text-muted mx-auto" />
           <h2 className="text-xl font-semibold text-ink">
-            Unable to load Explore right now
+            Unable to load {subView.title || CATEGORY_TILES.find(tile => tile.view === subView.view)?.label || "Explore"} right now
           </h2>
           <button
             type="button"
