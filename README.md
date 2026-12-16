@@ -212,10 +212,11 @@ npm run build
 npm start
 ```
 
-In another terminal, run the streaming check. When Google sign-in is configured, the second check verifies the requested scopes and callback URL without logging anyone in.
+In another terminal, check streaming and Explore. The Explore check visits New releases, Charts, Podcasts and every mood and genre in the current catalog. It also verifies that current and older podcast links return episodes. With Google sign-in configured, the last check verifies the requested scopes and callback URL without logging anyone in.
 
 ```sh
 node scripts/check-stream.mjs http://localhost:3000
+node scripts/check-explore.mjs http://localhost:3000
 node scripts/check-sign-in.mjs http://localhost:3000
 ```
 

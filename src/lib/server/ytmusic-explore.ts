@@ -138,7 +138,11 @@ function parseTwoRowExploreCard(twoRow: any): {
       ""
   );
   const watchPlaylistId = String(
-    navEndpoint?.watchPlaylistEndpoint?.playlistId ?? ""
+    navEndpoint?.watchPlaylistEndpoint?.playlistId ||
+      twoRow.thumbnailOverlay?.musicItemThumbnailOverlayRenderer?.content
+        ?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchPlaylistEndpoint
+        ?.playlistId ||
+      ""
   );
 
   const subRuns = Array.isArray(twoRow.subtitle?.runs)
@@ -232,13 +236,13 @@ function parseTwoRowExploreCard(twoRow: any): {
   }
 
   // Podcast Show (`MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE`) or Playlist
-  if (
-    browseId &&
-    (pageType === "MUSIC_PAGE_TYPE_PLAYLIST" ||
-      pageType === "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE" ||
-      Boolean(watchPlaylistId))
-  ) {
-    const playlistId = (browseId || watchPlaylistId).replace(/^VL/, "");
+  const isShow = pageType === "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE" || browseId.startsWith("MPSP");
+  if (isShow || pageType === "MUSIC_PAGE_TYPE_PLAYLIST" || (!watchVideoId && watchPlaylistId)) {
+    // Podcast browse IDs open a show page. Playback uses its underlying playlist.
+    const playlistId = isShow
+      ? watchPlaylistId || browseId.replace(/^MPSP/, "")
+      : browseId.replace(/^VL/, "") || watchPlaylistId;
+    if (!playlistId) return { item: null, video: null };
     const playlist: PlaylistSummary = {
       playlistId,
       browseId: browseId || `VL${playlistId}`,
@@ -559,9 +563,10 @@ export async function fetchYtMusicExplorePage(
         Boolean(e)
       );
     if (episodes.length > 0) {
-      const cappedEpisodes = episodes.slice(0, 18);
+      const cappedEpisodes = episodes.slice(0, view === "podcasts" ? 24 : 18);
       if (popularEpisodes.length === 0) {
         popularEpisodes.push(...cappedEpisodes);
+        if (view === "podcasts") continue;
       }
       if (view === "podcasts" && shelfTitle && extraShelves.length < 6) {
         extraShelves.push({
@@ -664,7 +669,7 @@ export async function fetchYtMusicExplorePage(
     }
 
     if (videoItems.length > 0 && /video/i.test(shelfTitle)) {
-      newMusicVideos.push(...videoItems.slice(0, view === "main" ? 20 : 16));
+      newMusicVideos.push(...videoItems.slice(0, view === "new_releases" ? 24 : 20));
       continue;
     }
 

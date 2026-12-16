@@ -36,7 +36,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { CapsulePlayer } from "@/components/CapsulePlayer";
 import { HomeView } from "@/components/HomeView";
 import { FeedView } from "@/components/FeedView";
-import { prefetchExploreMain } from "@/components/ExploreView";
+import { prefetchExploreMain, type ActiveSubView } from "@/components/ExploreView";
 import type { CollectionTarget } from "@/components/CollectionView";
 import { AuthControls } from "@/components/AuthControls";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
@@ -195,6 +195,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
   const [playerPane, setPlayerPane] = useState<"player" | "lyrics" | "related">("player");
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>(showDownloads ? "library" : "home");
+  const [explorePage, setExplorePage] = useState<ActiveSubView>({ view: "main" });
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
     showDownloads ? "offline" : null
   );
@@ -340,6 +341,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
   }, [feedCache.home, feedCache.radio, fetchFeed]);
 
   const handleSelectTab = (tab: NavTab) => {
+    if (tab === "new") setExplorePage({ view: "main" });
     setActiveTab(tab);
     setSelectedPlaylistId(null);
     setCollectionStack([]);
@@ -615,6 +617,8 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
             <MusicPage key="tab-explore">
               <ViewErrorBoundary label="Explore">
                 <ExploreView
+                  subView={explorePage}
+                  setSubView={setExplorePage}
                   onOpenAlbum={openAlbum}
                   onOpenArtist={openArtist}
                   onOpenPlaylist={openPlaylist}
