@@ -52,18 +52,41 @@ export function confirmSource(id: string, source: string) {
   resolved.set(id, source);
 }
 
-export async function nextSource(track: Track, attempted: string[], signal: AbortSignal) {
-  resolved.delete(track.videoId);
-  const available = (id: string) => !attempted.includes(id);
-  const cached = [track.videoId, ...(known.get(track.videoId) ?? [])].find(available);
-  if (cached) return cached;
+const pending = new Map<string, Promise<string[]>>();
+
+async function lookup(track: Track) {
   const q = `${track.artist} ${track.title} official video`;
   const response = await fetch("/api/search?q=" + encodeURIComponent(q), {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(7500)]),
+    signal: AbortSignal.timeout(7500),
   });
   if (!response.ok) throw new Error("Catalog unavailable");
   const ids = matchingSources(track, await response.json());
   if (known.size >= 200) known.clear();
   known.set(track.videoId, ids);
+  return ids;
+}
+
+function candidates(track: Track) {
+  const cached = pending.get(track.videoId);
+  if (cached) return cached;
+  const request = lookup(track).finally(() => pending.delete(track.videoId));
+  pending.set(track.videoId, request);
+  return request;
+}
+
+// Only fetch public metadata. Never start a second player or request audio.
+export function prepareNextSource(track: Track) {
+  if (known.has(track.videoId) || resolved.has(track.videoId)) return;
+  void candidates(track).catch(() => { /* A real load can retry later. */ });
+}
+
+export async function nextSource(track: Track, attempted: string[], signal: AbortSignal) {
+  resolved.delete(track.videoId);
+  const available = (id: string) => !attempted.includes(id);
+  const cached = [track.videoId, ...(known.get(track.videoId) ?? [])].find(available);
+  if (cached) return cached;
+  signal.throwIfAborted();
+  const ids = await candidates(track);
+  signal.throwIfAborted();
   return ids.find(available);
 }

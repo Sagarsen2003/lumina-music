@@ -1,7 +1,7 @@
 "use client";
 
-import { gainsAt, overlapSeconds, scheduleFade } from "@/lib/audio-transition";
-import { confirmSource, nextSource, preferredSource } from "@/lib/playback-sources";
+import { gainsAt, onlineGain, overlapSeconds, scheduleFade } from "@/lib/audio-transition";
+import { confirmSource, nextSource, preferredSource, prepareNextSource } from "@/lib/playback-sources";
 import { isNativeTrack, isImport, inCollection } from "@/lib/collection";
 import React, {
   createContext,
@@ -34,6 +34,7 @@ import {
   playYtFallback,
   seekYtFallback,
   setYtFallbackVolume,
+  setYtTransitionGain,
   stopYtFallback,
   subscribeYtFallbackEvents,
   warmYtFallbackPlayer,
@@ -290,6 +291,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     resolving?: AbortController;
   } | null>(null);
   const ytTimerRef = useRef<number | null>(null);
+  const ytFadeTimerRef = useRef<number | null>(null);
 
   const queueRef = useRef<Track[]>([]);
   const currentIndexRef = useRef(-1);
@@ -361,6 +363,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, [getDeck]);
 
   const stopYtTimer = useCallback(() => {
+    if (ytFadeTimerRef.current !== null) {
+      window.clearTimeout(ytFadeTimerRef.current);
+      ytFadeTimerRef.current = null;
+    }
     if (ytTimerRef.current !== null && typeof window !== "undefined") {
       window.clearInterval(ytTimerRef.current);
       ytTimerRef.current = null;
@@ -912,6 +918,21 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const startYtTimer = useCallback(() => {
     stopYtTimer();
     if (typeof window === "undefined") return;
+    const session = ytFallbackSessionRef.current;
+    const updateFade = () => {
+      if (!session || session !== ytFallbackSessionRef.current || activeEngineRef.current !== "youtube") return;
+      const duration = getYtFallbackDuration();
+      const position = getYtFallbackCurrentTime();
+      const mode = repeatModeRef.current;
+      const next = getNextIndex(currentIndexRef.current, queueRef.current, mode);
+      const seconds = dspRef.current.crossfadeEnabled ? dspRef.current.crossfadeSeconds : 0;
+      const gain = onlineGain(position, duration, seconds, mode !== "one" && next >= 0);
+      setYtTransitionGain(gain);
+      // Keep UI progress updates at 4 Hz. Only ramp the volume near an edge.
+      ytFadeTimerRef.current = window.setTimeout(updateFade, gain < 1 ? 32 : 180);
+    };
+    updateFade();
+    let prepared: string | undefined;
     ytTimerRef.current = window.setInterval(() => {
       if (activeEngineRef.current !== "youtube") {
         stopYtTimer();
@@ -924,6 +945,15 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       }
       if (Number.isFinite(dur) && dur > 0) {
         setDuration(dur);
+        if (dur - pos <= 18 && repeatModeRef.current !== "one") {
+          const list = queueRef.current;
+          const next = list[getNextIndex(currentIndexRef.current, list, repeatModeRef.current)];
+          const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+          if (next && !connection?.saveData && !isNativeTrack(next.videoId) && prepared !== next.videoId) {
+            prepared = next.videoId;
+            prepareNextSource(next);
+          }
+        }
         if (dur - pos <= 18 || pos > 6) {
           void seedAutoplayIfNeeded();
         }
@@ -931,7 +961,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         void seedAutoplayIfNeeded();
       }
     }, 250);
-  }, [seedAutoplayIfNeeded, stopYtTimer]);
+  }, [getNextIndex, seedAutoplayIfNeeded, stopYtTimer]);
 
   const activateYouTubeFallback = useCallback(
     (
@@ -972,6 +1002,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
       loadYtFallbackVideo({
         videoId: targetVideoId,
+        initialGain: onlineGain(seekTo, track.durationSeconds || 0,
+          dspRef.current.crossfadeEnabled ? dspRef.current.crossfadeSeconds : 0, false),
         startSeconds: seekTo,
         autoPlay,
         volume: volumeRef.current,
@@ -1886,6 +1918,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
             setDuration(ytDur);
           }
         } else if (state === YT_STATE.BUFFERING) {
+          stopYtTimer();
           setIsBuffering(true);
         } else if (state === YT_STATE.PAUSED || state === YT_STATE.CUED) {
           stopYtTimer();

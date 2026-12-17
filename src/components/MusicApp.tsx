@@ -11,6 +11,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
+import { YouTubeDock } from "@/components/YouTubeDock";
 import { ExpandedPlayer } from "@/components/ExpandedPlayer";
 import { QueueDrawer } from "@/components/QueueDrawer";
 import { EqModal } from "@/components/EqModal";
@@ -178,6 +179,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
 }) {
   const {
     currentTrack,
+    activeEngine,
     isPlaying,
     palette,
     playRadio,
@@ -470,6 +472,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
     showToast(`Starting station from "${track.title}"…`);
   };
 
+  const onlineVideo = Boolean(currentTrack && activeEngine === "youtube");
   const activeCollection =
     collectionStack.length > 0
       ? collectionStack[collectionStack.length - 1]
@@ -477,7 +480,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
 
   return (
     <ArtistNavigationProvider value={artistNavValue}>
-    <div data-collapsed={collapsed} className="music-app relative h-dvh w-full overflow-hidden flex">
+    <div data-online={onlineVideo} data-collapsed={collapsed} className="music-app relative h-dvh w-full overflow-hidden flex">
       <AmbientMesh palette={palette} isPlaying={isPlaying} />
 
       <header inert={isExpandedPlayer} className="music-header" data-search={activeTab === "search" && !activeCollection}>
@@ -529,6 +532,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
             )}
           </form>
 
+          <div className="video-rail" aria-hidden="true" />
           <div className="music-actions">
             <ThemeToggle />
             {currentTrack && !isNativeTrack(currentTrack.videoId) && (
@@ -555,6 +559,8 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
           </div>
       </header>
 
+      <div className="video-strip" aria-hidden="true" />
+      <YouTubeDock visible={onlineVideo} expanded={isExpandedPlayer} pane={playerPane} />
       <div inert={isExpandedPlayer} className="music-main relative z-10 flex-1 min-w-0 min-h-0 overflow-hidden">
         <AnimatePresence initial={false}>
           {activeCollection ? (

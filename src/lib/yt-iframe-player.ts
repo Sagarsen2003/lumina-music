@@ -66,6 +66,7 @@ let creatingPlayer = false;
 let activeListeners: YtFallbackListeners = {};
 let desiredVolume = 0.85;
 let desiredMuted = false;
+let transitionGain = 1;
 interface LoadCommand {
   videoId: string;
   startSeconds: number;
@@ -135,8 +136,12 @@ function handlePlayerState(player: YtPlayerInstance, state: number) {
   const load = activeLoad;
   if (!load || !matchesLoad(player, load)) return;
   if (!load.autoPlay && state === YT_STATE.PLAYING) {
-    player.pauseVideo();
-    return;
+    // The user can resume with the iframe's own controls.
+    if (document.activeElement !== player.getIframe()) {
+      player.pauseVideo();
+      return;
+    }
+    load.autoPlay = true;
   }
   if (state === YT_STATE.PLAYING) {
     load.started = true;
@@ -164,24 +169,10 @@ function ensureHostElement(): string {
   if (!wrapper) {
     wrapper = document.createElement("div");
     wrapper.id = WRAPPER_ID;
-    wrapper.setAttribute("aria-hidden", "true");
-    // Place 200x200 fallback container completely outside the viewport so cross-origin OOPIF layers never paint over UI
-    Object.assign(wrapper.style, {
-      position: "fixed",
-      left: "-400px",
-      top: "-400px",
-      width: "200px",
-      height: "200px",
-      opacity: "0",
-      pointerEvents: "none",
-      overflow: "hidden",
-      zIndex: "-1",
-    });
-
     const host = document.createElement("div");
     host.id = HOST_ID;
     wrapper.appendChild(host);
-    document.body.appendChild(wrapper);
+    (document.getElementById("youtube-dock") ?? document.body).appendChild(wrapper);
   }
   return HOST_ID;
 }
@@ -266,7 +257,7 @@ function applyVolumeToPlayer(player: YtPlayerInstance): void {
       player.mute();
     } else {
       player.unMute();
-      player.setVolume(Math.round(Math.max(0, Math.min(1, desiredVolume)) * 100));
+      player.setVolume(Math.round(Math.max(0, Math.min(1, desiredVolume * transitionGain)) * 100));
     }
   } catch {
     // Ignore transient player readiness errors
@@ -303,8 +294,8 @@ function ensurePlayerCreated(): void {
         height: "200",
         playerVars: {
           autoplay: 0,
-          controls: 0,
-          disablekb: 1,
+          controls: 1,
+          disablekb: 0,
           enablejsapi: 1,
           fs: 0,
           iv_load_policy: 3,
@@ -324,9 +315,7 @@ function ensurePlayerCreated(): void {
                 "allow",
                 "autoplay; encrypted-media; picture-in-picture"
               );
-              iframe.tabIndex = -1;
-              iframe.style.opacity = "0";
-              iframe.style.pointerEvents = "none";
+              iframe.title = "YouTube player";
             }
             if (playerInstance) {
               applyVolumeToPlayer(playerInstance);
@@ -389,6 +378,7 @@ export function loadYtFallbackVideo(options: {
   autoPlay?: boolean;
   volume?: number;
   muted?: boolean;
+  initialGain?: number;
 }): void {
   if (typeof options.volume === "number") {
     desiredVolume = options.volume;
@@ -397,6 +387,7 @@ export function loadYtFallbackVideo(options: {
     desiredMuted = options.muted;
   }
 
+  transitionGain = options.initialGain ?? 1;
   const cmd = {
     videoId: options.videoId,
     started: false,
@@ -451,6 +442,7 @@ export function pauseYtFallback(): void {
 
 export function stopYtFallback(): void {
   cancelRecovery();
+  transitionGain = 1;
   activeLoad = null;
   pendingLoad = null;
   try {
@@ -475,6 +467,21 @@ export function seekYtFallback(seconds: number): void {
     }
   } catch {
     // Ignore transient errors
+  }
+}
+
+// Change only the iframe volume. Never change the saved volume or unmute
+// the user while a transition is in progress.
+export function setYtTransitionGain(value: number): void {
+  const gain = Math.min(1, Math.max(0, value));
+  const level = Math.round(100 * desiredVolume * gain);
+  const changed = level !== Math.round(100 * desiredVolume * transitionGain);
+  transitionGain = gain;
+  if (!changed || !playerReady || !playerInstance || desiredMuted || !activeLoad) return;
+  try {
+    playerInstance.setVolume(level);
+  } catch {
+    // Inline players on some mobile browsers only support device volume.
   }
 }
 

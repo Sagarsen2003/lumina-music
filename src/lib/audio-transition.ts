@@ -1,3 +1,12 @@
+// The YouTube iframe exposes one volume control. Split the requested window
+// between two sequential envelopes, leaving short clips and live streams alone.
+export function onlineGain(position: number, duration: number, seconds: number, hasNext: boolean) {
+  if (seconds <= 0 || !Number.isFinite(position) || !Number.isFinite(duration) || duration < 8) return 1;
+  const side = Math.min(seconds / 2, duration / 4);
+  const edge = hasNext ? Math.min(position, duration - position) : position;
+  return gainsAt(edge / side)[1];
+}
+
 // Keep the middle of a short track clear of its incoming and outgoing fades.
 export function overlapSeconds(requested: number, from: number, to: number) {
   if (!Number.isFinite(from) || !Number.isFinite(to) || Math.min(from, to) < 1) return 0;

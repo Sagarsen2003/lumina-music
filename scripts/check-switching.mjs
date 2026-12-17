@@ -1,13 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gainsAt, overlapSeconds, scheduleFade } from "../src/lib/audio-transition.ts";
+import { gainsAt, onlineGain, overlapSeconds, scheduleFade } from "../src/lib/audio-transition.ts";
 import { setImmediate } from "node:timers/promises";
 import { confirmSource, matchingSources, nextSource, preferredSource, rememberSearchSources }
   from "../src/lib/playback-sources.ts";
 import {
   loadYtFallbackVideo, pauseYtFallback, stopYtFallback,
-  subscribeYtFallbackEvents, YT_STATE,
+  setYtFallbackVolume, setYtTransitionGain, subscribeYtFallbackEvents, YT_STATE,
 } from "../src/lib/yt-iframe-player.ts";
+
+test("online fades follow playback time without fading the last song or short clips", () => {
+  assert.equal(onlineGain(0, 180, 4, true), 0);
+  assert.equal(onlineGain(2, 180, 4, true), 1);
+  assert.equal(onlineGain(178, 180, 4, true), 1);
+  assert.equal(onlineGain(179, 180, 4, true), onlineGain(1, 180, 4, true));
+  assert.equal(onlineGain(180, 180, 4, true), 0);
+  assert.equal(onlineGain(180, 180, 4, false), 1);
+  assert.equal(onlineGain(0, 180, 0, true), 1);
+  assert.equal(onlineGain(1, 6, 4, true), 1);
+  assert.equal(onlineGain(1, Infinity, 4, true), 1);
+});
 
 test("equal-power fades align both gain ramps and leave room on short tracks", () => {
   assert.equal(overlapSeconds(12, 120, 6), 2);
@@ -86,8 +98,9 @@ test("playback switching and recovery", async t => {
     playVideo() { commands.push(["play", this.id]); }
     pauseVideo() { commands.push(["pause", this.id]); }
     stopVideo() { commands.push(["stop", this.id]); }
-    setVolume() {}
-    unMute() {}
+    setVolume(level) { this.volume = level; }
+    mute() { this.muted = true; }
+    unMute() { this.muted = false; }
     send(state) {
       this.state = state;
       this.events.onStateChange({ data: state });
@@ -112,6 +125,14 @@ test("playback switching and recovery", async t => {
   await setImmediate();
   const player = Player.instance;
   assert.deepEqual(commands, [["load", "selected", 0]], "only the latest request starts");
+  setYtFallbackVolume(0.6, false);
+  setYtTransitionGain(0.5);
+  assert.equal(player.volume, 30);
+  setYtFallbackVolume(0.6, true);
+  setYtTransitionGain(1);
+  assert.equal(player.muted, true);
+  setYtFallbackVolume(0.6, false);
+  assert.equal(player.volume, 60);
   player.id = "old";
   player.send(YT_STATE.ENDED);
   player.events.onError({ data: 101 });
