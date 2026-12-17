@@ -72,6 +72,7 @@ interface LoadCommand {
   startSeconds: number;
   autoPlay: boolean;
   started: boolean;
+  beforeSeek?: number;
 }
 let pendingLoad: LoadCommand | null = null;
 
@@ -111,7 +112,12 @@ function watchProgress(load: LoadCommand, stage = 0) {
       if (current && (state === YT_STATE.CUED || state === YT_STATE.PAUSED ||
           state === YT_STATE.UNSTARTED)) player.playVideo();
     } else if (stage === 1 && player) {
-      if (current && load.started && position > 0) load.startSeconds = position;
+      // During a stalled seek YouTube can report the requested position even
+      // though it cannot play there. Retry from the last playing position.
+      if (current && load.started) {
+        load.startSeconds = load.beforeSeek ?? (position > 0 ? position : load.startSeconds);
+      }
+      load.beforeSeek = undefined;
       load.started = false;
       dispatchLoad(player, load);
     } else if (stage === 2) {
@@ -145,6 +151,7 @@ function handlePlayerState(player: YtPlayerInstance, state: number) {
   }
   if (state === YT_STATE.PLAYING) {
     load.started = true;
+    load.beforeSeek = undefined;
   } else if (state === YT_STATE.BUFFERING) {
     if (!load.autoPlay) return;
     if (recoveryTimer === undefined) {
@@ -457,6 +464,9 @@ export function stopYtFallback(): void {
 export function seekYtFallback(seconds: number): void {
   if (!Number.isFinite(seconds) || seconds < 0) return;
   if (activeLoad) {
+    if (activeLoad.autoPlay && activeLoad.started && getYtFallbackState() === YT_STATE.PLAYING) {
+      activeLoad.beforeSeek ??= getYtFallbackCurrentTime();
+    }
     activeLoad.startSeconds = seconds;
     if (activeLoad.autoPlay) watchProgress(activeLoad);
   }

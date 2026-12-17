@@ -5,7 +5,7 @@ import { setImmediate } from "node:timers/promises";
 import { confirmSource, matchingSources, nextSource, preferredSource, rememberSearchSources }
   from "../src/lib/playback-sources.ts";
 import {
-  loadYtFallbackVideo, pauseYtFallback, stopYtFallback,
+  loadYtFallbackVideo, pauseYtFallback, seekYtFallback, stopYtFallback,
   setYtFallbackVolume, setYtTransitionGain, subscribeYtFallbackEvents, YT_STATE,
 } from "../src/lib/yt-iframe-player.ts";
 
@@ -95,6 +95,7 @@ test("playback switching and recovery", async t => {
       this.state = YT_STATE.UNSTARTED;
       commands.push(["load", videoId, startSeconds]);
     }
+    seekTo(seconds) { this.position = seconds; this.send(YT_STATE.BUFFERING); }
     playVideo() { commands.push(["play", this.id]); }
     pauseVideo() { commands.push(["pause", this.id]); }
     stopVideo() { commands.push(["stop", this.id]); }
@@ -158,6 +159,24 @@ test("playback switching and recovery", async t => {
   assert.deepEqual(commands.at(-1), ["load", "selected", 4], "resume from last position");
   tick(12000);
   assert.deepEqual(errors, [-1], "one retry, then show manual retry");
+
+  load("seek");
+  player.send(YT_STATE.PLAYING);
+  player.position = 12;
+  seekYtFallback(201);
+  seekYtFallback(206);
+  tick(3000);
+  tick(5000);
+  assert.deepEqual(commands.at(-1), ["load", "seek", 12], "recover from an unplayable seek");
+  player.send(YT_STATE.PLAYING);
+  seekYtFallback(32);
+  player.send(YT_STATE.PLAYING);
+  player.position = 36;
+  tick(3000);
+  player.send(YT_STATE.BUFFERING);
+  tick(3000);
+  tick(5000);
+  assert.deepEqual(commands.at(-1), ["load", "seek", 36], "discard old recovery point after a successful seek");
 
   load("paused");
   pauseYtFallback();
