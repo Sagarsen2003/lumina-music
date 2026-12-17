@@ -1456,6 +1456,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       if (activeEngineRef.current === "youtube") {
         seekYtFallback(0);
         setCurrentTime(0);
+        setIsBuffering(true);
         playYtFallback();
         return;
       }
@@ -1791,6 +1792,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       if (activeEngineRef.current === "youtube") {
         seekYtFallback(0);
         setCurrentTime(0);
+        setIsBuffering(true);
         playYtFallback();
         return;
       }
@@ -1926,6 +1928,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
           setIsBuffering(false);
         } else if (state === YT_STATE.ENDED) {
           stopYtTimer();
+          setIsPlaying(false);
+          setIsBuffering(false);
           handlers?.advanceAfterTrackEnd();
         }
       },

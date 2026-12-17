@@ -5,7 +5,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
-  ArrowUpRight,
   ChevronDown,
   Disc3,
   Heart,
@@ -41,17 +40,17 @@ import { ArtistLinks } from "@/components/ArtistLinks";
 type Pane = "player" | "lyrics" | "related";
 
 interface ExpandedPlayerProps {
+  showVideo: boolean;
   pane: Pane;
   setPane: (pane: Pane) => void;
   onStartRadio?: (track: Track) => void;
 }
 
 export function ExpandedPlayer({
-  onStartRadio, pane, setPane,
+  onStartRadio, pane, setPane, showVideo,
 }: ExpandedPlayerProps) {
   const {
     currentTrack,
-    activeEngine,
     isPlaying,
     isBuffering,
     streamError,
@@ -283,13 +282,6 @@ export function ExpandedPlayer({
               onClick={() => setExpandedPlayer(false)}>
               <ChevronDown size={23} strokeWidth={2.5} />
             </button>
-            {trackVideoId && (
-              <a className="np-music-link" href={"https://music.youtube.com/watch?v=" + encodeURIComponent(trackVideoId)}
-                target="_blank" rel="noreferrer" aria-label="Open in YouTube Music" title="Open in YouTube Music"
-                onClick={() => { if (isPlaying) togglePlayPause(); }}>
-                YouTube Music <ArrowUpRight size={14} />
-              </a>
-            )}
             <button aria-label="Minimize player" className="np-handle" data-pull
               onClick={() => setExpandedPlayer(false)} />
             {trackVideoId && (
@@ -301,7 +293,7 @@ export function ExpandedPlayer({
           </header>
 
           <div className="np-stage" data-pane={pane} data-error={Boolean(streamError)}>
-            {activeEngine === "youtube" && <div className="np-source" aria-hidden="true" />}
+            {showVideo && <div className="np-source" aria-hidden="true" />}
             <motion.div layout layoutDependency={pane} transition={APPLE_SPRING_SOFT}
               className="np-art-slot" data-pull>
               <div className="np-art">

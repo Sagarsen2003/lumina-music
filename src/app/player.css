@@ -260,10 +260,6 @@
 .video-slot { flex: none; width: 200px; height: 200px; }
 .strip-cover { display: grid; min-width: 0; width: 150px; font-size: 13px; text-align: left; }
 .strip-cover img { width: 100%; margin-bottom: 6px; }
-.np-music-link {
-  margin-left: auto; margin-right: 12px; font-size: 13px; font-weight: 550;
-  display: inline-flex; align-items: center; gap: 3px; min-height: 40px;
-}
 .np-source { grid-area: source; height: 200px; }
 .music-app[data-online=true] .np-stage {
   grid-template-areas: "art" "info" "controls" "source";
@@ -286,8 +282,6 @@
   .music-app[data-online=true][data-collapsed=false] .video-strip { display: none; }
 }
 @media (max-width: 540px) {
-  .np-music-link { font-size: 12px; margin-right: 5px; }
-  .np-header:has(.np-music-link) .np-handle { left: 35%; width: 60px; }
   .music-app[data-online=true] .np-deck { gap: 6px; }
 }
 @media (max-height: 759px) and (max-aspect-ratio: 6/5) {

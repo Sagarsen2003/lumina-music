@@ -182,6 +182,8 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
     currentTrack,
     activeEngine,
     isPlaying,
+    isBuffering,
+    streamError,
     palette,
     playRadio,
     setQueueOpen,
@@ -473,7 +475,11 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
     showToast(`Starting station from "${track.title}"…`);
   };
 
-  const onlineVideo = Boolean(currentTrack && activeEngine === "youtube");
+  // Show the embed during startup and buffering so playback always starts
+  // with a visible player. Pausing releases its space in both layouts.
+  const onlineVideo = Boolean(
+    currentTrack && activeEngine === "youtube" && !streamError && (isPlaying || isBuffering)
+  );
   const activeCollection =
     collectionStack.length > 0
       ? collectionStack[collectionStack.length - 1]
@@ -706,7 +712,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
       {/* Expandable Full-Screen Now Playing & Time-Synced Lyrics */}
       {currentTrack && (
         <ViewErrorBoundary inline label="Now Playing">
-          <ExpandedPlayer pane={playerPane} setPane={setPlayerPane} onStartRadio={handleStartRadio} />
+          <ExpandedPlayer showVideo={onlineVideo} pane={playerPane} setPane={setPlayerPane} onStartRadio={handleStartRadio} />
         </ViewErrorBoundary>
       )}
 

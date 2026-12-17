@@ -77,8 +77,56 @@ async function check([profile, width, height, engine]) {
   };
 
   try {
+    if (process.env.CHECK_VIDEO && ["localhost", "127.0.0.1"].includes(base.hostname)) {
+      await page.route("**/api/stream?mode=capabilities", route => route.fulfill({
+        json: { directStreamAvailable: false, collectionStreamAvailable: true },
+      }));
+    }
     await page.goto(base.href, { waitUntil: "domcontentloaded", timeout: 60000 });
     await btn("Sign in with Google and settings", page).waitFor({timeout: 45000});
+    if (process.env.CHECK_VIDEO) {
+      // Exercise embedded playback even when running with a local audio server.
+      const panel = page.locator("#youtube-dock");
+      const expanded = page.locator(".now-playing-view");
+      const noVideo = async () => {
+        await panel.waitFor({state:"hidden"});
+        assert.equal(await page.locator(".video-strip:visible, .video-rail:visible, .np-source:visible").count(), 0);
+      };
+      const playing = async () => {
+        await panel.locator("iframe").waitFor({state:"visible"});
+        const position = await page.getByLabel("Seek audio position").first().inputValue();
+        await page.waitForFunction(start =>
+          Number(document.querySelector("input[aria-label='Seek audio position']")?.value) > start + 0.5,
+          Number(position), {timeout:25000});
+      };
+      await noVideo();
+      await nav("Radio");
+      await tap(btn("Listen Now"));
+      await playing();
+      await tap(btn("Expand Now Playing", page));
+      await btn("Collapse", expanded).waitFor();
+      assert.equal(await expanded.locator('a[href*="music.youtube.com/watch"]').count(), 0);
+      await tap(btn("Pause", expanded));
+      await noVideo();
+      await expanded.locator(".np-face").waitFor();
+      await tap(btn("Play", expanded));
+      await playing();
+      await expanded.locator(".np-source").waitFor();
+      await tap(btn("Collapse", expanded));
+      await expanded.waitFor({state:"detached"});
+      await tap(btn("Pause", page));
+      await noVideo();
+      await tap(btn("Play", page).first());
+      await playing();
+      await nav("Library");
+      await tap(text("Downloads & Imports"));
+      await tap(btn("Play all"));
+      await btn("Pause Afterglow", main.locator(".originals-list")).waitFor();
+      await noVideo();
+      assert.deepEqual(errors, []);
+      console.log(profile, "video visibility, pause, resume, header and switch to Originals passed");
+      return;
+    }
     await step("home", async () => {
       await heading("Home");
       await heading("Speed Dial");
