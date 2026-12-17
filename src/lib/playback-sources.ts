@@ -29,8 +29,9 @@ export function matchingSources(track: Track, results: Candidates): string[] {
   const songs = (results.songs ?? []).filter(t => matches(t, 8));
   // Official music videos can have a short intro or outro.
   const videos = (results.videos ?? []).filter(t => matches(t, 25));
-  // Try both catalog types before cycling through duplicate album editions.
-  return [...new Set([...songs.slice(0, 1), ...videos, ...songs.slice(1)].map(t => t.videoId))];
+  // Prefer studio recordings while reserving the final retry for a matching video.
+  const recordings = videos.length ? songs.slice(0, 2) : songs;
+  return [...new Set([...recordings, ...videos].map(t => t.videoId))];
 }
 
 export function rememberSearchSources(results: Candidates) {
@@ -55,7 +56,7 @@ export function confirmSource(id: string, source: string) {
 const pending = new Map<string, Promise<string[]>>();
 
 async function lookup(track: Track) {
-  const q = `${track.artist} ${track.title} official video`;
+  const q = `${track.artist} ${track.title}`;
   const response = await fetch("/api/search?q=" + encodeURIComponent(q), {
     signal: AbortSignal.timeout(7500),
   });

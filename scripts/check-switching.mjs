@@ -60,10 +60,11 @@ test("retry only matching recordings and remember a successful replacement", asy
     ],
     videos: [{ ...track, videoId: "video", title: "Charlie Puth - Attention (Audio)", artist: "CharliePuthVEVO", durationSeconds: 206 }],
   };
-  assert.deepEqual(matchingSources(track, results), ["album", "video", "single"]);
+  assert.deepEqual(matchingSources(track, results), ["album", "single", "video"]);
   rememberSearchSources(results);
   const signal = new AbortController().signal;
-  assert.equal(await nextSource(track, ["original", "album"], signal), "video");
+  assert.equal(await nextSource(track, ["original", "album"], signal), "single");
+  assert.equal(await nextSource(track, ["original", "album", "single"], signal), "video");
   assert.equal(preferredSource("original"), "original");
   confirmSource("original", "video");
   assert.equal(preferredSource("original"), "video");
