@@ -111,7 +111,7 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
               className="text-[14px] font-semibold text-ink leading-tight"
             />
             <div className="text-xs text-secondary truncate">
-              {streamError ? <span role="status">Playback unavailable</span> : <ArtistLinks track={currentTrack} />}
+              <ArtistLinks track={currentTrack} />
             </div>
           </div>
 
@@ -133,7 +133,7 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
             <button
               type="button"
               onClick={togglePlayPause}
-              aria-label={isPlaying || isBuffering ? "Pause" : "Play"}
+              aria-label={isPlaying ? "Pause" : "Play"}
               className="size-10 rounded-full text-ink flex items-center justify-center active:scale-90 transition-transform duration-150 cursor-pointer"
             >
               {isBuffering ? (
@@ -206,7 +206,7 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
                 <button
                   type="button"
                   onClick={togglePlayPause}
-                  aria-label={isPlaying || isBuffering ? "Pause" : "Play"}
+                  aria-label={isPlaying ? "Pause" : "Play"}
                   title={isPlaying ? "Pause" : "Play"}
                   className="transport-play text-ink flex items-center justify-center transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
                 >
@@ -278,7 +278,7 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
                   />
                 </div>
                 <div className="text-[12px] text-secondary leading-snug truncate">
-                  {streamError ? <span role="status">Playback unavailable</span> : <ArtistLinks track={currentTrack} />}
+                  <ArtistLinks track={currentTrack} />
                 </div>
               </div>
 

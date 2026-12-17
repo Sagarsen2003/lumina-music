@@ -361,7 +361,7 @@ export function ExpandedPlayer({
                   <button onClick={previousTrack} aria-label="Previous Track" title="Previous Track">
                     <Rewind size={33} fill="currentColor" />
                   </button>
-                  <button onClick={togglePlayPause} aria-label={isPlaying || isBuffering ? "Pause" : "Play"}
+                  <button onClick={togglePlayPause} aria-label={isPlaying ? "Pause" : "Play"}
                     title={isPlaying ? "Pause" : "Play"} className="np-play">
                     <AnimatePresence initial={false} mode="popLayout">
                       <motion.span key={isBuffering ? "wait" : isPlaying ? "pause" : "play"}

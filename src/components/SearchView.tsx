@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { rememberSearchSources } from "@/lib/playback-sources";
 import { APPLE_SPRING_SNAPPY } from "@/lib/motion";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -28,10 +27,8 @@ import type {
   SearchSuggestionsResponse,
   Track,
 } from "@/types/music";
-import { shuffleTracks, useAudio } from "@/context/AudioContext";
+import { useAudio } from "@/context/AudioContext";
 import { useLibrary } from "@/context/LibraryContext";
-import { useOffline } from "@/context/OfflineContext";
-import { VirtualizedTrackList } from "@/components/VirtualizedTrackList";
 import { fetchCollectionCached, prefetchCollection } from "@/lib/collection-cache";
 import { warmStreamBatch, warmStreamUrl } from "@/lib/stream-prefetch";
 import { ArtworkImage, GlassButton, GlassCard } from "@/components/ui/LiquidGlass";
@@ -39,8 +36,6 @@ import { TrackRow } from "@/components/TrackRow";
 import { ArtistLinks } from "@/components/ArtistLinks";
 
 interface SearchViewProps {
-  filters: SearchFilters;
-  onFiltersChange: (filters: SearchFilters) => void;
   query: string;
   onQueryChange: (nextQuery: string) => void;
   onOpenAlbum: (album: AlbumSummary) => void;
@@ -53,12 +48,6 @@ interface SearchViewProps {
 type SearchScope = "ytmusic" | "library";
 type YtmFilterChip = "all" | "songs" | "videos" | "artists" | "albums" | "playlists";
 type LibraryFilterChip = "all" | "songs" | "playlists";
-
-export interface SearchFilters {
-  scope: SearchScope;
-  ytmFilter: YtmFilterChip;
-  libFilter: LibraryFilterChip;
-}
 
 const YTM_FILTERS: Array<{ id: YtmFilterChip; label: string }> = [
   { id: "songs", label: "Songs" },
@@ -191,8 +180,6 @@ function VideoResultRow({
 
 /** YouTube Music-style Search tab with YT MUSIC / LIBRARY scopes & filter pills. */
 export function SearchView({
-  filters,
-  onFiltersChange,
   query,
   onQueryChange,
   onOpenAlbum,
@@ -207,9 +194,9 @@ export function SearchView({
     playlists,
   } = useLibrary();
 
-  const { offlineTracks } = useOffline();
-  const { scope, ytmFilter, libFilter } = filters;
-  const setYtmFilter = (value: YtmFilterChip) => onFiltersChange({ ...filters, ytmFilter: value });
+  const [scope, setScope] = useState<SearchScope>("ytmusic");
+  const [ytmFilter, setYtmFilter] = useState<YtmFilterChip>("all");
+  const [libFilter, setLibFilter] = useState<LibraryFilterChip>("all");
   const [busyPlayId, setBusyPlayId] = useState<string | null>(null);
   const [searchRetryNonce, setSearchRetryNonce] = useState(0);
 
@@ -226,7 +213,7 @@ export function SearchView({
 
   useEffect(() => {
     if (!trimmed || scope !== "ytmusic") return;
-    if (SEARCH_RESULT_CACHE.has(trimmed.toLowerCase())) {
+    if (SEARCH_RESULT_CACHE.has(trimmed.toLowerCase()) && searchRetryNonce === 0) {
       const hit = SEARCH_RESULT_CACHE.get(trimmed.toLowerCase())!;
       if (hit.songs && hit.songs.length > 0) {
         warmStreamBatch(hit.songs.slice(0, 2).map((s) => s.videoId));
@@ -244,9 +231,8 @@ export function SearchView({
         .then((data) => {
           if (!controller.signal.aborted) {
             if (data) {
-              rememberSearchSources(data);
               if (SEARCH_RESULT_CACHE.size > 60) SEARCH_RESULT_CACHE.clear();
-              if (!data.partial) SEARCH_RESULT_CACHE.set(trimmed.toLowerCase(), data);
+              SEARCH_RESULT_CACHE.set(trimmed.toLowerCase(), data);
               setSettledSearch({ query: trimmed, data, failed: false });
               if (data.songs && data.songs.length > 0) {
                 warmStreamBatch(data.songs.slice(0, 2).map((s) => s.videoId));
@@ -298,7 +284,6 @@ export function SearchView({
     for (const track of [
       ...likedSongs,
       ...playlists.flatMap((pl) => pl.tracks),
-      ...offlineTracks,
     ]) {
       if (!track?.videoId || seenVideo.has(track.videoId)) continue;
       seenVideo.add(track.videoId);
@@ -318,7 +303,6 @@ export function SearchView({
     trimmed,
     likedSongs,
     playlists,
-    offlineTracks,
   ]);
 
   const handleOpenTopResult = () => {
@@ -342,7 +326,11 @@ export function SearchView({
     const top = results?.topResult;
     if (!top) return;
     if ((top.kind === "song" || top.kind === "video") && top.track) {
-      handleOpenTopResult();
+      const pool =
+        top.kind === "video"
+          ? results?.videos ?? [top.track]
+          : results?.songs ?? [top.track];
+      playQueue(pool, 0);
       return;
     }
 
@@ -363,9 +351,8 @@ export function SearchView({
     try {
       const payload = await fetchCollectionCached(targetType, targetId);
       if (payload?.tracks && payload.tracks.length > 0) {
-        playQueue(shuffleTracks(payload.tracks));
-      } else {
-        handleOpenTopResult();
+        const shuffled = [...payload.tracks].sort(() => Math.random() - 0.5);
+        playQueue(shuffled, 0);
       }
     } finally {
       setBusyPlayId(null);
@@ -406,7 +393,7 @@ export function SearchView({
               key={tab.id}
               type="button"
               aria-pressed={active}
-              onClick={() => onFiltersChange({ ...filters, scope: tab.id })}
+              onClick={() => setScope(tab.id)}
               className={`relative pb-3 text-[13px] font-semibold tracking-[0.06em] transition-colors cursor-pointer ${
                 active
                   ? "text-ink"
@@ -438,7 +425,9 @@ export function SearchView({
                   aria-pressed={active}
                   type="button"
                   onClick={() =>
-                    setYtmFilter(active ? "all" : chip.id)
+                    setYtmFilter((prev) =>
+                      prev === chip.id ? "all" : chip.id
+                    )
                   }
                   className={`px-3.5 py-1.5 rounded-xl text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
                     active
@@ -458,7 +447,9 @@ export function SearchView({
                   aria-pressed={active}
                   type="button"
                   onClick={() =>
-                    onFiltersChange({ ...filters, libFilter: active ? "all" : chip.id })
+                    setLibFilter((prev) =>
+                      prev === chip.id ? "all" : chip.id
+                    )
                   }
                   className={`px-3.5 py-1.5 rounded-xl text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
                     active
@@ -485,10 +476,10 @@ export function SearchView({
                   type="button"
                   key={suggestion}
                   onClick={() => setQuery(suggestion)}
-                  className="liquid-glass-pill max-w-full px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
+                  className="liquid-glass-pill px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
                 >
                   <SearchIcon className="w-3 h-3 text-muted" />
-                  <span className="truncate">{suggestion}</span>
+                  <span>{suggestion}</span>
                 </button>
               ))}
             </div>
@@ -549,16 +540,6 @@ export function SearchView({
                 ))}
               </div>
             </div>
-          )}
-
-          {scope === "ytmusic" && results?.partial && (
-            <button type="button" className="liquid-glass-pill px-4 py-2 text-sm"
-              onClick={() => {
-                setSettledSearch({ query: "", data: null });
-                setSearchRetryNonce(n => n + 1);
-              }}>
-              Retry missing results
-            </button>
           )}
 
           {/* Search Failure Retry Fallback */}
@@ -1223,7 +1204,7 @@ export function SearchView({
                   : "Search your Library"}
               </h2>
               <p className="text-sm text-muted">
-                Search your liked songs, playlists, downloads and imported audio.
+                Search your liked songs and playlists.
               </p>
             </div>
           ) : (
@@ -1238,7 +1219,16 @@ export function SearchView({
                       </h2>
                     </div>
                     <div className="liquid-glass rounded-[24px] p-2 space-y-0.5">
-                      <VirtualizedTrackList tracks={libraryMatches.songs} onStartRadio={onStartRadio} />
+                      {libraryMatches.songs.slice(0, 20).map((song, idx) => (
+                        <TrackRow
+                          key={`lib-s-${idx}-${song.videoId}`}
+                          track={song}
+                          index={idx}
+                          queueContext={libraryMatches.songs}
+                          onStartRadio={onStartRadio}
+                          compact
+                        />
+                      ))}
                     </div>
                   </section>
                 )}

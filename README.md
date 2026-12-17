@@ -126,21 +126,11 @@ Swipe up on the phone mini-player to expand it. Drag the artwork or top handle d
 - **Appearance** — Switch between light and dark themes and adjust glass transparency in account settings.
 - **Motion** — The navigation highlight follows your selection. Pages, search filters, menus and playlist controls use the player's easing and springs. Turn on Reduce Motion in your device settings to skip sliding and scaling transitions.
 
-### Song transitions
-
-Open **Equalizer → Song transitions** or use the account menu. Choose **Gapless** to play tracks back to back or **Crossfade** to blend them over 1–12 seconds. New profiles start with a four-second crossfade. Existing choices are preserved. Try both modes in **Library → Downloads & Imports → Lumina Originals → Play all**.
-
-Lumina prepares the next track in a second audio player. It uses the Web Audio clock for equal-power fades when available, shortens the overlap for short clips and uses a brief fade when you skip to a prepared song. Gapless playback depends on browser timing, buffering and the source files. Silence encoded in a recording is preserved.
-
-For YouTube Music results, Lumina shows the embedded player alongside the cover art while a song loads or plays. Pausing the song frees that space for the artwork. Lumina Originals and local files never need a video panel. It tries matching song recordings before a music video fallback. **Continuous** requests the next song at the end of the current one. **Fade out & in** divides the selected duration between the end of one song and the start of the next. For example, a four-second setting gives each song a two-second fade. Lumina can prepare catalog matches for the next song in advance. It does not download the next YouTube stream.
-
-[YouTube’s player requirements](https://developers.google.com/youtube/terms/required-minimum-functionality#autoplay-and-scripted-playbacks) limit automatic playback to one player at a time. YouTube songs cannot overlap and a pause can occur while the next song loads. Fades use the [YouTube volume control](https://developers.google.com/youtube/iframe_api_reference#player.setVolume) and depend on device support. Embedded songs do not support Lumina’s EQ or Sound Check.
-
 ## How the Site Works
 
-| Audio source | Playback | Offline listening | EQ, Sound Check and transitions |
+| Audio source | Playback | Offline listening | EQ, Sound Check and crossfade |
 | --- | --- | --- | --- |
-| YouTube Music catalog | Embedded YouTube player | Online only | Continuous playback or separate fades, subject to device support |
+| YouTube catalog | Embedded YouTube player | Online only | Unavailable |
 | Lumina Originals | MP3 streaming from the site | After saving | Supported |
 | Imported files | Browser storage | Immediately | Supported |
 
@@ -213,7 +203,7 @@ Uploads are limited to 2 MiB per library. The browser keeps up to 25 recent trac
 
 ### Checks and production build
 
-On Node.js 22.18 or newer, run `node --test scripts/check-library.mjs scripts/check-switching.mjs` for library merging, source selection, playback recovery and fade timing.
+On Node.js 22.18 or newer, run `node --test scripts/check-library.mjs` for the library merge tests.
 
 ```sh
 npm run typecheck
@@ -228,14 +218,6 @@ In another terminal, check streaming and Explore. The Explore check visits New r
 node scripts/check-stream.mjs http://localhost:3000
 node scripts/check-explore.mjs http://localhost:3000
 node scripts/check-sign-in.mjs http://localhost:3000
-```
-
-To test Home, Radio, Search and Library in fresh guest sessions, install Chrome and the optional browser test tools. The script covers desktop, phone and tablet layouts, including landscape. It measures the overlap and gapless handoff between Originals, checks offline playback in Chrome and skips local file playback on Windows WebKit.
-
-```sh
-npm install --no-save --package-lock=false playwright-core@1.66.0
-npx playwright-core install webkit
-node scripts/check-player.mjs http://localhost:3000
 ```
 
 ### Deploy on Vercel

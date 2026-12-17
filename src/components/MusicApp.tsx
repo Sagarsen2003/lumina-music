@@ -39,8 +39,6 @@ import { CapsulePlayer } from "@/components/CapsulePlayer";
 import { HomeView } from "@/components/HomeView";
 import { FeedView } from "@/components/FeedView";
 import { prefetchExploreMain, type ActiveSubView } from "@/components/ExploreView";
-import type { SearchFilters } from "@/components/SearchView";
-import type { MoodChip } from "@/lib/home-data";
 import type { CollectionTarget } from "@/components/CollectionView";
 import { AuthControls } from "@/components/AuthControls";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
@@ -60,7 +58,6 @@ const CollectionView = dynamic(
 );
 
 type FeedTab = Extract<NavTab, "home" | "radio">;
-const defaultSearch: SearchFilters = { scope: "ytmusic", ytmFilter: "all", libFilter: "all" };
 
 // Each view keeps its scroll position during exit. The dock and audio stay mounted.
 function MusicPage({ children }: { children: React.ReactNode }) {
@@ -204,8 +201,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>(showDownloads ? "library" : "home");
   const [explorePage, setExplorePage] = useState<ActiveSubView>({ view: "main" });
-  const [homeMood, setHomeMood] = useState<MoodChip>("All");
-  const [searchFilters, setSearchFilters] = useState<SearchFilters>(defaultSearch);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
     showDownloads ? "offline" : null
   );
@@ -351,8 +346,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
   }, [feedCache.home, feedCache.radio, fetchFeed]);
 
   const handleSelectTab = (tab: NavTab) => {
-    if (tab === "home") setHomeMood("All");
-    if (tab !== "search") setSearchFilters(defaultSearch);
     if (tab === "new") setExplorePage({ view: "main" });
     setActiveTab(tab);
     setSelectedPlaylistId(null);
@@ -600,8 +593,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
             <MusicPage key="tab-search">
               <ViewErrorBoundary label="Search">
                 <SearchView
-                  filters={searchFilters}
-                  onFiltersChange={setSearchFilters}
                   query={quickSearchInput}
                   onQueryChange={setQuickSearchInput}
                   onOpenAlbum={openAlbum}
@@ -628,8 +619,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
             <MusicPage key="tab-home">
               <ViewErrorBoundary label="Home">
                 <HomeView key={scopeKey}
-                  activeMood={homeMood}
-                  onMoodChange={setHomeMood}
                   sections={effectiveFeedCache.home ?? []}
                   loading={!effectiveFeedCache.home && !feedErrors.home}
                   onRetry={() => {

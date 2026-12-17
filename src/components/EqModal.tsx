@@ -3,7 +3,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import React, { useEffect } from "react";
 import { Activity, Infinity as InfinityIcon, RotateCcw, Sliders, X } from "lucide-react";
-import { TransitionControls } from "@/components/TransitionControls";
 import { useAudio } from "@/context/AudioContext";
 import { APPLE_SPRING } from "@/lib/motion";
 import { EQ_LABELS, EQ_PRESETS } from "@/lib/audio-eq";
@@ -147,10 +146,6 @@ export function EqModal() {
                   {isAutoplayEnabled ? "On" : "Off"}
                 </span>
               </button>
-            </div>
-
-            <div className="liquid-glass-subtle rounded-2xl p-3.5">
-              <TransitionControls />
             </div>
 
             {/* Presets */}
