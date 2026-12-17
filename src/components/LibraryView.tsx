@@ -207,7 +207,7 @@ export function LibraryView({
           )}
         </section>
         <p className="text-xs text-muted leading-relaxed">
-          Import up to 100 MB per file. Clearing browser data removes saved music. YouTube tracks require an internet connection.
+          Import up to 100 MB per file. Clearing browser data removes saved music. Choose an audio file in Now Playing to save it with a catalog song’s artwork.
         </p>
       </div>
     );

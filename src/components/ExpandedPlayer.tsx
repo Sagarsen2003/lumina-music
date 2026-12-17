@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
+  FileAudio,
   ChevronDown,
   Disc3,
   Heart,
@@ -40,20 +41,20 @@ import { ArtistLinks } from "@/components/ArtistLinks";
 type Pane = "player" | "lyrics" | "related";
 
 interface ExpandedPlayerProps {
-  showVideo: boolean;
   pane: Pane;
   setPane: (pane: Pane) => void;
   onStartRadio?: (track: Track) => void;
 }
 
 export function ExpandedPlayer({
-  onStartRadio, pane, setPane, showVideo,
+  onStartRadio, pane, setPane,
 }: ExpandedPlayerProps) {
   const {
     currentTrack,
     isPlaying,
     isBuffering,
     streamError,
+    needsAudioFile,
     volume,
     isMuted,
     isShuffled,
@@ -284,7 +285,7 @@ export function ExpandedPlayer({
             </button>
             <button aria-label="Minimize player" className="np-handle" data-pull
               onClick={() => setExpandedPlayer(false)} />
-            {trackVideoId && (
+            {trackVideoId && !needsAudioFile && (
               <button onClick={refreshCurrentStream} className="np-round"
                 title="Refresh Direct Audio Stream" aria-label="Refresh Direct Audio Stream">
                 <RefreshCw size={17} />
@@ -293,7 +294,6 @@ export function ExpandedPlayer({
           </header>
 
           <div className="np-stage" data-pane={pane} data-error={Boolean(streamError)}>
-            {showVideo && <div className="np-source" aria-hidden="true" />}
             <motion.div layout layoutDependency={pane} transition={APPLE_SPRING_SOFT}
               className="np-art-slot" data-pull>
               <div className="np-art">
@@ -332,7 +332,13 @@ export function ExpandedPlayer({
 
             <motion.div className="np-controls" layout="position" layoutDependency={pane} transition={APPLE_SPRING_SOFT}>
               <div className="np-deck" data-reveal>
-                {streamError && (
+                {needsAudioFile ? (
+                  <button onClick={togglePlayPause} className="np-retry">
+                    <FileAudio size={16} />
+                    <span className="flex-1 text-left">No stream available</span>
+                    Choose audio file
+                  </button>
+                ) : streamError && (
                   <button onClick={refreshCurrentStream} className="np-retry">
                     <AlertCircle size={15} />
                     <span className="flex-1 truncate text-left">{streamError}</span>
@@ -361,13 +367,13 @@ export function ExpandedPlayer({
                   <button onClick={previousTrack} aria-label="Previous Track" title="Previous Track">
                     <Rewind size={33} fill="currentColor" />
                   </button>
-                  <button onClick={togglePlayPause} aria-label={isPlaying ? "Pause" : "Play"}
-                    title={isPlaying ? "Pause" : "Play"} className="np-play">
+                  <button onClick={togglePlayPause} aria-label={needsAudioFile ? "Choose audio file" : isPlaying ? "Pause" : "Play"}
+                    title={needsAudioFile ? "Choose audio file" : isPlaying ? "Pause" : "Play"} className="np-play">
                     <AnimatePresence initial={false} mode="popLayout">
                       <motion.span key={isBuffering ? "wait" : isPlaying ? "pause" : "play"}
                         initial={{ opacity: 0, scale: .7 }} animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: .7 }} transition={{ duration: .14 }}>
-                        {isBuffering ? <Loader2 className="animate-spin" size={36} /> : isPlaying
+                        {needsAudioFile ? <FileAudio size={30} /> : isBuffering ? <Loader2 className="animate-spin" size={36} /> : isPlaying
                           ? <Pause size={44} fill="currentColor" />
                           : <Play size={44} fill="currentColor" />}
                       </motion.span>

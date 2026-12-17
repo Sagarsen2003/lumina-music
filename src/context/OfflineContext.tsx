@@ -25,6 +25,7 @@ interface OfflineContextValue {
   clearOfflineError: () => void;
   isOffline: (videoId: string) => boolean;
   isDownloading: (videoId: string) => boolean;
+  attachAudio: (track: Track, file: File) => Promise<Track | null>;
   importFiles: (files: File[]) => Promise<void>;
   downloadTrack: (track: Track) => Promise<void>;
   removeOfflineTrack: (videoId: string) => Promise<void>;
@@ -109,6 +110,18 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const attachAudio = useCallback(async (track: Track, file: File) => {
+    setOfflineError(null);
+    try {
+      const record = await importAudio(file, track);
+      setOfflineRecords(prev => [record, ...prev.filter(item => item.track.videoId !== track.videoId)]);
+      return record.track;
+    } catch (error) {
+      setOfflineError(error instanceof Error ? error.message : "Could not save the audio file.");
+      return null;
+    }
+  }, []);
+
   const importFiles = useCallback(async (files: File[]) => {
     setOfflineError(null);
     for (const file of files) {
@@ -151,6 +164,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       clearOfflineError,
       isOffline,
       isDownloading,
+      attachAudio,
       importFiles,
       downloadTrack,
       removeOfflineTrack,
@@ -163,6 +177,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       clearOfflineError,
       isOffline,
       isDownloading,
+      attachAudio,
       importFiles,
       downloadTrack,
       removeOfflineTrack,

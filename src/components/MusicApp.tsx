@@ -11,8 +11,6 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { ArtworkImage } from "@/components/ui/LiquidGlass";
-import { YouTubeDock } from "@/components/YouTubeDock";
 import { ExpandedPlayer } from "@/components/ExpandedPlayer";
 import { QueueDrawer } from "@/components/QueueDrawer";
 import { EqModal } from "@/components/EqModal";
@@ -177,10 +175,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
 }) {
   const {
     currentTrack,
-    activeEngine,
     isPlaying,
-    isBuffering,
-    streamError,
     palette,
     playRadio,
     setQueueOpen,
@@ -468,11 +463,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
     showToast(`Starting station from "${track.title}"…`);
   };
 
-  // Show the embed during startup and buffering so playback always starts
-  // with a visible player. Pausing releases its space in both layouts.
-  const onlineVideo = Boolean(
-    currentTrack && activeEngine === "youtube" && !streamError && (isPlaying || isBuffering)
-  );
   const activeCollection =
     collectionStack.length > 0
       ? collectionStack[collectionStack.length - 1]
@@ -480,7 +470,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
 
   return (
     <ArtistNavigationProvider value={artistNavValue}>
-    <div data-online={onlineVideo} data-collapsed={collapsed} className="music-app relative h-dvh w-full overflow-hidden flex">
+    <div data-collapsed={collapsed} className="music-app relative h-dvh w-full overflow-hidden flex">
       <AmbientMesh palette={palette} isPlaying={isPlaying} />
 
       <header inert={isExpandedPlayer} className="music-header" data-search={activeTab === "search" && !activeCollection}>
@@ -532,7 +522,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
             )}
           </form>
 
-          <div className="video-rail" aria-hidden="true" />
           <div className="music-actions">
             <ThemeToggle />
             {currentTrack && !isNativeTrack(currentTrack.videoId) && (
@@ -559,18 +548,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
           </div>
       </header>
 
-      <div className="video-strip" inert={isExpandedPlayer}>
-        {onlineVideo && currentTrack && (
-          <button className="strip-cover" aria-label="Show album artwork and controls"
-            onClick={() => { setPlayerPane("player"); setExpandedPlayer(true); }}>
-            <ArtworkImage src={currentTrack.thumbnail} alt="" className="aspect-square object-cover shadow-md" />
-            <span className="font-semibold truncate">{currentTrack.title}</span>
-            <span className="text-secondary truncate">{currentTrack.artist}</span>
-          </button>
-        )}
-        <div className="video-slot" aria-hidden="true" />
-      </div>
-      <YouTubeDock visible={onlineVideo} expanded={isExpandedPlayer} pane={playerPane} />
       <div inert={isExpandedPlayer} className="music-main relative z-10 flex-1 min-w-0 min-h-0 overflow-hidden">
         <AnimatePresence initial={false}>
           {activeCollection ? (
@@ -701,7 +678,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
       {/* Expandable Full-Screen Now Playing & Time-Synced Lyrics */}
       {currentTrack && (
         <ViewErrorBoundary inline label="Now Playing">
-          <ExpandedPlayer showVideo={onlineVideo} pane={playerPane} setPane={setPlayerPane} onStartRadio={handleStartRadio} />
+          <ExpandedPlayer pane={playerPane} setPane={setPlayerPane} onStartRadio={handleStartRadio} />
         </ViewErrorBoundary>
       )}
 

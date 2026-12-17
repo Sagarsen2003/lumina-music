@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import React, { useEffect } from "react";
 import {
   AlertCircle,
+  FileAudio,
   CheckCircle2,
   Download,
   Heart,
@@ -41,6 +42,7 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
     isPlaying,
     isBuffering,
     streamError,
+    needsAudioFile,
     volume,
     isMuted,
     isShuffled,
@@ -111,7 +113,7 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
               className="text-[14px] font-semibold text-ink leading-tight"
             />
             <div className="text-xs text-secondary truncate">
-              <ArtistLinks track={currentTrack} />
+              {needsAudioFile ? "Choose audio file" : <ArtistLinks track={currentTrack} />}
             </div>
           </div>
 
@@ -119,7 +121,7 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
             className="flex items-center gap-1 pr-1 shrink-0"
             onClick={(e) => e.stopPropagation()}
           >
-            {streamError && (
+            {streamError && !needsAudioFile && (
               <button
                 type="button"
                 onClick={refreshCurrentStream}
@@ -133,10 +135,10 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
             <button
               type="button"
               onClick={togglePlayPause}
-              aria-label={isPlaying ? "Pause" : "Play"}
+              aria-label={needsAudioFile ? "Choose audio file" : isPlaying ? "Pause" : "Play"}
               className="size-10 rounded-full text-ink flex items-center justify-center active:scale-90 transition-transform duration-150 cursor-pointer"
             >
-              {isBuffering ? (
+              {needsAudioFile ? <FileAudio size={19} /> : isBuffering ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : isPlaying ? (
                 <Pause className="size-6 fill-current" />
@@ -206,11 +208,11 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
                 <button
                   type="button"
                   onClick={togglePlayPause}
-                  aria-label={isPlaying ? "Pause" : "Play"}
-                  title={isPlaying ? "Pause" : "Play"}
+                  aria-label={needsAudioFile ? "Choose audio file" : isPlaying ? "Pause" : "Play"}
+                  title={needsAudioFile ? "Choose audio file" : isPlaying ? "Pause" : "Play"}
                   className="transport-play text-ink flex items-center justify-center transition-transform duration-150 hover:scale-105 active:scale-90 cursor-pointer"
                 >
-                  {isBuffering ? (
+                  {needsAudioFile ? <FileAudio size={19} /> : isBuffering ? (
                     <Loader2 className="w-4.5 h-4.5 animate-spin" />
                   ) : isPlaying ? (
                     <Pause className="w-4.5 h-4.5 fill-current" />
@@ -278,7 +280,7 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
                   />
                 </div>
                 <div className="text-[12px] text-secondary leading-snug truncate">
-                  <ArtistLinks track={currentTrack} />
+                  {needsAudioFile ? "Choose audio file" : <ArtistLinks track={currentTrack} />}
                 </div>
               </div>
 
@@ -298,7 +300,7 @@ export function CapsulePlayer({ onExpand }: { onExpand: (lyrics?: boolean) => vo
             </div>
 
             <div className="player-options">
-              {streamError && (
+              {streamError && !needsAudioFile && (
                 <button
                   type="button"
                   onClick={refreshCurrentStream}

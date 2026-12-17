@@ -89,7 +89,7 @@ export async function saveTrackOffline(
   return storeAudio(track, blob);
 }
 
-export async function importAudio(file: File): Promise<OfflineTrackRecord> {
+export async function importAudio(file: File, track?: Track): Promise<OfflineTrackRecord> {
   if (!file.size || file.size > 100 * 1024 * 1024 || (file.type && !file.type.startsWith("audio/"))) {
     throw new Error("Choose an audio file up to 100 MB.");
   }
@@ -109,13 +109,16 @@ export async function importAudio(file: File): Promise<OfflineTrackRecord> {
       audio.src = url;
     });
     const durationSeconds = Math.round(audio.duration);
-    return storeAudio({
+    const metadata = track ?? {
       videoId: "local-" + crypto.randomUUID(),
       title: file.name.replace(/\.[^.]+$/, "") || file.name,
       artist: "On this device",
+      thumbnail: "/lumina-logo.png",
+    };
+    return storeAudio({
+      ...metadata,
       durationSeconds,
       durationLabel: formatTime(durationSeconds),
-      thumbnail: "/lumina-logo.png",
     }, file.slice(0, file.size, file.type));
   } finally {
     audio.onerror = audio.onloadedmetadata = null;

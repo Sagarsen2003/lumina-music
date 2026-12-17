@@ -26,13 +26,13 @@ Developed by **[Sagar Sengupta](https://github.com/Sagarsen2003)**
 
 **[https://lumina-music-seven.vercel.app/](https://lumina-music-seven.vercel.app/)** · [Open Downloads](https://lumina-music-seven.vercel.app/downloads) · [See the interface in motion](#the-interface-in-motion)
 
-### Charlie Puth · Signed-in playback
+### Charlie Puth · Artist and player demo
 
-**[Open Charlie Puth in Lumina](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ)** and select **We Don't Talk Anymore (feat. Selena Gomez)** under **Top songs** to listen.
+[Browse Charlie Puth’s songs](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ) or [play Lumina Originals](https://lumina-music-seven.vercel.app/downloads). The player shows album artwork and uses audio files only. The public demo has no direct catalog audio server. When a stream is unavailable, select **Choose audio file** to pair your own recording with that song on this device. The file stays in your browser.
 
 [![Charlie Puth’s artist page, We Don't Talk Anymore playing in Now Playing, Related and Playing Next](./docs/demo/charlie-puth.gif)](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ)
 
-*This silent 12-second preview shows highlights from a Google-signed-in session on the live site. The account sidebar is cropped out. You can also listen as a guest.*
+*This silent 12-second clip shows an earlier signed-in session before the video player was removed. The account sidebar is cropped out. You can also listen as a guest.*
 
 ### Try it yourself
 
@@ -65,7 +65,7 @@ Watch **Afterglow** keep playing while you open the Library, start a playlist, c
 | --- | --- |
 | ![Explore](./docs/screenshots/explore.webp) | ![Radio](./docs/screenshots/radio.webp) |
 
-### 2. Artist pages and streaming
+### 2. Artist pages and album artwork
 
 [Charlie Puth’s artist page](./docs/screenshots/charlie-artist.jpg) shows a wide banner, monthly audience, biography and top songs. Open **Artist options** to play the full list or copy a link to the artist. **Subscribe** opens the artist’s channel on YouTube.
 
@@ -73,7 +73,7 @@ Watch **Afterglow** keep playing while you open the Library, start a playlist, c
 | --- | --- |
 | ![Charlie Puth playing in Lumina](./docs/screenshots/charlie-player.webp) | ![Related music including Attention](./docs/screenshots/charlie-related.webp) |
 
-[Listen on Lumina](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ) · [See the earlier Blinding Lights demo](./docs/demo/online-streaming.gif)
+[Browse on Lumina](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ) · [See the earlier Blinding Lights demo](./docs/demo/online-streaming.gif)
 
 ### 3. Library and Google sign-in
 
@@ -130,7 +130,7 @@ Swipe up on the phone mini-player to expand it. Drag the artwork or top handle d
 
 | Audio source | Playback | Offline listening | EQ, Sound Check and crossfade |
 | --- | --- | --- | --- |
-| YouTube catalog | Embedded YouTube player | Online only | Unavailable |
+| Catalog songs and albums | Direct audio when configured, or a file you pair with the track | Paired files on this device | Supported for playable audio |
 | Lumina Originals | MP3 streaming from the site | After saving | Supported |
 | Imported files | Browser storage | Immediately | Supported |
 

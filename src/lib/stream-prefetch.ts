@@ -12,7 +12,7 @@ let cachedCapabilities: StreamCapabilities | null = null;
 
 /**
  * Fetches once per session whether server-side audio extraction (`yt-dlp` or `STREAM_BACKEND_URL`)
- * is available so serverless deployments can switch seamlessly to client fallback without 502 stalls.
+ * is available so deployments without a direct audio source skip prefetching.
  */
 export function getStreamCapabilities(): Promise<StreamCapabilities> {
   if (typeof window === "undefined") {
