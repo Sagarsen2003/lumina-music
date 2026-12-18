@@ -59,6 +59,31 @@ export function getCachedCollection(
   return entry.data;
 }
 
+async function loadCollection(type: CollectionPayload["type"], id: string) {
+  const url = getCollectionApiUrl(type, id);
+  if (type !== "album") {
+    const response = await fetch(url);
+    return response.ok ? response.json() as Promise<CollectionPayload> : null;
+  }
+
+  // Share one bounded retry across prefetch and navigation for the same album.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(url, {signal: AbortSignal.timeout(10000)});
+      if (response.ok) {
+        const album = await response.json() as CollectionPayload;
+        if (album.id && album.tracks?.length) return album;
+      } else if (response.status < 500 && response.status !== 408) {
+        return null;
+      }
+    } catch {
+      // Network failures and interrupted JSON responses can be transient.
+    }
+    if (!attempt) await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  return null;
+}
+
 export async function fetchCollectionCached(
   type: CollectionPayload["type"],
   id: string
@@ -70,8 +95,7 @@ export async function fetchCollectionCached(
   const pending = IN_FLIGHT.get(key);
   if (pending) return pending;
 
-  const requestPromise = fetch(getCollectionApiUrl(type, id))
-    .then((res) => (res.ok ? (res.json() as Promise<CollectionPayload>) : null))
+  const requestPromise = loadCollection(type, id)
     .then((payload) => {
       if (payload && payload.id) {
         COLLECTION_CACHE.set(key, { data: payload, cachedAt: Date.now() });

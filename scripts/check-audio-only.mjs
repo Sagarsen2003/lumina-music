@@ -94,6 +94,22 @@ async function check(profile) {
     await button("Pause Blue Hour", main).waitFor();
     await playing();
     console.log(profile, "album, Originals and Next passed without video");
+
+    if (profile === "ipad") {
+      step = "simulated album failures";
+      let attempts = 0;
+      await page.route("**/api/album/lumina-originals", route => {
+        attempts++;
+        return attempts <= 2 ? route.fulfill({status: 503}) : route.continue();
+      });
+      await page.goto(new URL("/originals", base).href, {waitUntil: "domcontentloaded"});
+      await button("Retry album", main).waitFor();
+      assert.equal(attempts, 2);
+      await tap(button("Retry album", main));
+      await tap(button("Play", main).first());
+      await playing();
+      console.log(profile, "automatic retry and manual album recovery passed");
+    }
   } catch (error) {
     console.error(profile, step, error.message.slice(0, 420));
     process.exitCode = 1;

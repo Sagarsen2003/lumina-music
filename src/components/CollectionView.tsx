@@ -66,6 +66,7 @@ export function CollectionView({
     key: string;
     payload: CollectionPayload | null;
   } | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const showAllSongs = expandedKey === currentKey;
 
@@ -92,7 +93,7 @@ export function CollectionView({
     return () => {
       cancelled = true;
     };
-  }, [target.type, target.id]);
+  }, [target.type, target.id, retryCount]);
 
   const hasFetchedMatch = loaded?.key === currentKey;
   const data = hasFetchedMatch ? loaded.payload : cachedSync;
@@ -220,7 +221,18 @@ export function CollectionView({
             </div>
           ) : tracks.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted">
-              No playable tracks found in this collection.
+              {target.type === "album" ? (
+                <>
+                  <p>Couldn’t load this album’s tracks.</p>
+                  <button type="button" className="liquid-glass-pill mt-3 px-5 py-2 rounded-full text-ink font-semibold cursor-pointer"
+                    onClick={() => {
+                      setLoaded(null);
+                      setRetryCount(count => count + 1);
+                    }}>
+                    Retry album
+                  </button>
+                </>
+              ) : "No playable tracks found in this collection."}
             </div>
           ) : (
             <VirtualizedTrackList

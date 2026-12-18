@@ -80,7 +80,7 @@ export async function GET(
       tracks,
     };
 
-    ALBUM_CACHE.set(albumId, payload);
+    if (tracks.length) ALBUM_CACHE.set(albumId, payload);
     return NextResponse.json(payload);
   } catch (error) {
     console.error(`[/api/album/${albumId}] error:`, error);
