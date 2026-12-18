@@ -27,7 +27,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
       "NextAuth uses an encrypted, HTTP-only session cookie to keep you signed in. Lumina does not retain Google access or refresh tokens in your session.",
       "When you sign in, Lumina syncs your playlists, liked songs, recent listening history, theme, transparency and audio preferences through Supabase in Mumbai, India. This includes existing library items saved under the same signed-in profile in this browser. Lumina uses a hashed Google account identifier to find your library.",
       "This browser keeps a copy for offline changes. Signing out leaves browser data in place. On shared computers, clear site data after signing out. Downloads and imported files are shared across profiles in the same browser. Audio files and entries for imported tracks stay on the device.",
-      "Catalog searches, artwork, lyrics, recommendations and direct audio streams involve third-party services. These requests may include search terms, song titles, artist names and track IDs.",
+      "Catalog searches, artwork, lyrics, recommendations and embedded playback involve third-party services. These requests may include search terms, song titles, artist names and track IDs.",
       "The browser caches a public copy of the Downloads page for offline access. Remove individual files in Downloads or clear site data to remove local copies. Clearing browser data does not delete your synced library.",
     ],
   },

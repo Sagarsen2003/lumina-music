@@ -11,6 +11,7 @@ export function EqModal() {
   const {
     isEqOpen,
     setEqOpen,
+    activeEngine,
     eqBands,
     eqPreset,
     setEqBand,
@@ -73,7 +74,7 @@ export function EqModal() {
                     Equalizer
                   </h2>
                   <p className="text-xs text-muted">
-                    10 bands &amp; playback preferences
+                    {activeEngine === "youtube" ? "EQ applies to Lumina Originals and imports" : "10 bands & playback preferences"}
                   </p>
                 </div>
               </div>

@@ -13,7 +13,6 @@ import type {
   PlaylistSummary,
   Track,
 } from "@/types/music";
-import { originalsAlbum } from "@/lib/collection";
 import { useAudio } from "@/context/AudioContext";
 import {
   fetchCollectionCached,
@@ -57,8 +56,7 @@ export function CollectionView({
   onStartRadio,
   onShowToast,
 }: CollectionViewProps) {
-  const { playQueue, setExpandedPlayer } = useAudio();
-  const isOriginals = target.id === originalsAlbum.browseId;
+  const { playQueue } = useAudio();
 
   const currentKey = `${target.type}:${target.id}`;
   const cachedSync = getCachedCollection(target.type, target.id);
@@ -66,7 +64,6 @@ export function CollectionView({
     key: string;
     payload: CollectionPayload | null;
   } | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const showAllSongs = expandedKey === currentKey;
 
@@ -93,7 +90,7 @@ export function CollectionView({
     return () => {
       cancelled = true;
     };
-  }, [target.type, target.id, retryCount]);
+  }, [target.type, target.id]);
 
   const hasFetchedMatch = loaded?.key === currentKey;
   const data = hasFetchedMatch ? loaded.payload : cachedSync;
@@ -142,7 +139,7 @@ export function CollectionView({
             </h1>
             {subtitle && (
               <div className="text-sm sm:text-base text-secondary flex items-center flex-wrap gap-1">
-                {target.type === "album" && !isOriginals ? (
+                {target.type === "album" ? (
                   <ArtistLinks artistName={subtitle} thumbnail={thumbnail} />
                 ) : (
                   <span>{subtitle}</span>
@@ -155,10 +152,7 @@ export function CollectionView({
               <GlassButton
                 variant="accent"
                 disabled={tracks.length === 0}
-                onClick={() => {
-                  playQueue(tracks, 0);
-                  if (isOriginals) setExpandedPlayer(true);
-                }}
+                onClick={() => playQueue(tracks, 0)}
                 className="px-6 py-2.5 rounded-full text-sm font-semibold gap-2"
               >
                 <Play className="w-4 h-4 fill-black" />
@@ -221,18 +215,7 @@ export function CollectionView({
             </div>
           ) : tracks.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted">
-              {target.type === "album" ? (
-                <>
-                  <p>Couldn’t load this album’s tracks.</p>
-                  <button type="button" className="liquid-glass-pill mt-3 px-5 py-2 rounded-full text-ink font-semibold cursor-pointer"
-                    onClick={() => {
-                      setLoaded(null);
-                      setRetryCount(count => count + 1);
-                    }}>
-                    Retry album
-                  </button>
-                </>
-              ) : "No playable tracks found in this collection."}
+              No playable tracks found in this collection.
             </div>
           ) : (
             <VirtualizedTrackList

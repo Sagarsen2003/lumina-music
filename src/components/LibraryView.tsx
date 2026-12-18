@@ -207,7 +207,7 @@ export function LibraryView({
           )}
         </section>
         <p className="text-xs text-muted leading-relaxed">
-          Import up to 100 MB per file. Clearing browser data removes saved music. Lumina Originals are available to stream or save offline.
+          Import up to 100 MB per file. Clearing browser data removes saved music. YouTube tracks require an internet connection.
         </p>
       </div>
     );

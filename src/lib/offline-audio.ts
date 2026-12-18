@@ -82,7 +82,7 @@ export async function saveTrackOffline(
   }
 
   const blob = await res.blob();
-  const size = Number(res.headers.get("x-audio-bytes") ?? res.headers.get("content-length"));
+  const size = Number(res.headers.get("content-length"));
   if (!blob.size || (size && blob.size !== size)) {
     throw new Error("Incomplete audio download. Try again.");
   }
@@ -109,16 +109,13 @@ export async function importAudio(file: File): Promise<OfflineTrackRecord> {
       audio.src = url;
     });
     const durationSeconds = Math.round(audio.duration);
-    const metadata = {
+    return storeAudio({
       videoId: "local-" + crypto.randomUUID(),
       title: file.name.replace(/\.[^.]+$/, "") || file.name,
       artist: "On this device",
-      thumbnail: "/lumina-logo.png",
-    };
-    return storeAudio({
-      ...metadata,
       durationSeconds,
       durationLabel: formatTime(durationSeconds),
+      thumbnail: "/lumina-logo.png",
     }, file.slice(0, file.size, file.type));
   } finally {
     audio.onerror = audio.onloadedmetadata = null;

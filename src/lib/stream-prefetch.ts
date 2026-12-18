@@ -5,18 +5,15 @@ const warmedIds = new Set<string>();
 export interface StreamCapabilities {
   directStreamAvailable: boolean;
   hasBackendUrl?: boolean;
-  catalogIds?: string[];
 }
 
 let capabilitiesPromise: Promise<StreamCapabilities> | null = null;
 let cachedCapabilities: StreamCapabilities | null = null;
 
-// Unknown capabilities should never block a first play before discovery completes.
-let recordings: Set<string> | null = null;
-export function hasStream(id: string) {
-  return isNativeTrack(id) || !recordings || recordings.has(id);
-}
-
+/**
+ * Fetches once per session whether server-side audio extraction (`yt-dlp` or `STREAM_BACKEND_URL`)
+ * is available so serverless deployments can switch seamlessly to client fallback without 502 stalls.
+ */
 export function getStreamCapabilities(): Promise<StreamCapabilities> {
   if (typeof window === "undefined") {
     return Promise.resolve({ directStreamAvailable: true });
@@ -37,22 +34,21 @@ export function getStreamCapabilities(): Promise<StreamCapabilities> {
               ? data.directStreamAvailable
               : true,
           hasBackendUrl: Boolean(data.hasBackendUrl),
-          catalogIds: Array.isArray(data.catalogIds) ? data.catalogIds : undefined,
         };
       })
       .catch(() => ({ directStreamAvailable: true }))
       .then((resolved) => {
         cachedCapabilities = resolved;
-        if (!cachedCapabilities.hasBackendUrl && (cachedCapabilities.catalogIds || !cachedCapabilities.directStreamAvailable)) {
-          recordings = new Set(cachedCapabilities.catalogIds);
-        }
         return resolved;
       });
   }
   return capabilitiesPromise;
 }
 
-// Request metadata only for recordings the server can resolve.
+/**
+ * Warms a single track's direct audio URL into the server's 4h LRU cache
+ * on hover / pointerdown so clicking plays instantaneously.
+ */
 export function warmStreamUrl(videoId: string): void {
   if (!videoId || isNativeTrack(videoId) || warmedIds.has(videoId)) return;
   if (cachedCapabilities && !cachedCapabilities.directStreamAvailable) return;
@@ -60,7 +56,7 @@ export function warmStreamUrl(videoId: string): void {
   if (warmedIds.size > 400) warmedIds.clear();
 
   void getStreamCapabilities().then((caps) => {
-    if (!caps.directStreamAvailable || !hasStream(videoId)) return;
+    if (!caps.directStreamAvailable) return;
     fetch(`/api/stream?videoId=${encodeURIComponent(videoId)}&mode=json`).catch(
       () => {
         warmedIds.delete(videoId);
@@ -83,12 +79,10 @@ export function warmStreamBatch(videoIds: string[]): void {
 
   void getStreamCapabilities().then((caps) => {
     if (!caps.directStreamAvailable) return;
-    const candidates = uncached.filter(hasStream);
-    if (!candidates.length) return;
     fetch("/api/stream/prefetch", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ videoIds: candidates }),
+      body: JSON.stringify({ videoIds: uncached }),
     }).catch(() => {});
   });
 }

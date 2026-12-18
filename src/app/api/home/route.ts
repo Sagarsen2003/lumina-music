@@ -9,6 +9,7 @@ import {
   normalizeSong,
 } from "@/lib/server/ytmusic-client";
 import { fetchYtMusicHomeSections } from "@/lib/server/ytmusic-live";
+import { warmStreamExtractor } from "@/lib/server/stream-extractor";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -312,6 +313,7 @@ async function loadSections(tab: string): Promise<HomeSection[]> {
 }
 
 export async function GET(request: NextRequest) {
+  warmStreamExtractor();
   const rawTab = request.nextUrl.searchParams.get("tab") ?? "home";
   const tab = rawTab === "new" || rawTab === "radio" ? rawTab : "home";
   const forceRefresh = request.nextUrl.searchParams.has("t");

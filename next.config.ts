@@ -2,9 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
-  outputFileTracingIncludes: { "/api/stream": ["./public/audio/*.mp3"] },
   serverExternalPackages: [
+    "yt-dlp-exec",
     "ytmusic-api",
+    "youtubei.js",
     "node-vibrant",
   ],
   images: {
