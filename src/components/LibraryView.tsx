@@ -207,7 +207,7 @@ export function LibraryView({
           )}
         </section>
         <p className="text-xs text-muted leading-relaxed">
-          Import up to 100 MB per file. Clearing browser data removes saved music. Choose an audio file in Now Playing to save it with a catalog song’s artwork.
+          Import up to 100 MB per file. Clearing browser data removes saved music. Lumina Originals are available to stream or save offline.
         </p>
       </div>
     );

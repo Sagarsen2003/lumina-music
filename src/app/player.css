@@ -241,3 +241,5 @@
   .np-wash { display: none; }
   .np-tint { background: #090812a6; }
 }
+
+.np-play:disabled, .transport-play:disabled, .compact-player button:disabled { opacity: .45; cursor: default; }

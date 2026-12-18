@@ -13,6 +13,7 @@ import type {
   PlaylistSummary,
   Track,
 } from "@/types/music";
+import { originalsAlbum } from "@/lib/collection";
 import { useAudio } from "@/context/AudioContext";
 import {
   fetchCollectionCached,
@@ -56,7 +57,8 @@ export function CollectionView({
   onStartRadio,
   onShowToast,
 }: CollectionViewProps) {
-  const { playQueue } = useAudio();
+  const { playQueue, setExpandedPlayer } = useAudio();
+  const isOriginals = target.id === originalsAlbum.browseId;
 
   const currentKey = `${target.type}:${target.id}`;
   const cachedSync = getCachedCollection(target.type, target.id);
@@ -139,7 +141,7 @@ export function CollectionView({
             </h1>
             {subtitle && (
               <div className="text-sm sm:text-base text-secondary flex items-center flex-wrap gap-1">
-                {target.type === "album" ? (
+                {target.type === "album" && !isOriginals ? (
                   <ArtistLinks artistName={subtitle} thumbnail={thumbnail} />
                 ) : (
                   <span>{subtitle}</span>
@@ -152,7 +154,10 @@ export function CollectionView({
               <GlassButton
                 variant="accent"
                 disabled={tracks.length === 0}
-                onClick={() => playQueue(tracks, 0)}
+                onClick={() => {
+                  playQueue(tracks, 0);
+                  if (isOriginals) setExpandedPlayer(true);
+                }}
                 className="px-6 py-2.5 rounded-full text-sm font-semibold gap-2"
               >
                 <Play className="w-4 h-4 fill-black" />

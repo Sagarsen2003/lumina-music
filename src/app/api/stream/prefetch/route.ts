@@ -1,49 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
-import {
-  hasDirectExtractorCapabilities,
-  isValidVideoId,
-  prefetchAudioStreams,
-} from "@/lib/server/stream-extractor";
-import {
-  forwardPrefetchToBackend,
-  getStreamBackendUrl,
-} from "@/lib/server/stream-proxy";
+import { NextRequest } from "next/server";
+import { isCatalogId, recording } from "@/lib/server/audio-server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+// Probe only bundled recordings. Don't fan out to an external provider when browsing.
 export async function POST(request: NextRequest) {
-  try {
-    const body = (await request.json()) as { videoIds?: unknown };
-    const rawIds = Array.isArray(body?.videoIds) ? body.videoIds : [];
-    const validIds = rawIds
-      .filter((id): id is string => typeof id === "string" && isValidVideoId(id))
-      .slice(0, 8);
-
-    if (validIds.length === 0) {
-      return NextResponse.json({ warmed: 0 });
-    }
-
-    const streamBackendUrl = getStreamBackendUrl(request);
-    if (streamBackendUrl) {
-      try {
-        const warmed = await forwardPrefetchToBackend(
-          streamBackendUrl,
-          validIds
-        );
-        return NextResponse.json({ warmed, proxied: true });
-      } catch {
-        // Fallback to local warm if backend unreachable
-      }
-    }
-
-    if (!hasDirectExtractorCapabilities()) {
-      return NextResponse.json({ warmed: 0, skipped: true });
-    }
-
-    const warmed = await prefetchAudioStreams(validIds);
-    return NextResponse.json({ warmed });
-  } catch {
-    return NextResponse.json({ warmed: 0 }, { status: 200 });
-  }
+  const body = await request.json().catch(() => null);
+  const ids: unknown[] = Array.isArray(body?.videoIds) ? body.videoIds.slice(0, 8) : [];
+  const valid = ids.filter((id): id is string => typeof id === "string" && isCatalogId(id));
+  const files = await Promise.all([...new Set(valid)].map(recording));
+  return Response.json({ warmed: files.filter(Boolean).length });
 }

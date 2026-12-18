@@ -1,6 +1,6 @@
 "use client";
 
-import { collection, isNativeTrack } from "@/lib/collection";
+import { collection, isNativeTrack, originalsAlbum } from "@/lib/collection";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LayoutGroup, LazyMotion, domMax, m } from "framer-motion";
@@ -1175,7 +1175,13 @@ export function HomeView({
     <LazyMotion features={domMax}>
     <div className="space-y-5">
       <section className="music-intro" aria-labelledby="music-title">
-        <h1 id="music-title">Home</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 id="music-title">Home</h1>
+          <button className="liquid-glass-pill px-3 py-2 inline-flex items-center gap-2 rounded-full text-sm font-semibold text-ink"
+            onClick={() => onOpenAlbum(originalsAlbum)}>
+            <Disc size={17} /> Lumina Originals <ChevronRight size={14} />
+          </button>
+        </div>
         <div className="mood-grid no-scrollbar" role="group" aria-label="Mood and activity filters">
           {MOOD_CHIPS.map((mood) => {
             const { icon: Icon, color } = moodArt[mood];

@@ -26,20 +26,21 @@ Developed by **[Sagar Sengupta](https://github.com/Sagarsen2003)**
 
 **[https://lumina-music-seven.vercel.app/](https://lumina-music-seven.vercel.app/)** · [Open Downloads](https://lumina-music-seven.vercel.app/downloads) · [See the interface in motion](#the-interface-in-motion)
 
-### Charlie Puth · Artist and player demo
+### [Play Lumina Originals](https://lumina-music-seven.vercel.app/originals)
 
-[Browse Charlie Puth’s songs](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ) or [play Lumina Originals](https://lumina-music-seven.vercel.app/downloads). The player shows album artwork and uses audio files only. The public demo has no direct catalog audio server. When a stream is unavailable, select **Choose audio file** to pair your own recording with that song on this device. The file stays in your browser.
+Press **Play** to start **Afterglow** in the full-screen player. The album streams directly from Lumina with no sign-in, video or file picker. Open **Related** to see the other recordings or press **Next** to play **Blue Hour**.
 
-[![Charlie Puth’s artist page, We Don't Talk Anymore playing in Now Playing, Related and Playing Next](./docs/demo/charlie-puth.gif)](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ)
+| Afterglow in Now Playing | Choose another track in Related |
+| --- | --- |
+| [![Afterglow playing with full album artwork](./docs/screenshots/originals-player.jpg)](https://lumina-music-seven.vercel.app/originals) | [![Blue Hour and Daybreak in Related](./docs/screenshots/originals-related.jpg)](https://lumina-music-seven.vercel.app/originals) |
 
-*This silent 12-second clip shows an earlier signed-in session before the video player was removed. The account sidebar is cropped out. You can also listen as a guest.*
+**Catalog availability** · You can [browse Charlie Puth’s songs](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ). A catalog listing supplies artwork and metadata. Playback requires a matching recording on the [audio server](#direct-audio-server) or one already saved on this device. The public demo includes three Lumina Originals. Other titles show **Audio unavailable** when no recording is available.
 
 ### Try it yourself
 
-1. Select an artist’s name in search results or the player. Choose **More** to read the biography, **Shuffle** to play songs in random order or **Mix** to start a station.
-2. Select the mini-player cover to open **Now Playing**. Try **Related** or **Playing Next**. During the demo, **Attention** by Charlie Puth was next in the queue. Track availability and recommendations vary by region.
-3. Open [Downloads](https://lumina-music-seven.vercel.app/downloads) and choose **Play all** to hear **Afterglow**, **Blue Hour** and **Daybreak**. Open **Audio effects** and compare **Flat** with **Bass Boost**.
-4. Save a track with the download arrow. Once it appears under **On this device**, disconnect and choose **Play offline**. You can also use **Import audio** with a browser-supported file up to 100 MB.
+1. Collapse the player to browse while you listen. Select the mini-player cover to return to **Now Playing**.
+2. Open **Playing Next** to see the album queue. Try **Audio effects** and compare **Flat** with **Bass Boost**.
+3. Open [Downloads](https://lumina-music-seven.vercel.app/downloads) to save an Original. Once it appears under **On this device**, disconnect and choose **Play offline**. **Import audio** also accepts browser-supported files up to 100 MB.
 
 ---
 
@@ -68,6 +69,8 @@ Watch **Afterglow** keep playing while you open the Library, start a playlist, c
 ### 2. Artist pages and album artwork
 
 [Charlie Puth’s artist page](./docs/screenshots/charlie-artist.jpg) shows a wide banner, monthly audience, biography and top songs. Open **Artist options** to play the full list or copy a link to the artist. **Subscribe** opens the artist’s channel on YouTube.
+
+*[Earlier signed-in demo](./docs/demo/charlie-puth.gif) · These images show a previous version. The live demo does not include this recording.*
 
 | We Don't Talk Anymore in Now Playing | Discover the next song in Related |
 | --- | --- |
@@ -130,11 +133,23 @@ Swipe up on the phone mini-player to expand it. Drag the artwork or top handle d
 
 | Audio source | Playback | Offline listening | EQ, Sound Check and crossfade |
 | --- | --- | --- | --- |
-| Catalog songs and albums | Direct audio when configured, or a file you pair with the track | Paired files on this device | Supported for playable audio |
+| Catalog songs and albums | Matching recordings on the audio server | Previously saved recordings | Supported for playable audio |
 | Lumina Originals | MP3 streaming from the site | After saving | Supported |
 | Imported files | Browser storage | Immediately | Supported |
 
 Downloads and imports use IndexedDB. They are shared across profiles in this browser and remain available after sign-out. Clearing site data or browser storage eviction can remove them. Keep a copy of your original files.
+
+### Direct audio server
+
+The [stream endpoint](./src/app/api/stream/route.ts) serves the bundled album with byte-range seeking. To add a recording for a catalog song, match its exact 11-character track ID (`videoId`). Each track in an album resolves independently.
+
+- **Bundled MP3s** — Place `<videoId>.mp3` in `public/audio/` before building. Files committed to this public repository will be publicly accessible.
+- **HTTPS storage** — Set `AUDIO_ORIGIN_URL` to a trusted base URL such as `https://media.example.com/tracks`. Lumina requests `<base>/<videoId>.mp3`.
+- **Existing service** — Alternatively set `STREAM_BACKEND_URL` to a service base URL. Lumina requests `<base>/api/stream?videoId=<videoId>`.
+
+Use an origin that responds directly to GET, HEAD and byte ranges with an audio content type. Redirects are rejected. If required, set `AUDIO_ORIGIN_TOKEN` as a server-only bearer token. Use `.env.local` locally or Vercel environment variables in production, then redeploy. Keep credentials out of Git.
+
+Only serve recordings you have permission to distribute publicly. Anyone can request audio through Lumina, even when the upstream uses a token. The server does not extract audio from YouTube or embed a hidden video player. See [YouTube’s developer policies](https://developers.google.com/youtube/terms/developer-policies).
 
 ## Project Architecture
 
@@ -222,7 +237,7 @@ node scripts/check-sign-in.mjs http://localhost:3000
 
 ### Deploy on Vercel
 
-Import the repository as a Next.js project. For Google sign-in, set the four environment variables in the project settings and register your own production callback URL. Add the three Supabase variables above for cross-device sync. Deploy and open `/downloads` to test the built-in collection. Lumina Originals need no separate audio server.
+Import the repository as a Next.js project. For Google sign-in, set the four environment variables in the project settings and register your own production callback URL. Add the three Supabase variables above for cross-device sync. Deploy and open `/originals` to test the built-in collection. Lumina Originals need no separate audio server.
 
 ---
 

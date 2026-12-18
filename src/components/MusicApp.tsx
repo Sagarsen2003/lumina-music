@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import { APPLE_SPRING_SOFT, PANEL_MOTION } from "@/lib/motion";
-import { isNativeTrack } from "@/lib/collection";
+import { isNativeTrack, originalsAlbum } from "@/lib/collection";
 import React, {
   useCallback,
   useEffect,
@@ -169,8 +169,9 @@ function persistHomeCacheSnapshot(scopeKey: string, sections: HomeSection[]) {
   }
 }
 
-export function MusicApp({ showDownloads = false, initialArtistId }: {
+export function MusicApp({ showDownloads = false, showOriginals = false, initialArtistId }: {
   showDownloads?: boolean;
+  showOriginals?: boolean;
   initialArtistId?: string;
 }) {
   const {
@@ -200,13 +201,15 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
     showDownloads ? "offline" : null
   );
   const [collectionStack, setCollectionStack] = useState<CollectionTarget[]>(
+    showOriginals ? [{ type: "album", id: originalsAlbum.browseId, title: originalsAlbum.title, thumbnail: originalsAlbum.thumbnail, subtitle: originalsAlbum.artist }] :
     initialArtistId ? [{ type: "artist", id: initialArtistId, title: "Artist" }] : []
   );
   useEffect(() => {
-    if (initialArtistId && !collectionStack.length && location.pathname.startsWith("/artist/")) {
+    if (!collectionStack.length && ((initialArtistId && location.pathname.startsWith("/artist/")) ||
+      (showOriginals && location.pathname === "/originals"))) {
       window.history.replaceState(null, "", "/");
     }
-  }, [initialArtistId, collectionStack.length]);
+  }, [initialArtistId, showOriginals, collectionStack.length]);
   const [quickSearchInput, setQuickSearchInput] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 

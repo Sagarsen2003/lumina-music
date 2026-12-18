@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { collection, originalsAlbum } from "@/lib/collection";
 import type { Track } from "@/types/music";
 import { TtlLruCache } from "@/lib/server/lru-cache";
 import {
@@ -39,6 +40,14 @@ export async function GET(
 
   if (!albumId) {
     return NextResponse.json({ error: "Missing album id" }, { status: 400 });
+  }
+
+  if (albumId === originalsAlbum.browseId) {
+    return NextResponse.json({
+      type: "album", id: albumId, title: originalsAlbum.title,
+      subtitle: originalsAlbum.artist, thumbnail: originalsAlbum.thumbnail,
+      tracks: collection,
+    } satisfies AlbumDetailPayload);
   }
 
   const cached = ALBUM_CACHE.get(albumId);

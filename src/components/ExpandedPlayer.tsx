@@ -5,7 +5,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
-  FileAudio,
   ChevronDown,
   Disc3,
   Heart,
@@ -54,7 +53,7 @@ export function ExpandedPlayer({
     isPlaying,
     isBuffering,
     streamError,
-    needsAudioFile,
+    streamUnavailable,
     volume,
     isMuted,
     isShuffled,
@@ -285,7 +284,7 @@ export function ExpandedPlayer({
             </button>
             <button aria-label="Minimize player" className="np-handle" data-pull
               onClick={() => setExpandedPlayer(false)} />
-            {trackVideoId && !needsAudioFile && (
+            {trackVideoId && !streamUnavailable && (
               <button onClick={refreshCurrentStream} className="np-round"
                 title="Refresh Direct Audio Stream" aria-label="Refresh Direct Audio Stream">
                 <RefreshCw size={17} />
@@ -332,12 +331,11 @@ export function ExpandedPlayer({
 
             <motion.div className="np-controls" layout="position" layoutDependency={pane} transition={APPLE_SPRING_SOFT}>
               <div className="np-deck" data-reveal>
-                {needsAudioFile ? (
-                  <button onClick={togglePlayPause} className="np-retry">
-                    <FileAudio size={16} />
-                    <span className="flex-1 text-left">No stream available</span>
-                    Choose audio file
-                  </button>
+                {streamUnavailable ? (
+                  <div className="np-retry" role="status">
+                    <span className="flex-1">Audio unavailable</span>
+                    <a href="/originals" className="font-semibold underline underline-offset-4">Browse Originals</a>
+                  </div>
                 ) : streamError && (
                   <button onClick={refreshCurrentStream} className="np-retry">
                     <AlertCircle size={15} />
@@ -367,13 +365,13 @@ export function ExpandedPlayer({
                   <button onClick={previousTrack} aria-label="Previous Track" title="Previous Track">
                     <Rewind size={33} fill="currentColor" />
                   </button>
-                  <button onClick={togglePlayPause} aria-label={needsAudioFile ? "Choose audio file" : isPlaying ? "Pause" : "Play"}
-                    title={needsAudioFile ? "Choose audio file" : isPlaying ? "Pause" : "Play"} className="np-play">
+                  <button disabled={streamUnavailable} onClick={togglePlayPause} aria-label={streamUnavailable ? "Audio unavailable" : isPlaying ? "Pause" : "Play"}
+                    title={streamUnavailable ? "Audio unavailable" : isPlaying ? "Pause" : "Play"} className="np-play">
                     <AnimatePresence initial={false} mode="popLayout">
                       <motion.span key={isBuffering ? "wait" : isPlaying ? "pause" : "play"}
                         initial={{ opacity: 0, scale: .7 }} animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: .7 }} transition={{ duration: .14 }}>
-                        {needsAudioFile ? <FileAudio size={30} /> : isBuffering ? <Loader2 className="animate-spin" size={36} /> : isPlaying
+                        {isBuffering ? <Loader2 className="animate-spin" size={36} /> : isPlaying
                           ? <Pause size={44} fill="currentColor" />
                           : <Play size={44} fill="currentColor" />}
                       </motion.span>

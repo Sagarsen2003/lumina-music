@@ -82,14 +82,14 @@ export async function saveTrackOffline(
   }
 
   const blob = await res.blob();
-  const size = Number(res.headers.get("content-length"));
+  const size = Number(res.headers.get("x-audio-bytes") ?? res.headers.get("content-length"));
   if (!blob.size || (size && blob.size !== size)) {
     throw new Error("Incomplete audio download. Try again.");
   }
   return storeAudio(track, blob);
 }
 
-export async function importAudio(file: File, track?: Track): Promise<OfflineTrackRecord> {
+export async function importAudio(file: File): Promise<OfflineTrackRecord> {
   if (!file.size || file.size > 100 * 1024 * 1024 || (file.type && !file.type.startsWith("audio/"))) {
     throw new Error("Choose an audio file up to 100 MB.");
   }
@@ -109,7 +109,7 @@ export async function importAudio(file: File, track?: Track): Promise<OfflineTra
       audio.src = url;
     });
     const durationSeconds = Math.round(audio.duration);
-    const metadata = track ?? {
+    const metadata = {
       videoId: "local-" + crypto.randomUUID(),
       title: file.name.replace(/\.[^.]+$/, "") || file.name,
       artist: "On this device",

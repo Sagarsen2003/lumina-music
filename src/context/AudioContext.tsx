@@ -1,6 +1,6 @@
 "use client";
 
-import { isNativeTrack, isImport, inCollection } from "@/lib/collection";
+import { isNativeTrack, isImport } from "@/lib/collection";
 import React, {
   createContext,
   useCallback,
@@ -21,6 +21,7 @@ import { broadcastPlaybackActivity } from "@/lib/live-history";
 import { getOfflineBlobUrl } from "@/lib/offline-audio";
 import {
   getStreamCapabilities,
+  hasStream,
   warmStreamBatch,
 } from "@/lib/stream-prefetch";
 import {
@@ -29,7 +30,7 @@ import {
   type EqPresetId,
 } from "@/lib/audio-eq";
 
-const FILE_NEEDED = "No audio available for this song.";
+const NO_RECORDING = "No audio available for this song.";
 
 export const DEFAULT_PALETTE: PaletteColors = {
   vibrant: "#ff2d55",
@@ -139,7 +140,7 @@ interface AudioContextValue {
   isPlaying: boolean;
   isBuffering: boolean;
   streamError: string | null;
-  needsAudioFile: boolean;
+  streamUnavailable: boolean;
   volume: number;
   isMuted: boolean;
   isShuffled: boolean;
@@ -211,8 +212,7 @@ interface WebAudioGraph {
 
 export function AudioProvider({ children }: { children: React.ReactNode }) {
   const { recordPlay } = useLibrary();
-  const { isOffline, attachAudio } = useOffline();
-  const filePicker = useRef<HTMLInputElement>(null);
+  const { isOffline } = useOffline();
 
   const [queue, setQueue] = useState<Track[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
@@ -656,6 +656,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       const additions: Track[] = [];
       for (const item of data.tracks ?? []) {
         if (!item.videoId || seen.has(item.videoId)) continue;
+        if (!hasStream(item.videoId) && !isOfflineRef.current(item.videoId)) continue;
         seen.add(item.videoId);
         additions.push(item);
         if (additions.length === limit) break;
@@ -743,7 +744,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Only preload audio available on this device or server.
-    if (isImport(next.videoId) || (!inCollection(next.videoId) && directStreamAvailableRef.current === false)) {
+    if (isImport(next.videoId) || !hasStream(next.videoId)) {
       return;
     }
 
@@ -789,7 +790,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         refresh?: boolean;
         seekTo?: number;
         fromGesture?: boolean;
-        savedFile?: boolean;
       } = {}
     ) => {
       const {
@@ -809,8 +809,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      const offlineAvailable = options.savedFile || isImport(track.videoId) || isOfflineRef.current(track.videoId);
-      if (!offlineAvailable && !inCollection(track.videoId) && directStreamAvailableRef.current === false) {
+      const offlineAvailable = isImport(track.videoId) || isOfflineRef.current(track.videoId);
+      if (!offlineAvailable && !hasStream(track.videoId)) {
         // Invalidate pending blob reads and retries before clearing the old song.
         deckLoadTokenRef.current[0]++;
         deckLoadTokenRef.current[1]++;
@@ -819,7 +819,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         setDuration(track.durationSeconds || 0);
         setIsPlaying(false);
         setIsBuffering(false);
-        setStreamError(FILE_NEEDED);
+        setStreamError(NO_RECORDING);
         return;
       }
 
@@ -1155,8 +1155,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     if (!currentTrack) return;
     ensureWebAudio(true);
 
-    if (streamError === FILE_NEEDED) {
-      filePicker.current?.click();
+    if (streamError === NO_RECORDING) {
       return;
     }
 
@@ -1494,7 +1493,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     const resumeAt = getActiveCurrentTime();
     const offlineAvailable = isOfflineRef.current(currentTrack.videoId);
     const useDirectStream =
-      offlineAvailable || directStreamAvailableRef.current !== false;
+      offlineAvailable || hasStream(currentTrack.videoId);
     loadTrackOnDeck(currentTrack, {
       autoPlay: true,
       refresh: useDirectStream,
@@ -1520,11 +1519,11 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
     let nextIdx = getNextIndex(idx, list, mode);
     // Automatic playback skips catalog entries without audio. Explicit picks
-    // still open the cover and let the listener pair a recording.
-    if (directStreamAvailableRef.current === false) {
+    // still open the cover with an availability message.
+    if (nextIdx >= 0) {
       for (let checked = 0; nextIdx >= 0 && checked < list.length; checked++) {
         const id = list[nextIdx].videoId;
-        if (isNativeTrack(id) || isOfflineRef.current(id)) break;
+        if (hasStream(id) || isOfflineRef.current(id)) break;
         nextIdx = getNextIndex(nextIdx, list, mode);
         if (nextIdx === idx) { nextIdx = -1; break; }
       }
@@ -1540,9 +1539,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       void extendWithRadio(list[idx], list, 12).then((extended) => {
         if (currentIndexRef.current !== idx || queueRef.current !== (extended ?? list)) return;
         if (extended && dspRef.current.isAutoplayEnabled) {
-          currentIndexRef.current = idx + 1;
-          setCurrentIndex(idx + 1);
-          loadTrackOnDeck(extended[idx + 1], { autoPlay: true });
+          currentIndexRef.current = list.length;
+          setCurrentIndex(list.length);
+          loadTrackOnDeck(extended[list.length], { autoPlay: true });
         } else {
           setIsPlaying(false);
           setIsBuffering(false);
@@ -1758,7 +1757,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         setIsBuffering(false);
         setIsPlaying(false);
         setStreamError(!isNativeTrack(track.videoId) && !isOfflineRef.current(track.videoId)
-          ? FILE_NEEDED : "Audio unavailable. Try again.");
+          ? NO_RECORDING : "Audio unavailable. Try again.");
       };
 
       audio.addEventListener("timeupdate", onTimeUpdate);
@@ -2002,7 +2001,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       isPlaying,
       isBuffering,
       streamError,
-      needsAudioFile: streamError === FILE_NEEDED,
+      streamUnavailable: streamError === NO_RECORDING,
       volume,
       isMuted,
       isShuffled,
@@ -2093,17 +2092,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AudioEngineContext.Provider value={value}>
-      <input ref={filePicker} type="file" accept="audio/*" hidden aria-label="Choose audio for this song"
-        onChange={async event => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (!file || !currentTrack) return;
-          const token = deckLoadTokenRef.current[activeDeckRef.current];
-          const saved = await attachAudio(currentTrack, file);
-          if (!saved || queueRef.current[currentIndexRef.current]?.videoId !== saved.videoId ||
-            deckLoadTokenRef.current[activeDeckRef.current] !== token) return;
-          loadTrackOnDeck(saved, { savedFile: true, autoPlay: true, fromGesture: true });
-        }} />
       <AudioTimeContext.Provider value={timeValue}>
         {children}
       </AudioTimeContext.Provider>

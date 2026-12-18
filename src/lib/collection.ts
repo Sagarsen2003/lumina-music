@@ -1,10 +1,18 @@
 import type { Track } from "@/types/music";
 
+export const originalsAlbum = {
+  browseId: "lumina-originals",
+  title: "Lumina Originals",
+  artist: "Lumina",
+  thumbnail: "/audio/afterglow.svg",
+};
+
 function instrumental(id: string, title: string, durationSeconds: number): Track {
   return {
     videoId: "lumina-" + id,
     title,
     artist: "Lumina",
+    album: { id: originalsAlbum.browseId, name: originalsAlbum.title },
     durationSeconds,
     durationLabel: formatTime(durationSeconds),
     thumbnail: "/audio/" + id + ".svg",

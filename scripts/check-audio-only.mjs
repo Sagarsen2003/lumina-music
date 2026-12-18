@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 
 const { chromium, webkit } = createRequire(import.meta.url)("playwright-core");
 const base = new URL(process.argv[2] || "http://localhost:3000");
@@ -8,7 +7,6 @@ const profiles = {
   desktop: [1440, 900, chromium], phone: [390, 844, chromium],
   ipad: [820, 1180, chromium], "web-ipad": [820, 1180, webkit],
 };
-const file = fileURLToPath(new URL("../public/audio/afterglow.mp3", import.meta.url));
 
 async function check(profile) {
   const [width, height, engine] = profiles[profile];
@@ -22,17 +20,14 @@ async function check(profile) {
     page.on("request", req => {
       if (/youtube(?:-nocookie)?\.com\/(embed\/|iframe_api|player_api)/.test(req.url())) errors.push(req.url());
     });
-    if (["localhost", "127.0.0.1"].includes(base.hostname)) {
-      await page.route("**/api/stream?mode=capabilities", r => r.fulfill({
-        json: { directStreamAvailable: false, collectionStreamAvailable: true },
-      }));
-    }
     const tap = target => touch ? target.tap() : target.click();
     const button = (name, root = page) => root.getByRole("button", {name, exact: true});
     const main = page.locator("main:not([inert])");
     const nav = name => tap(button(name, page.locator(".music-header > .music-nav")));
     const noVideo = async () => {
       assert.equal(await page.locator('video, iframe[src*="youtube"], #youtube-dock, .np-source, .video-strip, .video-rail, .np-music-link').count(), 0);
+      assert.equal(await page.getByText("Choose audio file", {exact: true}).count(), 0);
+      assert.equal(await page.locator('input[aria-label="Choose audio for this song"]').count(), 0);
       assert.deepEqual(errors, []);
     };
     const playing = async () => {
@@ -48,6 +43,27 @@ async function check(profile) {
       await tap(button("Collapse"));
       await page.locator(".now-playing-view").waitFor({state: "detached"});
     };
+    step = "album demo";
+    await page.goto(new URL("/originals", base).href, { waitUntil: "domcontentloaded" });
+    await tap(button("Play", main).first());
+    const player = page.locator(".now-playing-view");
+    await player.locator(".np-face img").first().waitFor();
+    await playing();
+    const capture = async name => {
+      if (!process.env.CAPTURE_ORIGINALS || profile !== "desktop") return;
+      await page.mouse.move(1, 1);
+      await page.waitForTimeout(1100);
+      await page.screenshot({path: "docs/screenshots/originals-" + name + ".jpg", quality: 88});
+    };
+    await capture("player");
+    await tap(button("Related", player));
+    await player.locator(".np-panel").getByText("Blue Hour", {exact:true}).first().waitFor();
+    await capture("related");
+    await tap(button("Next Track", player));
+    await player.locator(".np-face img[src*='blue-hour']").first().waitFor();
+    await playing();
+    console.log(profile, "direct album playback, Related and Next passed");
+
     await page.goto(base.href, { waitUntil: "domcontentloaded" });
     await button("Sign in with Google and settings").waitFor();
     await noVideo();
@@ -58,28 +74,8 @@ async function check(profile) {
     await tap(button("Songs"));
     await tap(main.locator("[data-track-row]").first().locator("button").first());
     await cover();
-    await page.locator(".np-retry").waitFor();
-    console.log(profile, "song artwork passed");
-    if (engine !== webkit || process.platform !== "win32") {
-      step = "pair audio and play";
-      const chooser = page.waitForEvent("filechooser");
-      await tap(page.locator(".np-retry"));
-      await (await chooser).setFiles(file);
-      await playing();
-      await page.locator(".np-retry").waitFor({state:"detached"});
-      await collapse();
-      step = "persisted local audio";
-      await page.reload({waitUntil: "domcontentloaded"});
-      await nav("Library");
-      await tap(main.getByText("Downloads & Imports", {exact:true}).first());
-      await tap(button("Play offline", main));
-      await playing();
-      console.log(profile, "paired audio survives reload");
-      if (!await search.isVisible()) await nav("Search");
-      await search.fill("Charlie Puth");
-    } else {
-      await collapse();
-    }
+    console.log(profile, "catalog song artwork passed");
+    await collapse();
     step = "album";
     await tap(button("Albums"));
     await tap(main.locator('[role="button"]').filter({has: page.locator("img")}).first().locator("img").first());
