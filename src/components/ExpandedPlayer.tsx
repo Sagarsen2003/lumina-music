@@ -40,14 +40,13 @@ import { ArtistLinks } from "@/components/ArtistLinks";
 type Pane = "player" | "lyrics" | "related";
 
 interface ExpandedPlayerProps {
-  showVideo: boolean;
   pane: Pane;
   setPane: (pane: Pane) => void;
   onStartRadio?: (track: Track) => void;
 }
 
 export function ExpandedPlayer({
-  onStartRadio, pane, setPane, showVideo,
+  onStartRadio, pane, setPane,
 }: ExpandedPlayerProps) {
   const {
     currentTrack,
@@ -293,7 +292,6 @@ export function ExpandedPlayer({
           </header>
 
           <div className="np-stage" data-pane={pane} data-error={Boolean(streamError)}>
-            {showVideo && <div className="np-source" aria-hidden="true" />}
             <motion.div layout layoutDependency={pane} transition={APPLE_SPRING_SOFT}
               className="np-art-slot" data-pull>
               <div className="np-art">

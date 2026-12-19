@@ -74,10 +74,24 @@ function ensureHostElement(): string {
   if (!wrapper) {
     wrapper = document.createElement("div");
     wrapper.id = WRAPPER_ID;
+    wrapper.setAttribute("aria-hidden", "true");
+    // Place 200x200 fallback container completely outside the viewport so cross-origin OOPIF layers never paint over UI
+    Object.assign(wrapper.style, {
+      position: "fixed",
+      left: "-400px",
+      top: "-400px",
+      width: "200px",
+      height: "200px",
+      opacity: "0",
+      pointerEvents: "none",
+      overflow: "hidden",
+      zIndex: "-1",
+    });
+
     const host = document.createElement("div");
     host.id = HOST_ID;
     wrapper.appendChild(host);
-    (document.getElementById("youtube-dock") ?? document.body).appendChild(wrapper);
+    document.body.appendChild(wrapper);
   }
   return HOST_ID;
 }
@@ -199,8 +213,8 @@ function ensurePlayerCreated(): void {
         height: "200",
         playerVars: {
           autoplay: 0,
-          controls: 1,
-          disablekb: 0,
+          controls: 0,
+          disablekb: 1,
           enablejsapi: 1,
           fs: 0,
           iv_load_policy: 3,
@@ -219,7 +233,9 @@ function ensurePlayerCreated(): void {
                 "allow",
                 "autoplay; encrypted-media; picture-in-picture"
               );
-              iframe.title = "YouTube player";
+              iframe.tabIndex = -1;
+              iframe.style.opacity = "0";
+              iframe.style.pointerEvents = "none";
             }
             if (playerInstance) {
               applyVolumeToPlayer(playerInstance);
