@@ -99,9 +99,15 @@ function parseNavigationButton(renderer: any): ExploreMoodCategory | null {
   if (!renderer || typeof renderer !== "object") return null;
   const title = collectRunsText(renderer.buttonText);
   const browseEndpoint = renderer.clickCommand?.browseEndpoint;
+  // Charts also has params, but its params are not a mood category ID.
+  const destination = browseEndpoint?.browseId;
+  if (destination !== "FEmusic_charts" && destination !== "FEmusic_moods_and_genres_category") {
+    return null;
+  }
   const params = String(browseEndpoint?.params ?? "");
   if (!title || !params) return null;
   return {
+    view: destination === "FEmusic_charts" ? "charts" : "mood",
     title,
     params,
     colorHex: argbIntToHex(renderer?.solid?.leftStripeColor),

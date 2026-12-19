@@ -16,7 +16,7 @@ import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 import { upgradeArtworkUrl } from "@/lib/format";
 import { broadcastPlaybackActivity } from "@/lib/live-history";
-import { getOfflineBlobUrl } from "@/lib/offline-audio";
+import { getOfflineBlobUrl, offlineAudioUrl } from "@/lib/offline-audio";
 import {
   getStreamCapabilities,
   warmStreamBatch,
@@ -769,6 +769,15 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       standby.load();
       revokeDeckBlob(standbyIdx);
     }
+    if (isOfflineRef.current(next.videoId)) {
+      const localUrl = offlineAudioUrl(next.videoId);
+      if (localUrl) {
+        standby.src = localUrl;
+        standby.preload = "auto";
+        standby.load();
+        return;
+      }
+    }
     const offlineUrl = isOfflineRef.current(next.videoId)
       ? await getOfflineBlobUrl(next.videoId)
       : null;
@@ -930,7 +939,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      const offlineAvailable = isImport(track.videoId) || isOfflineRef.current(track.videoId);
+      // Only bundled Originals have a network copy. Imports always stay local.
+      const retryOriginal = refresh && retryStateRef.current.attempts >= 2 &&
+        inCollection(track.videoId) && navigator.onLine;
+      const offlineAvailable = isImport(track.videoId) || (!retryOriginal && isOfflineRef.current(track.videoId));
       if (!offlineAvailable && !inCollection(track.videoId) && directStreamAvailableRef.current === false) {
         activateYouTubeFallback(track, {
           autoPlay,
@@ -1021,8 +1033,13 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         }
       };
 
-      // Synchronous instant play for online tracks; stop active deck first before async Blob lookup
-      if (offlineAvailable) {
+      // Start inside the tap gesture on iOS. Fall back to an object URL on
+      // retry or when the offline worker is unavailable.
+      const localUrl = offlineAvailable && !refresh ? offlineAudioUrl(track.videoId) : null;
+      if (localUrl) {
+        revokeDeckBlob(activeIdx);
+        startPlaybackOnActive(localUrl);
+      } else if (offlineAvailable) {
         active.pause();
         active.removeAttribute("src");
         active.load();
@@ -1665,6 +1682,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     ensureWebAudio(true);
     const resumeAt = getActiveCurrentTime();
     const offlineAvailable = isOfflineRef.current(currentTrack.videoId);
+    if (offlineAvailable) {
+      retryStateRef.current = { videoId: currentTrack.videoId, attempts: 0, resumeTime: resumeAt };
+    }
     const useDirectStream =
       offlineAvailable || directStreamAvailableRef.current !== false;
     loadTrackOnDeck(currentTrack, {
@@ -2007,7 +2027,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         if (!track) return;
 
         const retry = retryStateRef.current;
-        if (retry.videoId === track.videoId && retry.attempts < 1) {
+        const saved = isOfflineRef.current(track.videoId);
+        const maxRetries = saved && inCollection(track.videoId) && navigator.onLine ? 2 : 1;
+        if (retry.videoId === track.videoId && retry.attempts < maxRetries) {
           const nextAttempt = retry.attempts + 1;
           const savedPosition = audio.currentTime || retry.resumeTime || 0;
           retryStateRef.current = {
@@ -2045,8 +2067,11 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
         setIsBuffering(false);
         setIsPlaying(false);
-        setStreamError(
-          "Audio stream unavailable — click retry to refresh source."
+        setStreamError(isImport(track.videoId)
+          ? "This browser couldn't play the imported file. Try importing an MP3."
+          : saved && !navigator.onLine
+            ? "Can't play this download offline. Reconnect and retry."
+            : "Audio stream unavailable — click retry to refresh source."
         );
       };
 

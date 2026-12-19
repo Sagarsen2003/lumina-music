@@ -101,6 +101,7 @@ export function CollectionView({
   const thumbnail = data?.thumbnail || target.thumbnail || "";
   const tracks = data?.tracks ?? [];
   const isArtistView = target.type === "artist";
+  const isPodcast = target.type === "playlist" && target.id.startsWith("MPSP");
   const displayedTracks =
     isArtistView && !showAllSongs ? tracks.slice(0, 5) : tracks;
 
@@ -131,7 +132,7 @@ export function CollectionView({
 
           <div className="w-full sm:w-auto min-w-0 flex-1 space-y-3">
             <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-              {target.type}
+              {isPodcast ? "Podcast" : target.type}
               {data?.year ? ` · ${data.year}` : ""}
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">
@@ -144,7 +145,7 @@ export function CollectionView({
                 ) : (
                   <span>{subtitle}</span>
                 )}
-                {tracks.length > 0 ? <span>· {tracks.length} tracks</span> : null}
+                {tracks.length > 0 ? <span>· {tracks.length} {isPodcast ? "episodes" : "tracks"}</span> : null}
               </div>
             )}
 

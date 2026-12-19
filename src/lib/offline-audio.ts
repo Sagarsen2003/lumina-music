@@ -57,6 +57,14 @@ export async function listOfflineRecords(): Promise<OfflineTrackRecord[]> {
   }
 }
 
+// Older workers only know about the Downloads shell. Keep using blob URLs
+// until a worker with byte-range support has claimed this tab.
+export function offlineAudioUrl(videoId: string): string | null {
+  const worker = navigator.serviceWorker?.controller;
+  if (!worker || new URL(worker.scriptURL).searchParams.get("audio") !== "1") return null;
+  return /^(lumina|local)-[a-z0-9-]+$/.test(videoId) ? "/offline-audio/" + videoId : null;
+}
+
 export async function getOfflineBlobUrl(
   videoId: string
 ): Promise<string | null> {
@@ -89,11 +97,7 @@ export async function saveTrackOffline(
   return storeAudio(track, blob);
 }
 
-export async function importAudio(file: File): Promise<OfflineTrackRecord> {
-  if (!file.size || file.size > 100 * 1024 * 1024 || (file.type && !file.type.startsWith("audio/"))) {
-    throw new Error("Choose an audio file up to 100 MB.");
-  }
-  const url = URL.createObjectURL(file);
+async function readDuration(url: string): Promise<number> {
   const audio = new Audio();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -107,20 +111,49 @@ export async function importAudio(file: File): Promise<OfflineTrackRecord> {
       audio.onerror = () => { clearTimeout(timer); fail(); };
       audio.preload = "metadata";
       audio.src = url;
+      audio.load();
     });
-    const durationSeconds = Math.round(audio.duration);
-    return storeAudio({
-      videoId: "local-" + crypto.randomUUID(),
+    return Math.round(audio.duration);
+  } finally {
+    audio.onerror = audio.onloadedmetadata = null;
+    audio.removeAttribute("src");
+    audio.load();
+  }
+}
+
+export async function importAudio(file: File): Promise<OfflineTrackRecord> {
+  if (!file.size || file.size > 100 * 1024 * 1024 || (file.type && !file.type.startsWith("audio/"))) {
+    throw new Error("Choose an audio file up to 100 MB.");
+  }
+  const videoId = "local-" + crypto.randomUUID();
+  const blob = file.slice(0, file.size, file.type);
+  const url = URL.createObjectURL(blob);
+  let staged = false;
+  try {
+    let durationSeconds: number;
+    try {
+      durationSeconds = await readDuration(url);
+    } catch (error) {
+      // Some media engines can read the file only through a seekable URL.
+      const localUrl = offlineAudioUrl(videoId);
+      if (!localUrl) throw error;
+      const db = await getDb();
+      await db.put("blobs", { videoId, blob, mimeType: blob.type });
+      staged = true;
+      durationSeconds = await readDuration(localUrl);
+    }
+    return await storeAudio({
+      videoId,
       title: file.name.replace(/\.[^.]+$/, "") || file.name,
       artist: "On this device",
       durationSeconds,
       durationLabel: formatTime(durationSeconds),
       thumbnail: "/lumina-logo.png",
-    }, file.slice(0, file.size, file.type));
+    }, blob);
+  } catch (error) {
+    if (staged) await deleteOfflineTrack(videoId);
+    throw error;
   } finally {
-    audio.onerror = audio.onloadedmetadata = null;
-    audio.removeAttribute("src");
-    audio.load();
     URL.revokeObjectURL(url);
   }
 }

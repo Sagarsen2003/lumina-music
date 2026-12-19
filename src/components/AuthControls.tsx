@@ -249,7 +249,7 @@ export function AuthControls() {
 
   const checkAuthStatus = useCallback(async (): Promise<boolean> => {
     try {
-      const res = await fetch("/api/auth/status", { cache: "no-store" });
+      const res = await fetch("/api/auth/status", { cache: "no-store", signal: AbortSignal.timeout(4000) });
       if (!res.ok) return true;
       const data = (await res.json()) as { configured?: boolean };
       const configured = Boolean(data.configured);
@@ -261,19 +261,8 @@ export function AuthControls() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/auth/status", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { configured?: boolean } | null) => {
-        if (!cancelled && data && typeof data.configured === "boolean") {
-          oauthConfiguredRef.current = data.configured;
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void checkAuthStatus();
+  }, [checkAuthStatus]);
 
   const handleGoogleSignIn = useCallback(async () => {
     if (signingIn) return;
@@ -339,11 +328,7 @@ export function AuthControls() {
           </button>
         </div>
       )}
-      {authLoading ? (
-        <div className="liquid-glass-pill music-round grid text-xs">
-          <Loader2 size={16} className="animate-spin" aria-label="Checking account" />
-        </div>
-      ) : userProfile ? (
+      {userProfile ? (
         <div className="relative">
           <button
             type="button"
@@ -461,6 +446,9 @@ export function AuthControls() {
                   <p className="text-xs text-secondary leading-relaxed mt-1">
                     Google shares your name, email and profile photo. Your music library stays in this browser.
                   </p>
+                  {authLoading && (
+                    <p role="status" className="text-xs text-secondary mt-1">Checking for an existing session…</p>
+                  )}
                 </div>
                 <button
                   type="button"

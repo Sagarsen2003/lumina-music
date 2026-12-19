@@ -47,7 +47,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       .filter(src => src.startsWith(location.origin + "/_next/static/"));
     const version = scripts.join("").split("").reduce((hash, char) =>
       (Math.imul(31, hash) + char.charCodeAt(0)) >>> 0, 0);
-    navigator.serviceWorker.register("/sw.js?v=" + version).catch(() => {
+    navigator.serviceWorker.register("/sw.js?v=" + version + "&audio=1").catch(() => {
       setOfflineError("Offline reopening is unavailable in this browser.");
     });
   }, []);

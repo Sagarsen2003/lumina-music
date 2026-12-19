@@ -47,9 +47,12 @@ export async function GET(request: NextRequest) {
     }
 
     if (type === "playlist") {
-      const normalizedId = id.replace(/^VL/, "");
+      // Keep the show's identity and artwork from Explore. The playlist API
+      // takes the embedded PL identifier and cannot resolve MPSP metadata.
+      const isPodcast = id.startsWith("MPSP");
+      const normalizedId = id.replace(/^VL/, "").replace(/^MPSP(?=PL)/, "");
       const [metaRes, videosRes] = await Promise.allSettled([
-        yt.getPlaylist(id),
+        isPodcast ? null : yt.getPlaylist(id),
         yt.getPlaylistVideos(normalizedId),
       ]);
 
@@ -59,14 +62,14 @@ export async function GET(request: NextRequest) {
         .map((v) => normalizeSong(v))
         .filter((t): t is Track => Boolean(t));
 
-      if (tracks.length === 0) {
+      if (!isPodcast && tracks.length === 0) {
         const upNext = await yt.getUpNexts(normalizedId).catch(() => []);
         tracks = upNext
           .map((u) => normalizeSong(u))
           .filter((t): t is Track => Boolean(t));
       }
 
-      if (tracks.length === 0 && meta?.name) {
+      if (!isPodcast && tracks.length === 0 && meta?.name) {
         const searchFallback = await yt
           .searchSongs(meta.name, { limit: 15 })
           .catch(() => []);
@@ -78,9 +81,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         type: "playlist",
         id,
-        title: meta?.name ?? "Playlist",
-        subtitle: meta?.artist?.name ?? "YouTube Music",
-        thumbnail:
+        title: isPodcast ? "" : meta?.name ?? "Playlist",
+        subtitle: isPodcast ? "" : meta?.artist?.name ?? "YouTube Music",
+        thumbnail: isPodcast ? "" :
           pickBestThumbnail(meta?.thumbnails, 800) || tracks[0]?.thumbnail || "",
         tracks,
       });
