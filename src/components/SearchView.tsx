@@ -30,6 +30,7 @@ import type {
 import { useAudio } from "@/context/AudioContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { fetchCollectionCached, prefetchCollection } from "@/lib/collection-cache";
+import { formatCount } from "@/lib/format";
 import { warmStreamBatch, warmStreamUrl } from "@/lib/stream-prefetch";
 import { ArtworkImage, GlassButton, GlassCard } from "@/components/ui/LiquidGlass";
 import { TrackRow } from "@/components/TrackRow";
@@ -1263,7 +1264,7 @@ export function SearchView({
                             {pl.name}
                           </div>
                           <div className="text-xs text-muted truncate mt-0.5">
-                            {pl.tracks.length} songs
+                            {formatCount(pl.tracks.length, "song")}
                           </div>
                         </GlassCard>
                       ))}

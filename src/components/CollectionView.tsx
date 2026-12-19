@@ -21,6 +21,7 @@ import {
   type CollectionPayload,
 } from "@/lib/collection-cache";
 import { warmStreamBatch } from "@/lib/stream-prefetch";
+import { formatCount } from "@/lib/format";
 import {
   ArtworkImage,
   GlassButton,
@@ -145,7 +146,7 @@ export function CollectionView({
                 ) : (
                   <span>{subtitle}</span>
                 )}
-                {tracks.length > 0 ? <span>· {tracks.length} {isPodcast ? "episodes" : "tracks"}</span> : null}
+                {tracks.length > 0 ? <span>· {formatCount(tracks.length, isPodcast ? "episode" : "track")}</span> : null}
               </div>
             )}
 

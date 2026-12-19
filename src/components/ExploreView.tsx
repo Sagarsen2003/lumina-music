@@ -22,6 +22,7 @@ import type {
   ExploreEpisodeItem,
   ExploreMoodCategory,
   ExplorePagePayload,
+  ExploreRoute,
   ExploreSubView,
   ExploreVideoItem,
   HomeSectionItem,
@@ -36,6 +37,8 @@ import { ArtworkImage, GlassCard } from "@/components/ui/LiquidGlass";
 import { ArtistLinks } from "@/components/ArtistLinks";
 
 interface ExploreViewProps {
+  subView?: ExploreRoute;
+  onSubViewChange?: (next: ExploreRoute) => void;
   onOpenAlbum: (album: AlbumSummary) => void;
   onOpenArtist: (artist: ArtistSummary) => void;
   onOpenPlaylist: (playlist: PlaylistSummary) => void;
@@ -43,16 +46,9 @@ interface ExploreViewProps {
   onShowToast?: (message: string) => void;
 }
 
-interface ActiveSubView {
-  view: ExploreSubView;
-  params?: string;
-  title?: string;
-  accentColor?: string;
-}
-
 const EXPLORE_CLIENT_CACHE = new Map<string, ExplorePagePayload>();
 
-function makeExploreCacheKey(sub: ActiveSubView): string {
+function makeExploreCacheKey(sub: ExploreRoute): string {
   return `${sub.view}::${sub.params ?? ""}::${sub.title ?? ""}`;
 }
 
@@ -160,6 +156,8 @@ function GenreButton({
 }
 
 export function ExploreView({
+  subView: controlledSubView,
+  onSubViewChange,
   onOpenAlbum,
   onOpenArtist,
   onOpenPlaylist,
@@ -170,7 +168,9 @@ export function ExploreView({
     useAudio();
   const { isLiked, toggleLike } = useLibrary();
 
-  const [subView, setSubView] = useState<ActiveSubView>({ view: "main" });
+  const [internalSubView, setInternalSubView] = useState<ExploreRoute>({ view: "main" });
+  const subView = controlledSubView ?? internalSubView;
+  const setSubView = onSubViewChange ?? setInternalSubView;
   const activeKey = makeExploreCacheKey(subView);
   const [loadedMap, setLoadedMap] = useState<{
     key: string;
@@ -246,11 +246,15 @@ export function ExploreView({
     ref.current?.scrollBy({ left: dir * amount, behavior: "auto" });
   };
 
-  const navigateSubView = useCallback((next: ActiveSubView) => {
+  const navigateSubView = useCallback((next: ExploreRoute) => {
     setSubView(next);
     setErrorKey(null);
     rootRef.current?.closest("main")?.scrollTo({ top: 0, behavior: "auto" });
-  }, []);
+  }, [setSubView]);
+
+  useEffect(() => {
+    rootRef.current?.closest("main")?.scrollTo({ top: 0, behavior: "auto" });
+  }, [activeKey]);
 
   const handleOpenMood = useCallback(
     (mood: ExploreMoodCategory) => {

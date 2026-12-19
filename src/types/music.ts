@@ -81,6 +81,13 @@ export type ExploreSubView =
   | "mood"
   | "podcasts";
 
+export interface ExploreRoute {
+  view: ExploreSubView;
+  params?: string;
+  title?: string;
+  accentColor?: string;
+}
+
 export interface ExploreMoodCategory {
   view: "mood" | "charts";
   title: string;

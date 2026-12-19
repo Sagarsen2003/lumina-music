@@ -2,6 +2,7 @@
 
 import { REVEAL_EASE } from "@/lib/motion";
 import { collection, formatTime } from "@/lib/collection";
+import { formatCount } from "@/lib/format";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import React, { useState } from "react";
 import {
@@ -158,7 +159,7 @@ export function LibraryView({
               </div>
               <div className="min-w-0">
                 <h2 id="originals-title">Lumina Originals</h2>
-                <p>Instrumental · {collection.length} songs · {formatTime(length)}</p>
+                <p>Instrumental · {formatCount(collection.length, "song")} · {formatTime(length)}</p>
                 <div className="originals-controls">
                   <button className="download-action" onClick={() => playOriginals(false)}>
                     <Play size={15} fill="currentColor" /> Play all
@@ -190,7 +191,7 @@ export function LibraryView({
             <div>
               <h2 className="text-xl font-bold text-ink">On this device</h2>
               <p className="text-xs text-muted mt-1" role="status">
-                {offlineTracks.length ? offlineTracks.length + (offlineTracks.length === 1 ? " track" : " tracks") + " · " + formatBytes(totalOfflineBytes) : "Your downloads and imports will appear here."}
+                {offlineTracks.length ? formatCount(offlineTracks.length, "track") + " · " + formatBytes(totalOfflineBytes) : "Your downloads and imports will appear here."}
               </p>
             </div>
             {offlineTracks.length > 0 && (
@@ -235,7 +236,7 @@ export function LibraryView({
               Liked Songs
             </h1>
             <p className="text-sm text-secondary">
-              {likedSongs.length} {likedSongs.length === 1 ? "track" : "tracks"} saved
+              {formatCount(likedSongs.length, "track")} saved
             </p>
             <div className="flex items-center gap-3 pt-1">
               <GlassButton
@@ -352,7 +353,7 @@ export function LibraryView({
 
             <p className="text-sm text-secondary">
               {activePlaylist.description || "Saved locally in your browser"} ·{" "}
-              {activePlaylist.tracks.length} songs
+              {formatCount(activePlaylist.tracks.length, "song")}
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -537,7 +538,7 @@ export function LibraryView({
           <div>
             <div className="text-sm font-semibold text-ink">Liked Songs</div>
             <div className="text-xs text-muted mt-0.5">
-              {likedSongs.length} {likedSongs.length === 1 ? "song" : "songs"}
+              {formatCount(likedSongs.length, "song")}
             </div>
           </div>
         </GlassCard>
@@ -590,7 +591,7 @@ export function LibraryView({
                 {pl.name}
               </div>
               <div className="text-xs text-muted mt-0.5">
-                {pl.tracks.length} {pl.tracks.length === 1 ? "song" : "songs"}
+                {formatCount(pl.tracks.length, "song")}
               </div>
             </div>
           </GlassCard>

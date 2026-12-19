@@ -20,6 +20,7 @@ import { Moon, Sun, ListMusic, Radio, Search, Sparkles, X } from "lucide-react";
 import type {
   AlbumSummary,
   ArtistSummary,
+  ExploreRoute,
   HomeSection,
   NavTab,
   PlaylistSummary,
@@ -195,6 +196,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
   const [playerPane, setPlayerPane] = useState<"player" | "lyrics" | "related">("player");
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>(showDownloads ? "library" : "home");
+  const [exploreSubView, setExploreSubView] = useState<ExploreRoute>({ view: "main" });
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
     showDownloads ? "offline" : null
   );
@@ -340,6 +342,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
   }, [feedCache.home, feedCache.radio, fetchFeed]);
 
   const handleSelectTab = (tab: NavTab) => {
+    if (tab === "new") setExploreSubView({ view: "main" });
     setActiveTab(tab);
     setSelectedPlaylistId(null);
     setCollectionStack([]);
@@ -615,6 +618,8 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
             <MusicPage key="tab-explore">
               <ViewErrorBoundary label="Explore">
                 <ExploreView
+                  subView={exploreSubView}
+                  onSubViewChange={setExploreSubView}
                   onOpenAlbum={openAlbum}
                   onOpenArtist={openArtist}
                   onOpenPlaylist={openPlaylist}
