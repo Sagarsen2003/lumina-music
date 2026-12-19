@@ -1,6 +1,7 @@
 "use client";
 
-import { isNativeTrack, isImport, inCollection } from "@/lib/collection";
+import { audiusStream, isAudius } from "@/lib/audius";
+import { isNativeTrack, isImport } from "@/lib/collection";
 import React, {
   createContext,
   useCallback,
@@ -210,6 +211,7 @@ interface AudioContextValue {
   removeUpcomingAt: (upNextIdx: number) => void;
   jumpToQueueIndex: (queueIdx: number) => void;
   clearUpcoming: () => void;
+  leaveYouTube: () => void;
   refreshCurrentStream: () => void;
 }
 
@@ -672,6 +674,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const buildStreamUrl = useCallback((videoId: string, refresh = false) => {
+    if (isAudius(videoId)) return audiusStream(videoId);
     const params = new URLSearchParams({ videoId });
     if (refresh) {
       params.set("refresh", "1");
@@ -692,10 +695,11 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   // Append recommendations only to the exact queue that requested them.
   const fetchRadioTracks = useCallback(async (track: Track, list: Track[], limit: number) => {
-    if (isNativeTrack(track.videoId)) return;
+    if (isNativeTrack(track.videoId) && !isAudius(track.videoId)) return;
     const params = new URLSearchParams({ videoId: track.videoId, q: track.artist + " " + track.title });
     try {
-      const res = await fetch("/api/radio?" + params, { signal: AbortSignal.timeout(12000) });
+      const endpoint = isAudius(track.videoId) ? "/api/audio?q=" + encodeURIComponent(track.artist) : "/api/radio?" + params;
+      const res = await fetch(endpoint, { signal: AbortSignal.timeout(12000) });
       if (!res.ok) return;
       const data = (await res.json()) as { tracks?: Track[] };
       if (queueRef.current !== list) return;
@@ -790,7 +794,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Skip server extraction pre-warming when running in serverless fallback mode
-    if (isImport(next.videoId) || (!inCollection(next.videoId) && directStreamAvailableRef.current === false)) {
+    if (isImport(next.videoId) || (!isNativeTrack(next.videoId) && directStreamAvailableRef.current === false)) {
       return;
     }
 
@@ -934,7 +938,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       }
 
       const offlineAvailable = isImport(track.videoId) || isOfflineRef.current(track.videoId);
-      if (!offlineAvailable && !inCollection(track.videoId) && directStreamAvailableRef.current === false) {
+      if (!offlineAvailable && !isNativeTrack(track.videoId) && directStreamAvailableRef.current === false) {
         activateYouTubeFallback(track, {
           autoPlay,
           seekTo,
@@ -1642,6 +1646,47 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     [ensureWebAudio, loadTrackOnDeck]
   );
 
+  const leaveYouTube = useCallback(() => {
+    const current = queueRef.current[currentIndexRef.current];
+    if (!current) return;
+    if (isNativeTrack(current.videoId)) {
+      // A YouTube song may have been added with Play Next while audio was playing.
+      const keepAudio = (track: Track) => isNativeTrack(track.videoId);
+      const list = queueRef.current;
+      const audioQueue = list.filter(keepAudio);
+      if (list.length !== audioQueue.length) {
+        currentIndexRef.current = list.slice(0, currentIndexRef.current).filter(keepAudio).length;
+        queueRef.current = audioQueue;
+        unshuffledQueueRef.current = unshuffledQueueRef.current.filter(keepAudio);
+        preloadedVideoIdRef.current = null;
+        setCurrentIndex(currentIndexRef.current);
+        setQueue(audioQueue);
+      }
+      return;
+    }
+    // Switching back to the audio catalog must cancel pending iframe loads too.
+    activeEngineRef.current = "audio";
+    ytFallbackSessionRef.current = null;
+    stopYtTimer();
+    stopYtFallback();
+    cancelCrossfade(true);
+    pauseHtmlAudioDecks();
+    deckLoadTokenRef.current[0]++;
+    deckLoadTokenRef.current[1]++;
+    preloadedVideoIdRef.current = null;
+    currentIndexRef.current = -1;
+    queueRef.current = [];
+    unshuffledQueueRef.current = [];
+    setCurrentIndex(-1);
+    setQueue([]);
+    setActiveEngine("audio");
+    setIsPlaying(false);
+    setIsBuffering(false);
+    setStreamError(null);
+    setCurrentTime(0);
+    setDuration(0);
+  }, [cancelCrossfade, pauseHtmlAudioDecks, stopYtTimer]);
+
   const clearUpcoming = useCallback(() => {
     const prev = queueRef.current;
     const sliced =
@@ -1788,15 +1833,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     stopYtTimer,
   ]);
 
-  // Detect whether server extraction is available; pre-warm YouTube IFrame fallback on serverless deploys
+  // Load the YouTube player only when a YouTube track is selected.
   useEffect(() => {
     let cancelled = false;
     void getStreamCapabilities().then((caps) => {
       if (cancelled) return;
       directStreamAvailableRef.current = caps.directStreamAvailable;
-      if (!caps.directStreamAvailable) {
-        warmYtFallbackPlayer();
-      }
     });
 
     const unsubscribeYt = subscribeYtFallbackEvents({
@@ -1894,6 +1936,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const deckA = new Audio();
     const deckB = new Audio();
+    deckA.crossOrigin = deckB.crossOrigin = "anonymous";
     deckA.preload = "auto";
     deckB.preload = "auto";
     deckARef.current = deckA;
@@ -2331,6 +2374,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       setUpcomingTracks,
       removeUpcomingAt,
       jumpToQueueIndex,
+      leaveYouTube,
       clearUpcoming,
       refreshCurrentStream,
     }),
@@ -2376,6 +2420,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       removeUpcomingAt,
       jumpToQueueIndex,
       clearUpcoming,
+      leaveYouTube,
       refreshCurrentStream,
     ]
   );

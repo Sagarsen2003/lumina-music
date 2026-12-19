@@ -12,7 +12,7 @@ const track = z.object({
   videoId: id, title: label, artist: label, artists: z.array(ref).optional(),
   album: ref.nullish(), durationSeconds: z.number(), durationLabel: label,
   thumbnail: image, thumbnailHigh: image.optional(), explicit: z.boolean().optional(),
-  year: z.number().nullish(), source: z.enum(["ytmusic", "curated"]).optional(),
+  year: z.number().nullish(), source: z.enum(["ytmusic", "curated", "audius"]).optional(),
 });
 const year = z.number().nullish();
 const history = z.object({

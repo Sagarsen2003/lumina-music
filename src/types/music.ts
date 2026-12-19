@@ -22,7 +22,7 @@ export interface Track {
   thumbnailHigh?: string;
   explicit?: boolean;
   year?: number | null;
-  source?: "ytmusic" | "curated";
+  source?: "ytmusic" | "curated" | "audius";
 }
 
 export interface AlbumSummary {

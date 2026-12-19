@@ -1,3 +1,5 @@
+import { isAudioAlbum } from "@/lib/audius";
+import { audioAlbum } from "@/lib/server/audius";
 import { NextRequest, NextResponse } from "next/server";
 import type { Track } from "@/types/music";
 import { TtlLruCache } from "@/lib/server/lru-cache";
@@ -39,6 +41,16 @@ export async function GET(
 
   if (!albumId) {
     return NextResponse.json({ error: "Missing album id" }, { status: 400 });
+  }
+
+  if (isAudioAlbum(albumId)) {
+    try {
+      const album = await audioAlbum(albumId);
+      if (!album) return NextResponse.json({error: "Album unavailable"}, {status: 404});
+      return NextResponse.json(album, {headers: {"Cache-Control": "public, max-age=60, s-maxage=300"}});
+    } catch {
+      return NextResponse.json({error: "Unable to load Audius album"}, {status: 503});
+    }
   }
 
   const cached = ALBUM_CACHE.get(albumId);

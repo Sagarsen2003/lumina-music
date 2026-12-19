@@ -1,5 +1,6 @@
 "use client";
 
+import { isAudius } from "@/lib/audius";
 import { collection, inCollection, isNativeTrack } from "@/lib/collection";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -94,7 +95,7 @@ export function ExpandedPlayer({
   const lineRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const userScrollingUntilRef = useRef(0);
 
-  const trackVideoId = currentTrack && !isNativeTrack(currentTrack.videoId) ? currentTrack.videoId : "";
+  const trackVideoId = currentTrack && (isAudius(currentTrack.videoId) || !isNativeTrack(currentTrack.videoId)) ? currentTrack.videoId : "";
   const trackTitle = currentTrack?.title ?? "";
   const trackArtist = currentTrack?.artist ?? "";
   const trackAlbum = currentTrack?.album?.name ?? "";
@@ -108,7 +109,7 @@ export function ExpandedPlayer({
     const params = new URLSearchParams({
       title: trackTitle,
       artist: trackArtist,
-      videoId: trackVideoId,
+      videoId: isAudius(trackVideoId) ? "" : trackVideoId,
     });
     if (trackAlbum) params.set("album", trackAlbum);
     if (trackDuration > 0) {
@@ -160,13 +161,14 @@ export function ExpandedPlayer({
     if (relatedState?.videoId === trackVideoId) return;
 
     let cancelled = false;
-    fetch(`/api/radio?videoId=${encodeURIComponent(trackVideoId)}`)
+    fetch(isAudius(trackVideoId) ? "/api/audio?q=" + encodeURIComponent(trackArtist)
+      : "/api/radio?videoId=" + encodeURIComponent(trackVideoId))
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { tracks?: Track[] } | null) => {
         if (!cancelled) {
           setRelatedState({
             videoId: trackVideoId,
-            tracks: data?.tracks ?? [],
+            tracks: data?.tracks?.filter(t => t.videoId !== trackVideoId) ?? [],
           });
         }
       })
@@ -184,6 +186,7 @@ export function ExpandedPlayer({
     isExpandedPlayer,
     pane,
     relatedState?.videoId,
+    trackArtist,
   ]);
 
   const lyricsLoading =
@@ -315,10 +318,11 @@ export function ExpandedPlayer({
                   <MarqueeText text={currentTrack.title} className="np-title" />
                   <div className="np-artist">
                     <ArtistLinks track={currentTrack} onAfterNavigate={() => setExpandedPlayer(false)} />
+                    {isAudius(trackVideoId) && <span>&nbsp;· Audius</span>}
                     {trackAlbum && <span className="truncate">&nbsp;&middot; {trackAlbum}</span>}
                   </div>
                 </div>
-                {trackVideoId && onStartRadio && (
+                {trackVideoId && !isAudius(trackVideoId) && onStartRadio && (
                   <button onClick={() => onStartRadio(currentTrack)} className="np-round"
                     aria-label="Create Station" title="Create Station"><Radio size={18} /></button>
                 )}

@@ -1,3 +1,4 @@
+import { isAudius } from "./audius";
 import type { Track } from "@/types/music";
 
 function instrumental(id: string, title: string, durationSeconds: number): Track {
@@ -24,4 +25,4 @@ export const collection = [
 
 export const inCollection = (id: string) => collection.some(track => track.videoId === id);
 export const isImport = (id: string) => id.startsWith("local-") && id.length > 11;
-export const isNativeTrack = (id: string) => inCollection(id) || isImport(id);
+export const isNativeTrack = (id: string) => inCollection(id) || isImport(id) || isAudius(id);

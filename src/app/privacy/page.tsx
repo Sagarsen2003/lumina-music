@@ -11,6 +11,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: "1. Overview",
     paragraphs: [
+      "The audio-only catalog uses Audius. Lumina sends music searches to Audius, and your browser requests artwork and streams from its network. The separate YouTube option uses the YouTube player.",
       "You can browse, search and listen as a guest. Signing in with Google connects your personal Lumina library across devices. Guest listening stays in this browser.",
     ],
   },

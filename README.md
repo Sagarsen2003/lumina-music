@@ -6,7 +6,7 @@
 
 **A glass-style web player for streaming, local music and offline listening**
 
-Sign in with Google to carry your music library across devices, or listen as a guest. Search for songs, build a queue and open full-screen lyrics. Play Lumina Originals or import audio to use the 10-band equalizer, Sound Check and crossfade.
+Sign in with Google to carry your music library across devices, or listen as a guest. Search for songs, build a queue and open full-screen lyrics. The default **Audio only** catalog streams music from Audius with album artwork, a 10-band equalizer, Sound Check and crossfade.
 
 ### [Live Demo — Launch Lumina Music](https://lumina-music-seven.vercel.app/)
 
@@ -26,7 +26,17 @@ Developed by **[Sagar Sengupta](https://github.com/Sagarsen2003)**
 
 **[https://lumina-music-seven.vercel.app/](https://lumina-music-seven.vercel.app/)** · [Open Downloads](https://lumina-music-seven.vercel.app/downloads) · [See the interface in motion](#the-interface-in-motion)
 
-### Charlie Puth · Signed-in playback
+### Audio only · Listen without a video
+
+Open [Lumina Music](https://lumina-music-seven.vercel.app/) and select **YOU** by RAC under **Featured albums**. Press **Play**, then select the mini-player cover to open **Now Playing**. Explore genres, search by artist or start a station on Radio.
+
+The [catalog backend](./src/lib/server/audius.ts) reads the [Audius public API](https://docs.audius.org/developers/introduction/overview/) and filters out restricted releases. Your browser streams directly from Audius. No paid subscription or API secret is configured. Artist permissions, provider limits and availability apply. Covers and remixes have their own listings.
+
+### YouTube · Separate catalog
+
+Choose **YouTube** beside the page title to search that catalog and play music in a visible embedded player. Switch back to **Audio only** to stop YouTube playback. Your saved YouTube tracks remain available through the YouTube view. Earlier demo images below show a previous player layout.
+
+#### Charlie Puth · Signed-in playback
 
 **[Open Charlie Puth in Lumina](https://lumina-music-seven.vercel.app/artist/UCQ-ygxSFSlq-O2zGnXxELXQ)** and select **We Don't Talk Anymore (feat. Selena Gomez)** under **Top songs** to listen.
 
@@ -130,6 +140,7 @@ Swipe up on the phone mini-player to expand it. Drag the artwork or top handle d
 
 | Audio source | Playback | Offline listening | EQ, Sound Check and crossfade |
 | --- | --- | --- | --- |
+| Audius catalog (default) | Full tracks enabled by the provider | Online only | Supported |
 | YouTube catalog | Embedded YouTube player | Online only | Unavailable |
 | Lumina Originals | MP3 streaming from the site | After saving | Supported |
 | Imported files | Browser storage | Immediately | Supported |
@@ -215,6 +226,7 @@ npm start
 In another terminal, check streaming and Explore. The Explore check visits New releases, Charts, Podcasts and every mood and genre in the current catalog. It also verifies that current and older podcast links return episodes. With Google sign-in configured, the last check verifies the requested scopes and callback URL without logging anyone in.
 
 ```sh
+node scripts/check-audius.mjs http://localhost:3000
 node scripts/check-stream.mjs http://localhost:3000
 node scripts/check-explore.mjs http://localhost:3000
 node scripts/check-sign-in.mjs http://localhost:3000

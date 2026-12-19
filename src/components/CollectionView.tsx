@@ -13,6 +13,7 @@ import type {
   PlaylistSummary,
   Track,
 } from "@/types/music";
+import { isAudioAlbum } from "@/lib/audius";
 import { useAudio } from "@/context/AudioContext";
 import {
   fetchCollectionCached,
@@ -64,6 +65,7 @@ export function CollectionView({
     key: string;
     payload: CollectionPayload | null;
   } | null>(null);
+  const [retry, setRetry] = useState(0);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const showAllSongs = expandedKey === currentKey;
 
@@ -90,7 +92,7 @@ export function CollectionView({
     return () => {
       cancelled = true;
     };
-  }, [target.type, target.id]);
+  }, [target.type, target.id, retry]);
 
   const hasFetchedMatch = loaded?.key === currentKey;
   const data = hasFetchedMatch ? loaded.payload : cachedSync;
@@ -131,7 +133,7 @@ export function CollectionView({
 
           <div className="w-full sm:w-auto min-w-0 flex-1 space-y-3">
             <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-              {target.type}
+              {target.type}{isAudioAlbum(target.id) && " · Audius"}
               {data?.year ? ` · ${data.year}` : ""}
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">
@@ -139,7 +141,7 @@ export function CollectionView({
             </h1>
             {subtitle && (
               <div className="text-sm sm:text-base text-secondary flex items-center flex-wrap gap-1">
-                {target.type === "album" ? (
+                {target.type === "album" && !isAudioAlbum(target.id) ? (
                   <ArtistLinks artistName={subtitle} thumbnail={thumbnail} />
                 ) : (
                   <span>{subtitle}</span>
@@ -215,7 +217,13 @@ export function CollectionView({
             </div>
           ) : tracks.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted">
-              No playable tracks found in this collection.
+              {isAudioAlbum(target.id) ? (
+                <>
+                  <p>Couldn’t load this album from Audius.</p>
+                  <button className="liquid-glass-pill rounded-full mt-3 px-4 py-2 text-ink cursor-pointer"
+                    onClick={() => { setLoaded(null); setRetry(n => n + 1); }}>Retry album</button>
+                </>
+              ) : "No playable tracks found in this collection."}
             </div>
           ) : (
             <VirtualizedTrackList
