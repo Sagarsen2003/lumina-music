@@ -1,7 +1,5 @@
 "use client";
 
-import { isNativeTrack } from "@/lib/collection";
-
 import { REVEAL_EASE } from "@/lib/motion";
 import { collection, formatTime } from "@/lib/collection";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -35,7 +33,6 @@ import { TrackRow } from "@/components/TrackRow";
 import { VirtualizedTrackList } from "@/components/VirtualizedTrackList";
 
 interface LibraryViewProps {
-  audioOnly: boolean;
   selectedPlaylistId: string | null;
   onSelectPlaylist: (playlistId: string | null) => void;
   onStartRadio: (track: Track) => void;
@@ -57,28 +54,23 @@ function formatBytes(bytes: number): string {
 }
 
 export function LibraryView({
-  audioOnly,
   selectedPlaylistId,
   onSelectPlaylist,
   onStartRadio,
 }: LibraryViewProps) {
   const { playQueue, setEqOpen, isShuffled, toggleShuffle } = useAudio();
   const {
-    likedSongs: allLikes,
-    playlists: allPlaylists,
+    likedSongs,
+    playlists,
     recentlyPlayed,
-    scopeKey,
-    clearRecentlyPlayed,
+    userEmail,
     createPlaylist,
     renamePlaylist,
     deletePlaylist,
     removeFromPlaylist,
     reorderPlaylistTrack,
   } = useLibrary();
-  const include = (track: Track) => !audioOnly || isNativeTrack(track.videoId);
-  const likedSongs = allLikes.filter(include);
-  const playlists = allPlaylists.map(pl => ({...pl, tracks: pl.tracks.filter(include)}));
-  const { liveTracks } = useLiveHistory(scopeKey);
+  const { liveTracks } = useLiveHistory(userEmail?.toLowerCase() || "guest");
   const { offlineTracks, totalOfflineBytes, importFiles } =
     useOffline();
 
@@ -89,13 +81,13 @@ export function LibraryView({
       ...liveTracks,
       ...recentlyPlayed,
     ]) {
-      if (!track?.videoId || seen.has(track.videoId) || (audioOnly && !isNativeTrack(track.videoId))) continue;
+      if (!track?.videoId || seen.has(track.videoId)) continue;
       seen.add(track.videoId);
       out.push(track);
       if (out.length >= 25) break;
     }
     return out;
-  }, [liveTracks, recentlyPlayed, audioOnly]);
+  }, [liveTracks, recentlyPlayed]);
 
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
@@ -214,7 +206,7 @@ export function LibraryView({
           )}
         </section>
         <p className="text-xs text-muted leading-relaxed">
-          Import up to 100 MB per file. Clearing browser data removes saved music. Audius and YouTube tracks require an internet connection.
+          Import up to 100 MB per file. Clearing browser data removes saved music. YouTube tracks require an internet connection.
         </p>
       </div>
     );
@@ -295,8 +287,6 @@ export function LibraryView({
     : undefined;
 
   if (activePlaylist) {
-    const original = allPlaylists.find(p => p.id === activePlaylist.id)!;
-    const position = (i: number) => original.tracks.indexOf(activePlaylist.tracks[i]);
     const isEditing = editingId === activePlaylist.id;
     return (
       <div className="space-y-6">
@@ -361,13 +351,10 @@ export function LibraryView({
             )}
 
             <p className="text-sm text-secondary">
-              {activePlaylist.description || "Your playlist"} ·{" "}
+              {activePlaylist.description || "Saved locally in your browser"} ·{" "}
               {activePlaylist.tracks.length} songs
             </p>
 
-            {original.tracks.length > activePlaylist.tracks.length && (
-              <p className="text-sm text-secondary">Switch to YouTube to see all tracks in this playlist.</p>
-            )}
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <GlassButton
                 variant="accent"
@@ -394,7 +381,6 @@ export function LibraryView({
               <GlassButton
                 variant="pill"
                 onClick={() => {
-                  if (original.tracks.length !== activePlaylist.tracks.length && !window.confirm("Delete the entire playlist, including hidden YouTube songs?")) return;
                   deletePlaylist(activePlaylist.id);
                   onSelectPlaylist(null);
                 }}
@@ -420,7 +406,7 @@ export function LibraryView({
                 <div className="flex items-center gap-0 sm:gap-0.5 sm:mr-1">
                   <button
                     onClick={() =>
-                      reorderPlaylistTrack(activePlaylist.id, position(idx), position(idx - 1))
+                      reorderPlaylistTrack(activePlaylist.id, idx, idx - 1)
                     }
                     disabled={idx === 0}
                     title="Move up"
@@ -430,7 +416,7 @@ export function LibraryView({
                   </button>
                   <button
                     onClick={() =>
-                      reorderPlaylistTrack(activePlaylist.id, position(idx), position(idx + 1))
+                      reorderPlaylistTrack(activePlaylist.id, idx, idx + 1)
                     }
                     disabled={idx === activePlaylist.tracks.length - 1}
                     title="Move down"
@@ -465,7 +451,7 @@ export function LibraryView({
             Library &amp; Downloads
           </h1>
           <p className="text-sm text-muted mt-1">
-            Liked Songs, Playlists &amp; Recently Played
+            Liked Songs, Local Playlists &amp; Recently Played
           </p>
         </div>
 
@@ -493,7 +479,7 @@ export function LibraryView({
           >
             <div className="liquid-glass-elevated rounded-[26px] p-5 space-y-3 mb-8">
               <div className="text-sm font-semibold text-ink">
-                Create Playlist
+                Create Local Playlist
               </div>
               <input
                 type="text"
@@ -619,9 +605,7 @@ export function LibraryView({
               <History className="w-4.5 h-4.5 text-secondary" />
               <h2>Recently Played</h2>
             </div>
-            <button type="button" className="text-xs text-muted hover:text-ink" onClick={() => {
-              if (window.confirm("Clear your recent listening history across both sources?")) clearRecentlyPlayed();
-            }}>Clear history</button>
+            <span className="text-xs text-muted">On this device</span>
           </div>
           <div className="liquid-glass rounded-[26px] p-2.5">
             {combinedRecents.slice(0, 12).map((track, idx) => (

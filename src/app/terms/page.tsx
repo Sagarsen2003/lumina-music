@@ -17,7 +17,7 @@ const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: "2. Google Account & YouTube Integration",
     paragraphs: [
-      "Google sign-in is optional. Signed-in profiles sync their Lumina library and preferences through Supabase. Guest libraries stay in the current browser.",
+      "Google sign-in is optional. Your profile selects the library stored in this browser.",
       "You remain responsible for complying with Google's and YouTube's Terms of Service when accessing content through your account.",
     ],
   },
@@ -30,7 +30,7 @@ const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: "4. Disclaimer",
     paragraphs: [
-      "Lumina Music is provided on an 'as is' and 'as available' basis without warranties of any kind. The developer is not liable for interruptions, third-party API limits, or loss of stored library data.",
+      "Lumina Music is provided on an 'as is' and 'as available' basis without warranties of any kind. The developer is not liable for interruptions, third-party API limits, or loss of browser-local storage.",
     ],
   },
   {
@@ -47,7 +47,7 @@ export default function TermsOfServicePage() {
       activePage="terms"
       title="Terms of Service"
       subtitle="Guidelines and conditions for using Lumina Music and optional Google sign-in."
-      lastUpdated="December 16, 2026"
+      lastUpdated="December 15, 2026"
       sections={TERMS_SECTIONS}
     />
   );

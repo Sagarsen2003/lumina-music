@@ -99,15 +99,9 @@ function parseNavigationButton(renderer: any): ExploreMoodCategory | null {
   if (!renderer || typeof renderer !== "object") return null;
   const title = collectRunsText(renderer.buttonText);
   const browseEndpoint = renderer.clickCommand?.browseEndpoint;
-  // Charts also has params, but its params are not a mood category ID.
-  const destination = browseEndpoint?.browseId;
-  if (destination !== "FEmusic_charts" && destination !== "FEmusic_moods_and_genres_category") {
-    return null;
-  }
   const params = String(browseEndpoint?.params ?? "");
   if (!title || !params) return null;
   return {
-    view: destination === "FEmusic_charts" ? "charts" : "mood",
     title,
     params,
     colorHex: argbIntToHex(renderer?.solid?.leftStripeColor),
@@ -138,11 +132,7 @@ function parseTwoRowExploreCard(twoRow: any): {
       ""
   );
   const watchPlaylistId = String(
-    navEndpoint?.watchPlaylistEndpoint?.playlistId ||
-      twoRow.thumbnailOverlay?.musicItemThumbnailOverlayRenderer?.content
-        ?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchPlaylistEndpoint
-        ?.playlistId ||
-      ""
+    navEndpoint?.watchPlaylistEndpoint?.playlistId ?? ""
   );
 
   const subRuns = Array.isArray(twoRow.subtitle?.runs)
@@ -236,13 +226,13 @@ function parseTwoRowExploreCard(twoRow: any): {
   }
 
   // Podcast Show (`MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE`) or Playlist
-  const isShow = pageType === "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE" || browseId.startsWith("MPSP");
-  if (isShow || pageType === "MUSIC_PAGE_TYPE_PLAYLIST" || (!watchVideoId && watchPlaylistId)) {
-    // Podcast browse IDs open a show page. Playback uses its underlying playlist.
-    const playlistId = isShow
-      ? watchPlaylistId || browseId.replace(/^MPSP/, "")
-      : browseId.replace(/^VL/, "") || watchPlaylistId;
-    if (!playlistId) return { item: null, video: null };
+  if (
+    browseId &&
+    (pageType === "MUSIC_PAGE_TYPE_PLAYLIST" ||
+      pageType === "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE" ||
+      Boolean(watchPlaylistId))
+  ) {
+    const playlistId = (browseId || watchPlaylistId).replace(/^VL/, "");
     const playlist: PlaylistSummary = {
       playlistId,
       browseId: browseId || `VL${playlistId}`,
@@ -563,10 +553,9 @@ export async function fetchYtMusicExplorePage(
         Boolean(e)
       );
     if (episodes.length > 0) {
-      const cappedEpisodes = episodes.slice(0, view === "podcasts" ? 24 : 18);
+      const cappedEpisodes = episodes.slice(0, 18);
       if (popularEpisodes.length === 0) {
         popularEpisodes.push(...cappedEpisodes);
-        if (view === "podcasts") continue;
       }
       if (view === "podcasts" && shelfTitle && extraShelves.length < 6) {
         extraShelves.push({
@@ -669,7 +658,7 @@ export async function fetchYtMusicExplorePage(
     }
 
     if (videoItems.length > 0 && /video/i.test(shelfTitle)) {
-      newMusicVideos.push(...videoItems.slice(0, view === "new_releases" ? 24 : 20));
+      newMusicVideos.push(...videoItems.slice(0, view === "main" ? 20 : 16));
       continue;
     }
 

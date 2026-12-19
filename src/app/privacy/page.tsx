@@ -4,15 +4,14 @@ import { LegalPageShell, type LegalSection } from "@/components/LegalPageShell";
 export const metadata: Metadata = {
   title: "Privacy Policy — Lumina Music",
   description:
-    "How Lumina Music handles Google sign-in, public music playback and library sync.",
+    "How Lumina Music handles Google sign-in, public music playback and storage in your browser.",
 };
 
 const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: "1. Overview",
     paragraphs: [
-      "The audio-only catalog uses Audius. Lumina sends music searches to Audius, and your browser requests artwork and streams from its network. The separate YouTube option uses the YouTube player.",
-      "You can browse, search and listen as a guest. Signing in with Google connects your personal Lumina library across devices. Guest listening stays in this browser.",
+      "You can browse, search and listen as a guest. Signing in with Google selects a separate local library in this browser.",
     ],
   },
   {
@@ -26,10 +25,9 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     heading: "3. How Data Is Stored",
     paragraphs: [
       "NextAuth uses an encrypted, HTTP-only session cookie to keep you signed in. Lumina does not retain Google access or refresh tokens in your session.",
-      "When you sign in, Lumina syncs your playlists, liked songs, recent listening history, theme, transparency and audio preferences through Supabase in Mumbai, India. This includes existing library items saved under the same signed-in profile in this browser. Lumina uses a hashed Google account identifier to find your library.",
-      "This browser keeps a copy for offline changes. Signing out leaves browser data in place. On shared computers, clear site data after signing out. Downloads and imported files are shared across profiles in the same browser. Audio files and entries for imported tracks stay on the device.",
+      "Listening history and playlists are stored in your browser under your current account or guest profile. Settings, downloaded Lumina tracks and imported audio are shared across profiles in this browser. Imported audio files stay on the device.",
       "Catalog searches, artwork, lyrics, recommendations and embedded playback involve third-party services. These requests may include search terms, song titles, artist names and track IDs.",
-      "The browser caches a public copy of the Downloads page for offline access. Remove individual files in Downloads or clear site data to remove local copies. Clearing browser data does not delete your synced library.",
+      "The browser caches a public copy of the Downloads page for offline access. Remove individual files in Downloads or clear site data to remove all saved files and settings.",
     ],
   },
   {
@@ -43,7 +41,6 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     heading: "5. Revoking Access & Data Deletion",
     paragraphs: [
       "You can sign out inside the Lumina Music account menu at any time, which clears your active session cookie.",
-      "Remove likes and playlists in Library, or use Clear history to remove recent plays. Wait for the synced status before signing out. For full deletion of your cloud record, contact the developer below.",
       "You may also revoke Lumina Music's access permanently at any time from your Google Account Security permissions page at https://myaccount.google.com/permissions, and clear localStorage/IndexedDB in your browser settings to erase locally cached playback history.",
     ],
   },
@@ -60,8 +57,8 @@ export default function PrivacyPolicyPage() {
     <LegalPageShell
       activePage="privacy"
       title="Privacy Policy"
-      subtitle="How Google sign-in, music playback and library sync work."
-      lastUpdated="December 16, 2026"
+      subtitle="How Google sign-in, music playback and storage in this browser work."
+      lastUpdated="December 15, 2026"
       sections={PRIVACY_SECTIONS}
     />
   );

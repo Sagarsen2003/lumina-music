@@ -1,7 +1,6 @@
 "use client";
 
-import { audiusStream, isAudius } from "@/lib/audius";
-import { isNativeTrack, isImport } from "@/lib/collection";
+import { isNativeTrack, isImport, inCollection } from "@/lib/collection";
 import React, {
   createContext,
   useCallback,
@@ -12,9 +11,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { PaletteColors, RepeatMode, SearchSuggestionsResponse, Track } from "@/types/music";
-import { readSetting, writeSetting } from "@/lib/profile-settings";
-import type { DspSettings } from "@/lib/library-merge";
+import type { PaletteColors, RepeatMode, Track } from "@/types/music";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 import { upgradeArtworkUrl } from "@/lib/format";
@@ -44,23 +41,6 @@ import {
   type EqPresetId,
 } from "@/lib/audio-eq";
 
-// A blocked album recording can have a playable official video. Never
-// substitute a different song or a cover just because it ranks highly.
-function matchingRecording(track: Track, results: SearchSuggestionsResponse | null) {
-  const key = (value: string) => value.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
-  const artist = (item: Track) => key(item.artists?.[0]?.name || item.artist);
-  const name = artist(track);
-  const title = key(track.title);
-  if (!name || name === "youtube music" || !title) return;
-  return [...(results?.videos ?? []), ...(results?.songs ?? [])].find(candidate => {
-    if (!candidate.videoId || candidate.videoId === track.videoId || artist(candidate) !== name) return false;
-    const candidateTitle = key(candidate.title)
-      .replace(/\s*[(\[]official (?:music )?(?:video|audio)[)\]]$/i, "")
-      .replace(/^(.+?)\s+[-–—]\s+/, (prefix, by) => by === name ? "" : prefix);
-    return candidateTitle === title || key(candidate.title) === title;
-  });
-}
-
 export const DEFAULT_PALETTE: PaletteColors = {
   vibrant: "#ff2d55",
   darkVibrant: "#7c1438",
@@ -69,6 +49,17 @@ export const DEFAULT_PALETTE: PaletteColors = {
   darkMuted: "#1a183b",
   accent: "#32ade6",
 };
+
+const DSP_STORAGE_KEY = "liquid-glass-music:audio-dsp:v1";
+
+interface DspSettings {
+  eqBands: number[];
+  eqPreset: EqPresetId;
+  normalizationEnabled: boolean;
+  isAutoplayEnabled: boolean;
+  crossfadeEnabled: boolean;
+  crossfadeSeconds: number;
+}
 
 const DEFAULT_DSP: DspSettings = {
   eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -118,7 +109,7 @@ function parseDspSnapshot(raw: string | null): DspSettings {
 function getDspClientSnapshot(): DspSettings {
   if (typeof window === "undefined") return DEFAULT_DSP;
   try {
-    const raw = readSetting("dsp");
+    const raw = window.localStorage.getItem(DSP_STORAGE_KEY);
     if (dspMemo && dspMemo.raw === raw) return dspMemo.value;
     const value = parseDspSnapshot(raw);
     dspMemo = { raw, value };
@@ -134,10 +125,15 @@ function getDspServerSnapshot(): DspSettings {
 
 function subscribeDsp(listener: () => void): () => void {
   dspListeners.add(listener);
-  window.addEventListener("lumina-settings", listener);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === DSP_STORAGE_KEY) {
+      listener();
+    }
+  };
+  window.addEventListener("storage", onStorage);
   return () => {
     dspListeners.delete(listener);
-    window.removeEventListener("lumina-settings", listener);
+    window.removeEventListener("storage", onStorage);
   };
 }
 
@@ -147,7 +143,7 @@ function updateStoredDsp(updater: (prev: DspSettings) => DspSettings): void {
   try {
     const serialized = JSON.stringify(next);
     dspMemo = { raw: serialized, value: next };
-    writeSetting("dsp", serialized);
+    window.localStorage.setItem(DSP_STORAGE_KEY, serialized);
   } catch {
     dspMemo = { raw: dspMemo?.raw ?? null, value: next };
   }
@@ -211,7 +207,6 @@ interface AudioContextValue {
   removeUpcomingAt: (upNextIdx: number) => void;
   jumpToQueueIndex: (queueIdx: number) => void;
   clearUpcoming: () => void;
-  leaveYouTube: () => void;
   refreshCurrentStream: () => void;
 }
 
@@ -674,7 +669,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const buildStreamUrl = useCallback((videoId: string, refresh = false) => {
-    if (isAudius(videoId)) return audiusStream(videoId);
     const params = new URLSearchParams({ videoId });
     if (refresh) {
       params.set("refresh", "1");
@@ -695,11 +689,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   // Append recommendations only to the exact queue that requested them.
   const fetchRadioTracks = useCallback(async (track: Track, list: Track[], limit: number) => {
-    if (isNativeTrack(track.videoId) && !isAudius(track.videoId)) return;
+    if (isNativeTrack(track.videoId)) return;
     const params = new URLSearchParams({ videoId: track.videoId, q: track.artist + " " + track.title });
     try {
-      const endpoint = isAudius(track.videoId) ? "/api/audio?q=" + encodeURIComponent(track.artist) : "/api/radio?" + params;
-      const res = await fetch(endpoint, { signal: AbortSignal.timeout(12000) });
+      const res = await fetch("/api/radio?" + params, { signal: AbortSignal.timeout(12000) });
       if (!res.ok) return;
       const data = (await res.json()) as { tracks?: Track[] };
       if (queueRef.current !== list) return;
@@ -794,7 +787,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Skip server extraction pre-warming when running in serverless fallback mode
-    if (isImport(next.videoId) || (!isNativeTrack(next.videoId) && directStreamAvailableRef.current === false)) {
+    if (isImport(next.videoId) || (!inCollection(next.videoId) && directStreamAvailableRef.current === false)) {
       return;
     }
 
@@ -938,7 +931,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       }
 
       const offlineAvailable = isImport(track.videoId) || isOfflineRef.current(track.videoId);
-      if (!offlineAvailable && !isNativeTrack(track.videoId) && directStreamAvailableRef.current === false) {
+      if (!offlineAvailable && !inCollection(track.videoId) && directStreamAvailableRef.current === false) {
         activateYouTubeFallback(track, {
           autoPlay,
           seekTo,
@@ -1646,47 +1639,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     [ensureWebAudio, loadTrackOnDeck]
   );
 
-  const leaveYouTube = useCallback(() => {
-    const current = queueRef.current[currentIndexRef.current];
-    if (!current) return;
-    if (isNativeTrack(current.videoId)) {
-      // A YouTube song may have been added with Play Next while audio was playing.
-      const keepAudio = (track: Track) => isNativeTrack(track.videoId);
-      const list = queueRef.current;
-      const audioQueue = list.filter(keepAudio);
-      if (list.length !== audioQueue.length) {
-        currentIndexRef.current = list.slice(0, currentIndexRef.current).filter(keepAudio).length;
-        queueRef.current = audioQueue;
-        unshuffledQueueRef.current = unshuffledQueueRef.current.filter(keepAudio);
-        preloadedVideoIdRef.current = null;
-        setCurrentIndex(currentIndexRef.current);
-        setQueue(audioQueue);
-      }
-      return;
-    }
-    // Switching back to the audio catalog must cancel pending iframe loads too.
-    activeEngineRef.current = "audio";
-    ytFallbackSessionRef.current = null;
-    stopYtTimer();
-    stopYtFallback();
-    cancelCrossfade(true);
-    pauseHtmlAudioDecks();
-    deckLoadTokenRef.current[0]++;
-    deckLoadTokenRef.current[1]++;
-    preloadedVideoIdRef.current = null;
-    currentIndexRef.current = -1;
-    queueRef.current = [];
-    unshuffledQueueRef.current = [];
-    setCurrentIndex(-1);
-    setQueue([]);
-    setActiveEngine("audio");
-    setIsPlaying(false);
-    setIsBuffering(false);
-    setStreamError(null);
-    setCurrentTime(0);
-    setDuration(0);
-  }, [cancelCrossfade, pauseHtmlAudioDecks, stopYtTimer]);
-
   const clearUpcoming = useCallback(() => {
     const prev = queueRef.current;
     const sliced =
@@ -1833,12 +1785,15 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     stopYtTimer,
   ]);
 
-  // Load the YouTube player only when a YouTube track is selected.
+  // Detect whether server extraction is available; pre-warm YouTube IFrame fallback on serverless deploys
   useEffect(() => {
     let cancelled = false;
     void getStreamCapabilities().then((caps) => {
       if (cancelled) return;
       directStreamAvailableRef.current = caps.directStreamAvailable;
+      if (!caps.directStreamAvailable) {
+        warmYtFallbackPlayer();
+      }
     });
 
     const unsubscribeYt = subscribeYtFallbackEvents({
@@ -1879,14 +1834,21 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
             errorCode === 100 ||
             errorCode === 2)
         ) {
-          const pending = { ...session, altTried: true };
-          ytFallbackSessionRef.current = pending;
+          ytFallbackSessionRef.current = { ...session, altTried: true };
           const q = `${session.track.title} ${session.track.artist}`.trim();
           void fetch(`/api/search?q=${encodeURIComponent(q)}`)
             .then((r) => (r.ok ? r.json() : null))
-            .then((data: SearchSuggestionsResponse | null) => {
-              if (activeEngineRef.current !== "youtube" || ytFallbackSessionRef.current !== pending) return;
-              const alt = matchingRecording(session.track, data);
+            .then((data: { songs?: Track[] } | null) => {
+              if (
+                activeEngineRef.current !== "youtube" ||
+                ytFallbackSessionRef.current?.track.videoId !==
+                  session.track.videoId
+              ) {
+                return;
+              }
+              const alt = (data?.songs ?? []).find(
+                (s) => s.videoId && s.videoId !== session.playVideoId
+              );
               if (alt) {
                 engineHandlersRef.current?.activateYouTubeFallback(
                   session.track,
@@ -1907,7 +1869,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
               );
             })
             .catch(() => {
-              if (activeEngineRef.current !== "youtube" || ytFallbackSessionRef.current !== pending) return;
               setIsBuffering(false);
               setIsPlaying(false);
               setStreamError(
@@ -1936,7 +1897,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const deckA = new Audio();
     const deckB = new Audio();
-    deckA.crossOrigin = deckB.crossOrigin = "anonymous";
     deckA.preload = "auto";
     deckB.preload = "auto";
     deckARef.current = deckA;
@@ -2374,7 +2334,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       setUpcomingTracks,
       removeUpcomingAt,
       jumpToQueueIndex,
-      leaveYouTube,
       clearUpcoming,
       refreshCurrentStream,
     }),
@@ -2420,7 +2379,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       removeUpcomingAt,
       jumpToQueueIndex,
       clearUpcoming,
-      leaveYouTube,
       refreshCurrentStream,
     ]
   );

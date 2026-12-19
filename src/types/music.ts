@@ -22,7 +22,7 @@ export interface Track {
   thumbnailHigh?: string;
   explicit?: boolean;
   year?: number | null;
-  source?: "ytmusic" | "curated" | "audius";
+  source?: "ytmusic" | "curated";
 }
 
 export interface AlbumSummary {
@@ -82,7 +82,6 @@ export type ExploreSubView =
   | "podcasts";
 
 export interface ExploreMoodCategory {
-  view: "mood" | "charts";
   title: string;
   params: string;
   colorHex: string;

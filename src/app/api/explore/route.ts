@@ -29,12 +29,9 @@ function normalizeView(raw: string | null): ExploreSubView {
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
-  const requestedView = normalizeView(sp.get("view"));
-  const requestedTitle = sp.get("title")?.trim();
-  // Already-open tabs and cached Explore feeds still send Charts as a mood.
-  const view = requestedView === "mood" && requestedTitle === "Charts" ? "charts" : requestedView;
-  const params = view === "mood" ? sp.get("params")?.trim() || undefined : undefined;
-  const title = view === "mood" ? requestedTitle || undefined : undefined;
+  const view = normalizeView(sp.get("view"));
+  const params = sp.get("params")?.trim() || undefined;
+  const title = sp.get("title")?.trim() || undefined;
   const force = sp.has("t");
 
   if (view === "mood" && !params) {

@@ -1204,7 +1204,7 @@ export function SearchView({
                   : "Search your Library"}
               </h2>
               <p className="text-sm text-muted">
-                Search your liked songs and playlists.
+                Search your liked songs and local playlists.
               </p>
             </div>
           ) : (

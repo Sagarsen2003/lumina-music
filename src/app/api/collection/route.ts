@@ -47,13 +47,9 @@ export async function GET(request: NextRequest) {
     }
 
     if (type === "playlist") {
-      // Older Explore cards and saved history can still contain show browse IDs.
-      const normalizedId = id.replace(/^(?:VL|MPSP)/, "");
-      if (!normalizedId) {
-        return NextResponse.json({ error: "Missing playlist id" }, { status: 400 });
-      }
+      const normalizedId = id.replace(/^VL/, "");
       const [metaRes, videosRes] = await Promise.allSettled([
-        yt.getPlaylist(normalizedId),
+        yt.getPlaylist(id),
         yt.getPlaylistVideos(normalizedId),
       ]);
 

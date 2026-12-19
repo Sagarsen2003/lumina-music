@@ -7,7 +7,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Bookmark, Compass, Download, Heart, Home, Menu, Pin, Plus, Radio, Search, X } from "lucide-react";
 import type { NavTab } from "@/types/music";
-import { isNativeTrack } from "@/lib/collection";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 
@@ -20,7 +19,6 @@ const navigation = [
 ] as const;
 
 interface SidebarProps {
-  audioOnly: boolean;
   activeTab: NavTab;
   collapsed: boolean;
   onToggle: () => void;
@@ -35,16 +33,13 @@ function trackCount(count: number) {
 }
 
 export function Sidebar({
-  audioOnly, activeTab, collapsed, onToggle, onSelectTab, selectedPlaylistId,
+  activeTab, collapsed, onToggle, onSelectTab, selectedPlaylistId,
   onSelectPlaylist, onQuickCreatePlaylist,
 }: SidebarProps) {
   const drawer = useRef<HTMLDialogElement>(null);
   const create = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState("");
   const { likedSongs, playlists } = useLibrary();
-  const visibleCount = (tracks: typeof likedSongs) => audioOnly
-    ? tracks.filter(t => isNativeTrack(t.videoId)).length : tracks.length;
-  const likedCount = visibleCount(likedSongs);
   const { offlineTracks } = useOffline();
 
   const rows = [
@@ -57,7 +52,7 @@ export function Sidebar({
       active: selectedPlaylistId === "offline", select: () => onSelectPlaylist("offline"),
     },
     ...playlists.map(playlist => ({
-      key: playlist.id, title: playlist.name, subtitle: trackCount(visibleCount(playlist.tracks)), icon: null,
+      key: playlist.id, title: playlist.name, subtitle: trackCount(playlist.tracks.length), icon: null,
       active: selectedPlaylistId === playlist.id, select: () => onSelectPlaylist(playlist.id),
     })),
   ];
@@ -110,7 +105,7 @@ export function Sidebar({
             {Icon && <Icon size={20} className="rail-icon" />}
             <span className="playlist-copy">
               <strong className="block truncate">{title}</strong>
-              <small>{key === "liked" && <Pin size={11} fill="currentColor" />} {key === "liked" && likedCount ? subtitle + " · " + likedCount : subtitle}</small>
+              <small>{key === "liked" && <Pin size={11} fill="currentColor" />} {key === "liked" && likedSongs.length ? subtitle + " · " + likedSongs.length : subtitle}</small>
             </span>
           </button>
         ))}

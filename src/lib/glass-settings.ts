@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
-import { readSetting, writeSetting } from "./profile-settings";
+const GLASS_OPACITY_KEY = "liquid-glass-music:glass-alpha:v1";
 const DEFAULT_OPACITY_PCT = 100;
 const MIN_OPACITY_PCT = 15;
 const MAX_OPACITY_PCT = 120;
@@ -21,7 +21,7 @@ function clampOpacityPct(val: number): number {
 function getOpacitySnapshot(): number {
   if (typeof window === "undefined") return DEFAULT_OPACITY_PCT;
   try {
-    const raw = readSetting("opacity");
+    const raw = window.localStorage.getItem(GLASS_OPACITY_KEY);
     if (raw === memo.raw) return memo.value;
     if (!raw) {
       memo = { raw, value: DEFAULT_OPACITY_PCT };
@@ -41,10 +41,13 @@ function getServerOpacitySnapshot(): number {
 
 function subscribeOpacity(listener: () => void): () => void {
   listeners.add(listener);
-  window.addEventListener("lumina-settings", listener);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === GLASS_OPACITY_KEY) listener();
+  };
+  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("lumina-settings", listener);
+    window.removeEventListener("storage", onStorage);
   };
 }
 
@@ -77,7 +80,7 @@ export function useGlassOpacity() {
     try {
       const serialized = String(clamped);
       memo = { raw: serialized, value: clamped };
-      writeSetting("opacity", serialized);
+      window.localStorage.setItem(GLASS_OPACITY_KEY, serialized);
     } catch {
       memo = { raw: null, value: clamped };
     }

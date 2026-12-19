@@ -1,16 +1,5 @@
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
-import { createHash } from "node:crypto";
-
-declare module "next-auth" {
-  interface Session {
-    profileId?: string;
-  }
-}
-
-export function googleProfileId(sub: string) {
-  return createHash("sha256").update("lumina:google:" + sub).digest("hex");
-}
 
 export function isGoogleAuthConfigured(): boolean {
   const id = process.env.GOOGLE_CLIENT_ID ?? "";
@@ -42,10 +31,6 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async session({ session, token }) {
-      if (token.sub) session.profileId = googleProfileId(token.sub);
-      return session;
-    },
     // Reissue existing sessions with identity claims only, dropping legacy provider tokens.
     async jwt({ token }) {
       const { sub, name, email, picture } = token;

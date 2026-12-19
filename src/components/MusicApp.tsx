@@ -11,8 +11,6 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { AudioCatalog, CatalogSwitch } from "@/components/AudioCatalog";
-import "./audio-catalog.css";
 import { ArtworkImage } from "@/components/ui/LiquidGlass";
 import { YouTubeDock } from "@/components/YouTubeDock";
 import { ExpandedPlayer } from "@/components/ExpandedPlayer";
@@ -30,7 +28,6 @@ import type {
   Track,
 } from "@/types/music";
 import { useAudio } from "@/context/AudioContext";
-import { writeSetting } from "@/lib/profile-settings";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOffline } from "@/context/OfflineContext";
 import { ArtistNavigationProvider } from "@/context/NavigationContext";
@@ -40,7 +37,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { CapsulePlayer } from "@/components/CapsulePlayer";
 import { HomeView } from "@/components/HomeView";
 import { FeedView } from "@/components/FeedView";
-import { prefetchExploreMain, type ActiveSubView } from "@/components/ExploreView";
+import { prefetchExploreMain } from "@/components/ExploreView";
 import type { CollectionTarget } from "@/components/CollectionView";
 import { AuthControls } from "@/components/AuthControls";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
@@ -96,7 +93,7 @@ function ThemeToggle() {
         const theme = dark ? "light" : "dark";
         document.documentElement.dataset.theme = theme;
         try {
-          writeSetting("theme", theme);
+          localStorage.setItem("lumina:theme", theme);
         } catch { /* The current tab still uses the selected theme. */ }
         window.dispatchEvent(new Event("lumina-theme"));
       }}
@@ -185,7 +182,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
     streamError,
     palette,
     playRadio,
-    leaveYouTube,
     setQueueOpen,
     isQueueOpen,
     isExpandedPlayer,
@@ -193,19 +189,17 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
   } = useAudio();
   const {
     createPlaylist,
-    scopeKey,
+    userEmail,
   } = useLibrary();
   const { offlineError, clearOfflineError } = useOffline();
+  const scopeKey = userEmail ? userEmail.toLowerCase() : "guest";
   const toastTimerRef = useRef<number | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
 
   const [playerPane, setPlayerPane] = useState<"player" | "lyrics" | "related">("player");
-  const [youtube, setYoutube] = useState(Boolean(initialArtistId));
-  const [genre, setGenre] = useState("All");
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>(showDownloads ? "library" : "home");
-  const [explorePage, setExplorePage] = useState<ActiveSubView>({ view: "main" });
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
     showDownloads ? "offline" : null
   );
@@ -308,7 +302,7 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
   }, [scopeKey]);
 
   useEffect(() => {
-    if (!youtube || (activeTab !== "home" && activeTab !== "radio")) {
+    if (activeTab !== "home" && activeTab !== "radio") {
       return;
     }
     if (feedCache[activeTab] || feedErrors[activeTab]) {
@@ -338,20 +332,19 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
     return () => {
       cancelled = true;
     };
-  }, [activeTab, feedCache, feedErrors, scopeKey, youtube]);
+  }, [activeTab, feedCache, feedErrors, scopeKey]);
 
   // Background pre-warm Explore & Radio tabs after Home settles so launch & active audio stay instant
   useEffect(() => {
-    if (!youtube || !feedCache.home) return;
+    if (!feedCache.home) return;
     const timer = window.setTimeout(() => {
       prefetchExploreMain();
       if (!feedCache.radio) void fetchFeed("radio");
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [feedCache.home, feedCache.radio, fetchFeed, youtube]);
+  }, [feedCache.home, feedCache.radio, fetchFeed]);
 
   const handleSelectTab = (tab: NavTab) => {
-    if (tab === "new") setExplorePage({ view: "main" });
     setActiveTab(tab);
     setSelectedPlaylistId(null);
     setCollectionStack([]);
@@ -362,13 +355,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
     setSelectedPlaylistId(playlistId);
     setCollectionStack([]);
   };
-
-  const switcher = <CatalogSwitch youtube={youtube} select={next => {
-    if (next === youtube) return;
-    if (!next) leaveYouTube();
-    setYoutube(next);
-    setExplorePage({view: "main"});
-  }} />;
 
   const handleQuickCreatePlaylist = (name: string) => {
     const created = createPlaylist(name);
@@ -497,7 +483,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
 
       <header inert={isExpandedPlayer} className="music-header" data-search={activeTab === "search" && !activeCollection}>
           <Sidebar
-            audioOnly={!youtube}
             activeTab={activeTab}
             collapsed={collapsed}
             onToggle={() => setCollapsed(value => !value)}
@@ -602,16 +587,8 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
                 />
               </ViewErrorBoundary>
             </MusicPage>
-          ) : !youtube && activeTab !== "library" ? (
-            <MusicPage key={"audio-" + activeTab}>
-              <ViewErrorBoundary label="Audio catalog">
-                <AudioCatalog tab={activeTab} query={quickSearchInput} openAlbum={openAlbum}
-                  switcher={switcher} genre={genre} onGenre={setGenre} />
-              </ViewErrorBoundary>
-            </MusicPage>
           ) : activeTab === "search" ? (
             <MusicPage key="tab-search">
-              {switcher}
               <ViewErrorBoundary label="Search">
                 <SearchView
                   query={quickSearchInput}
@@ -628,9 +605,8 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
             </MusicPage>
           ) : activeTab === "library" ? (
             <MusicPage key={`tab-library-${selectedPlaylistId ?? "overview"}`}>
-              {selectedPlaylistId !== "offline" && switcher}
               <ViewErrorBoundary label="Library">
-                <LibraryView audioOnly={!youtube}
+                <LibraryView
                   selectedPlaylistId={selectedPlaylistId}
                   onSelectPlaylist={handleSelectPlaylist}
                   onStartRadio={handleStartRadio}
@@ -639,7 +615,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
             </MusicPage>
           ) : activeTab === "home" ? (
             <MusicPage key="tab-home">
-              {switcher}
               <ViewErrorBoundary label="Home">
                 <HomeView key={scopeKey}
                   sections={effectiveFeedCache.home ?? []}
@@ -661,11 +636,8 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
             </MusicPage>
           ) : activeTab === "new" ? (
             <MusicPage key="tab-explore">
-              {switcher}
               <ViewErrorBoundary label="Explore">
                 <ExploreView
-                  subView={explorePage}
-                  setSubView={setExplorePage}
                   onOpenAlbum={openAlbum}
                   onOpenArtist={openArtist}
                   onOpenPlaylist={openPlaylist}
@@ -676,7 +648,6 @@ export function MusicApp({ showDownloads = false, initialArtistId }: {
             </MusicPage>
           ) : (
             <MusicPage key={`tab-feed-${activeTab}`}>
-              {switcher}
               <ViewErrorBoundary label={activeTab}>
                 <FeedView
                   tab={activeTab}

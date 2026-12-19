@@ -36,8 +36,6 @@ import { ArtworkImage, GlassCard } from "@/components/ui/LiquidGlass";
 import { ArtistLinks } from "@/components/ArtistLinks";
 
 interface ExploreViewProps {
-  subView: ActiveSubView;
-  setSubView: (next: ActiveSubView) => void;
   onOpenAlbum: (album: AlbumSummary) => void;
   onOpenArtist: (artist: ArtistSummary) => void;
   onOpenPlaylist: (playlist: PlaylistSummary) => void;
@@ -45,10 +43,8 @@ interface ExploreViewProps {
   onShowToast?: (message: string) => void;
 }
 
-export interface ActiveSubView {
+interface ActiveSubView {
   view: ExploreSubView;
-  focus?: "videos" | "episodes";
-  fromMoods?: boolean;
   params?: string;
   title?: string;
   accentColor?: string;
@@ -164,8 +160,6 @@ function GenreButton({
 }
 
 export function ExploreView({
-  subView,
-  setSubView,
   onOpenAlbum,
   onOpenArtist,
   onOpenPlaylist,
@@ -176,13 +170,14 @@ export function ExploreView({
     useAudio();
   const { isLiked, toggleLike } = useLibrary();
 
+  const [subView, setSubView] = useState<ActiveSubView>({ view: "main" });
   const activeKey = makeExploreCacheKey(subView);
   const [loadedMap, setLoadedMap] = useState<{
     key: string;
     payload: ExplorePagePayload;
   } | null>(() => {
-    const cached = EXPLORE_CLIENT_CACHE.get(activeKey);
-    return cached ? { key: activeKey, payload: cached } : null;
+    const cached = EXPLORE_CLIENT_CACHE.get(makeExploreCacheKey({ view: "main" }));
+    return cached ? { key: makeExploreCacheKey({ view: "main" }), payload: cached } : null;
   });
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -242,15 +237,6 @@ export function ExploreView({
       ? loadedMap.payload
       : (EXPLORE_CLIENT_CACHE.get(activeKey) ?? null);
   const loading = !data && errorKey !== activeKey;
-  const backPage = subView.fromMoods ? "moods" : "main";
-  const backLabel = subView.fromMoods ? "Moods and genres" : "Explore";
-
-  useEffect(() => {
-    if (data && subView.focus) {
-      rootRef.current?.querySelector(`[data-shelf="${subView.focus}"]`)
-        ?.scrollIntoView({ block: "start" });
-    }
-  }, [data, subView.focus]);
 
   const scrollHorizontally = (
     ref: React.RefObject<HTMLDivElement | null>,
@@ -263,25 +249,19 @@ export function ExploreView({
   const navigateSubView = useCallback((next: ActiveSubView) => {
     setSubView(next);
     setErrorKey(null);
-    setRetryNonce(0);
     rootRef.current?.closest("main")?.scrollTo({ top: 0, behavior: "auto" });
-  }, [setSubView]);
+  }, []);
 
   const handleOpenMood = useCallback(
     (mood: ExploreMoodCategory) => {
-      if (mood.view === "charts") {
-        navigateSubView({ view: "charts" });
-        return;
-      }
       navigateSubView({
         view: "mood",
-        fromMoods: subView.view === "moods",
         params: mood.params,
         title: mood.title,
         accentColor: mood.colorHex,
       });
     },
-    [navigateSubView, subView.view]
+    [navigateSubView]
   );
 
   const handlePlayCollection = useCallback(
@@ -578,11 +558,11 @@ export function ExploreView({
           <div className="space-y-4">
             <button
               type="button"
-              onClick={() => navigateSubView({ view: backPage })}
+              onClick={() => navigateSubView({ view: "main" })}
               className="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>{backLabel}</span>
+              <span>Explore</span>
             </button>
             {subTitleFallback ? (
               <div className="flex items-center gap-3">
@@ -637,17 +617,17 @@ export function ExploreView({
         {subView.view !== "main" && (
           <button
             type="button"
-            onClick={() => navigateSubView({ view: backPage })}
+            onClick={() => navigateSubView({ view: "main" })}
             className="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>{backLabel}</span>
+            <span>Explore</span>
           </button>
         )}
         <div className="liquid-glass rounded-[28px] p-10 text-center space-y-4">
           <Sparkles className="w-10 h-10 text-muted mx-auto" />
           <h2 className="text-xl font-semibold text-ink">
-            Unable to load {subView.title || CATEGORY_TILES.find(tile => tile.view === subView.view)?.label || "Explore"} right now
+            Unable to load Explore right now
           </h2>
           <button
             type="button"
@@ -672,11 +652,11 @@ export function ExploreView({
         <div className="space-y-4">
           <button
             type="button"
-            onClick={() => navigateSubView({ view: backPage })}
+            onClick={() => navigateSubView({ view: "main" })}
             className="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-medium text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>{backLabel}</span>
+            <span>Explore</span>
           </button>
 
           <div className="flex items-center gap-3">
@@ -862,22 +842,9 @@ export function ExploreView({
           </section>
         )}
 
-        {subView.view === "podcasts" && data.popularEpisodes.length > 0 && (
-          <section data-shelf="episodes" className="space-y-3.5 scroll-mt-6">
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-              Popular episodes
-            </h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {data.popularEpisodes.map((ep, idx) =>
-                renderEpisodeRow(ep, data.popularEpisodes, idx)
-              )}
-            </div>
-          </section>
-        )}
-
         {/* New Music Videos */}
         {data.newMusicVideos.length > 0 && (
-          <section data-shelf="videos" className="space-y-3.5 scroll-mt-6">
+          <section className="space-y-3.5">
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
               Music videos
             </h2>
@@ -1102,7 +1069,7 @@ export function ExploreView({
         <section className="carousel-section space-y-3.5">
           <SectionArrowHeader
             title="Popular episodes"
-            onMore={() => navigateSubView({ view: "podcasts", focus: "episodes" })}
+            onMore={() => navigateSubView({ view: "podcasts" })}
             onScrollLeft={() => scrollHorizontally(episodesScrollerRef, -1, 380)}
             onScrollRight={() => scrollHorizontally(episodesScrollerRef, 1, 380)}
           />
@@ -1123,7 +1090,7 @@ export function ExploreView({
         <section className="carousel-section space-y-3.5">
           <SectionArrowHeader
             title="New music videos"
-            onMore={() => navigateSubView({ view: "new_releases", focus: "videos" })}
+            onMore={() => navigateSubView({ view: "new_releases" })}
             onScrollLeft={() => scrollHorizontally(videosScrollerRef, -1)}
             onScrollRight={() => scrollHorizontally(videosScrollerRef, 1)}
           />

@@ -27,9 +27,6 @@ function isAllowedArtworkUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== "https:") return false;
-    if (parsed.hostname === "creatornode.audius.co") {
-      return /^https:\/\/creatornode\.audius\.co\/content\/[A-Za-z0-9]{20,100}\/480x480\.jpg$/.test(rawUrl);
-    }
     return (
       ALLOWED_IMAGE_HOSTS.has(parsed.hostname) ||
       parsed.hostname.endsWith(".googleusercontent.com") ||
